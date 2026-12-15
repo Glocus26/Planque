@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="12dp"
+    android:orientation="horizontal">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/ready"
+        style="@style/Button.Planque.Primary"
+        android:layout_width="0dp"
+        android:layout_weight="1"
+        android:text="@string/lobby_ready" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/leave"
+        style="@style/Button.Planque.Glass"
+        android:layout_width="wrap_content"
+        android:layout_marginStart="12dp"
+        android:text="@string/lobby_leave"
+        android:textColor="@color/danger" />
+</LinearLayout>

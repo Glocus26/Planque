@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="night">#0B0E14</color>
+    <color name="surface">#1A1E28</color>
+    <color name="surface_raised">#2A303D</color>
+    <color name="text_primary">#F2F4F8</color>
+    <color name="text_secondary">#B9C0CC</color>
+    <color name="hunter">#FF8A1F</color>
+    <color name="on_hunter">#1A0D00</color>
+    <color name="fugitive">#35E0C8</color>
+    <color name="on_fugitive">#06231F</color>
+    <color name="item">#A37BFF</color>
+    <color name="danger">#FF8A80</color>
+    <color name="text_selection">#66FF8A1F</color>
+
+    <color name="glass_strong">#9E121019</color>
+    <color name="field_fill">#12FFFFFF</color>
+    <color name="field_border">#2EFFFFFF</color>
+
+    <color name="map_ground">#0E131B</color>
+    <color name="map_water">#10283A</color>
+    <color name="map_park">#13261C</color>
+    <color name="map_road">#1E2633</color>
+    <color name="map_street">#171D27</color>
+</resources>

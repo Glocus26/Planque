@@ -1,0 +1,15 @@
+Planque
+Logiciel libre distribué sous licence GNU GPL version 3, sans aucune garantie.
+
+Liquid Glass
+Réfraction et dispersion adaptées de AndroidLiquidGlass, par Kyant0 (Apache 2.0), modifiées pour Planque.
+https://github.com/Kyant0/AndroidLiquidGlass
+
+Polices
+Space Grotesk et Inter (SIL Open Font License 1.1).
+
+Bibliothèques
+AndroidX, Material Components, Dagger Hilt, Kotlin, kotlinx, Ktor, OkHttp, ZXing et ZXing Android Embedded (Apache 2.0).
+supabase-kt, par Jan Tennert (MIT).
+
+Les textes complets suivent.

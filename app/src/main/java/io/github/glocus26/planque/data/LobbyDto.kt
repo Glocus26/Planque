@@ -1,0 +1,95 @@
+package io.github.glocus26.planque.data
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import io.github.glocus26.planque.domain.GameCode
+import io.github.glocus26.planque.domain.GameMode
+import io.github.glocus26.planque.domain.GameSettings
+import io.github.glocus26.planque.domain.Lobby
+import io.github.glocus26.planque.domain.Player
+import io.github.glocus26.planque.domain.Role
+
+/** État du lobby tel que le serveur l'envoie (voir supabase/migrations). */
+@Serializable
+data class LobbyDto(
+    val id: String,
+    val code: String,
+    @SerialName("host_id") val hostId: String,
+    val version: Long,
+    val settings: SettingsDto,
+    val players: List<PlayerDto>,
+) {
+    fun toDomain(): Lobby = Lobby(
+        id = id,
+        code = requireNotNull((GameCode.parse(code) as? GameCode.ParseResult.Valid)?.code) { "Code invalide" },
+        hostId = hostId,
+        version = version,
+        settings = GameSettings(
+            mode = settings.mode.toDomain(),
+            durationMinutes = settings.durationMinutes,
+            headStartMinutes = settings.headStartMinutes,
+            revealMinutes = settings.revealMinutes,
+        ),
+        players = players.map { Player(it.id, it.nickname, it.role.toDomain(), it.ready) },
+    )
+}
+
+@Serializable
+data class SettingsDto(
+    val mode: ModeDto,
+    @SerialName("duration_minutes") val durationMinutes: Int,
+    @SerialName("head_start_minutes") val headStartMinutes: Int,
+    @SerialName("reveal_minutes") val revealMinutes: Int,
+)
+
+@Serializable
+data class PlayerDto(
+    val id: String,
+    val nickname: String,
+    val role: RoleDto,
+    val ready: Boolean,
+)
+
+@Serializable
+enum class ModeDto(val wire: String) {
+    @SerialName("classic")
+    CLASSIC("classic"),
+
+    @SerialName("infected")
+    INFECTED("infected"),
+    ;
+
+    fun toDomain(): GameMode = when (this) {
+        CLASSIC -> GameMode.CLASSIC
+        INFECTED -> GameMode.INFECTED
+    }
+
+    companion object {
+        fun of(mode: GameMode): ModeDto = when (mode) {
+            GameMode.CLASSIC -> CLASSIC
+            GameMode.INFECTED -> INFECTED
+        }
+    }
+}
+
+@Serializable
+enum class RoleDto(val wire: String) {
+    @SerialName("hunter")
+    HUNTER("hunter"),
+
+    @SerialName("fugitive")
+    FUGITIVE("fugitive"),
+    ;
+
+    fun toDomain(): Role = when (this) {
+        HUNTER -> Role.HUNTER
+        FUGITIVE -> Role.FUGITIVE
+    }
+
+    companion object {
+        fun of(role: Role): RoleDto = when (role) {
+            Role.HUNTER -> HUNTER
+            Role.FUGITIVE -> FUGITIVE
+        }
+    }
+}

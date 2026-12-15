@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/main_graph"
+    app:startDestination="@id/homeFragment">
+
+    <fragment
+        android:id="@+id/homeFragment"
+        android:name="io.github.glocus26.planque.ui.home.HomeFragment">
+        <action
+            android:id="@+id/action_home_to_nickname"
+            app:destination="@id/nicknameFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
+            android:id="@+id/action_home_to_join"
+            app:destination="@id/joinFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
+            android:id="@+id/action_home_to_lobby"
+            app:destination="@id/lobbyFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
+            android:id="@+id/action_home_to_settings"
+            app:destination="@id/settingsFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nicknameFragment"
+        android:name="io.github.glocus26.planque.ui.nickname.NicknameFragment" />
+
+    <fragment
+        android:id="@+id/joinFragment"
+        android:name="io.github.glocus26.planque.ui.join.JoinFragment">
+        <action
+            android:id="@+id/action_join_to_scan"
+            app:destination="@id/scanFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
+            android:id="@+id/action_join_to_lobby"
+            app:destination="@id/lobbyFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out"
+            app:popUpTo="@id/homeFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/scanFragment"
+        android:name="io.github.glocus26.planque.ui.join.ScanFragment" />
+
+    <fragment
+        android:id="@+id/lobbyFragment"
+        android:name="io.github.glocus26.planque.ui.lobby.LobbyFragment">
+        <action
+            android:id="@+id/action_lobby_to_invite"
+            app:destination="@id/inviteFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
+            android:id="@+id/action_lobby_to_settings"
+            app:destination="@id/gameSettingsFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/inviteFragment"
+        android:name="io.github.glocus26.planque.ui.lobby.InviteFragment" />
+
+    <fragment
+        android:id="@+id/gameSettingsFragment"
+        android:name="io.github.glocus26.planque.ui.lobby.GameSettingsFragment" />
+
+    <fragment
+        android:id="@+id/settingsFragment"
+        android:name="io.github.glocus26.planque.ui.settings.SettingsFragment">
+        <action
+            android:id="@+id/action_settings_to_nickname"
+            app:destination="@id/nicknameFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
+            android:id="@+id/action_settings_to_licenses"
+            app:destination="@id/licensesFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/licensesFragment"
+        android:name="io.github.glocus26.planque.ui.settings.LicensesFragment" />
+</navigation>

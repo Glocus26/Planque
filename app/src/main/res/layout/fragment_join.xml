@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_margin">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_header" />
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            style="@style/Glass.Card"
+            android:layout_marginTop="28dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:breakStrategy="balanced"
+                    android:text="@string/join_hint"
+                    android:textAppearance="@style/Text.Planque" />
+
+                <!-- Taille en dp : les cases ont une taille fixe. -->
+                <io.github.glocus26.planque.ui.join.CodeInputView
+                    android:id="@+id/code"
+                    android:layout_width="match_parent"
+                    android:layout_height="76dp"
+                    android:layout_marginTop="18dp"
+                    android:contentDescription="@string/join_code_description"
+                    android:imeOptions="actionGo|flagNoExtractUi"
+                    android:importantForAutofill="no"
+                    android:textColor="@color/text_primary"
+                    android:textSize="36dp"
+                    tools:ignore="SpUsage" />
+
+                <TextView
+                    android:id="@+id/message"
+                    style="@style/ErrorMessage"
+                    android:layout_marginVertical="12dp"
+                    android:minHeight="36dp"
+                    android:visibility="invisible" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/join"
+                    style="@style/Button.Planque.Primary"
+                    android:text="@string/join_action" />
+
+                <io.github.glocus26.planque.glass.GlassFrameLayout
+                    style="@style/Glass.Button"
+                    android:layout_marginTop="12dp">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/scan"
+                        style="@style/Button.Planque.Glass"
+                        android:text="@string/scan_title" />
+                </io.github.glocus26.planque.glass.GlassFrameLayout>
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

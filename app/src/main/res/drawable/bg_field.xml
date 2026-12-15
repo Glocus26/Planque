@@ -1,0 +1,7 @@
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="@color/field_fill" />
+    <stroke
+        android:width="@dimen/field_border"
+        android:color="@color/field_border_state" />
+    <corners android:radius="@dimen/code_cell_corner" />
+</shape>

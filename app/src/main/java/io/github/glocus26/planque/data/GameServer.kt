@@ -1,0 +1,40 @@
+package io.github.glocus26.planque.data
+
+import java.io.IOException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.serialization.json.JsonObject
+
+/** Accès brut au serveur. Les méthodes suspendues lèvent une [IOException] si le réseau échoue. */
+interface GameServer {
+
+    /** Identifiant du joueur, s'il s'est déjà connecté sur ce téléphone. */
+    suspend fun knownUserId(): String?
+
+    /** Identifiant du joueur ; crée un compte anonyme au besoin. */
+    suspend fun signIn(): String
+
+    /** @throws GameServerException si le serveur refuse ou ne comprend pas l'appel. */
+    suspend fun call(function: String, parameters: JsonObject): JsonObject
+
+    /** Se connecte au canal de la partie tant que le flux est collecté. */
+    fun events(gameId: String, userId: String): Flow<GameServerEvent>
+}
+
+sealed interface GameServerEvent {
+    data class Connection(val connected: Boolean) : GameServerEvent
+    data class LobbyChanged(val lobby: JsonObject) : GameServerEvent
+    data class Online(val userIds: Set<String>) : GameServerEvent
+}
+
+class GameServerException(cause: Throwable) : Exception(cause)
+
+class NoGameServerException : Exception("Aucun serveur configuré")
+
+/** Remplace le serveur quand l'app est compilée sans ses coordonnées. */
+object NoGameServer : GameServer {
+    override suspend fun knownUserId(): String? = null
+    override suspend fun signIn(): String = throw NoGameServerException()
+    override suspend fun call(function: String, parameters: JsonObject): JsonObject = throw NoGameServerException()
+    override fun events(gameId: String, userId: String): Flow<GameServerEvent> = emptyFlow()
+}

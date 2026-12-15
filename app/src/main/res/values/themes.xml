@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Planque" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/hunter</item>
+        <item name="colorOnPrimary">@color/on_hunter</item>
+        <item name="colorSecondary">@color/fugitive</item>
+        <item name="colorOnSecondary">@color/on_fugitive</item>
+        <item name="colorTertiary">@color/item</item>
+        <item name="colorError">@color/danger</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorSurfaceContainerHigh">@color/surface</item>
+        <item name="elevationOverlayEnabled">false</item>
+        <item name="materialAlertDialogTheme">@style/Dialog.Planque</item>
+        <item name="android:windowBackground">@color/night</item>
+        <item name="android:textColorHighlight">@color/text_selection</item>
+    </style>
+
+    <style name="Dialog.Planque" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="materialAlertDialogTitleTextStyle">@style/Dialog.Planque.Title</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="fontFamily">@font/inter</item>
+    </style>
+    <style name="Dialog.Planque.Title" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:textAppearance">@style/Text.Planque.Title</item>
+    </style>
+
+    <style name="Theme.Planque.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/night</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.Planque</item>
+    </style>
+</resources>

@@ -1,0 +1,192 @@
+// Exécute les migrations dans un Postgres embarqué (PGlite) et vérifie règles et droits.
+// Lancer : npm ci && npm test (dans supabase/tests)
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { before, beforeEach, test } from 'node:test';
+import { PGlite } from '@electric-sql/pglite';
+
+const migrations = new URL('../migrations/', import.meta.url);
+const users = Object.fromEntries(
+  Array.from({ length: 42 }, (_, i) => [i + 1, `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`]),
+);
+let db;
+
+// Ce que Supabase fournit d'origine, réduit à ce que les migrations utilisent.
+const supabaseStubs = `
+  create role anon; create role authenticated;
+  grant usage on schema public to anon, authenticated;
+  alter default privileges in schema public grant all on tables to anon, authenticated;
+  alter default privileges in schema public grant execute on functions to anon, authenticated;
+  create schema auth; grant usage on schema auth to anon, authenticated;
+  create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as
+    $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
+  create schema realtime; grant usage on schema realtime to anon, authenticated;
+  create table realtime.messages (id serial, topic text, extension text, payload jsonb, event text, private boolean);
+  alter table realtime.messages enable row level security;
+  grant select, insert on realtime.messages to authenticated;
+  grant usage on all sequences in schema realtime to authenticated;
+  create function realtime.topic() returns text language sql stable as
+    $$ select nullif(current_setting('realtime.topic', true), '') $$;
+  create function realtime.send(payload jsonb, event text, topic text, private boolean) returns void language sql as
+    $$ insert into realtime.messages (topic, extension, payload, event, private) values (topic, 'broadcast', payload, event, private) $$;
+  create schema cron; create table cron.job (name text, schedule text, command text);
+  create function cron.schedule(text, text, text) returns void language sql as $$ insert into cron.job values ($1, $2, $3) $$;
+`;
+
+async function as(user, sql, params = [], topic = '') {
+  return db.transaction(async (tx) => {
+    await tx.query("select set_config('request.uid', $1, true), set_config('realtime.topic', $2, true)", [users[user] ?? '', topic]);
+    await tx.exec(`set local role ${user === 'anon' ? 'anon' : 'authenticated'}`);
+    return (await tx.query(sql, params)).rows;
+  });
+}
+
+async function call(user, name, ...args) {
+  const places = args.map((_, i) => `$${i + 1}`).join(', ');
+  return (await as(user, `select public.${name}(${places}) as result`, args))[0].result;
+}
+
+const player = (lobby, user) => lobby.players.find((p) => p.id === users[user]);
+
+before(async () => {
+  db = new PGlite();
+  await db.exec(supabaseStubs);
+  for (const file of readdirSync(migrations).sort()) {
+    const sql = readFileSync(new URL(file, migrations), 'utf8').replace('create extension if not exists pg_cron;', '');
+    await db.exec(sql);
+  }
+  for (const id of Object.values(users)) await db.query('insert into auth.users values ($1)', [id]);
+});
+
+beforeEach(() => db.exec('delete from public.games; delete from public.failed_joins; delete from realtime.messages;'));
+
+test('crée une partie avec un code lisible, l’hôte en chasseur', async () => {
+  const lobby = await call(1, 'create_game', 'Lenny');
+  assert.match(lobby.code, /^[A-HJKMNP-Z2-9]{4}$/);
+  assert.equal(lobby.host_id, users[1]);
+  assert.deepEqual(player(lobby, 1), { id: users[1], nickname: 'Lenny', role: 'hunter', ready: false });
+});
+
+test('rejoint par code, sans tenir compte de la casse, et prévient les membres', async () => {
+  const { id, code, version } = await call(1, 'create_game', 'Lenny');
+  const lobby = await call(2, 'join_game', code.toLowerCase(), 'Zoé');
+  assert.equal(lobby.players.length, 2);
+  assert.equal(player(lobby, 2).role, 'fugitive');
+  assert.ok(lobby.version > version);
+  const [message] = (await db.query('select * from realtime.messages')).rows;
+  assert.equal(message.topic, `game:${id}`);
+  assert.equal(message.private, true);
+  assert.deepEqual(message.payload, lobby);
+});
+
+test('refuse les pseudos invalides', async () => {
+  for (const name of [null, '', 'a', 'a'.repeat(17), ' Lenny', '<b>x', 'a\nb']) {
+    assert.deepEqual(await call(1, 'create_game', name), { error: 'invalid_nickname' });
+  }
+});
+
+test('bloque après dix codes faux, même avec un bon code ensuite', async () => {
+  const { code } = await call(1, 'create_game', 'Lenny');
+  const wrong = code === 'AAAA' ? 'BBBB' : 'AAAA';
+  for (let i = 0; i < 10; i++) assert.deepEqual(await call(2, 'join_game', wrong, 'Zoé'), { error: 'not_found' });
+  assert.deepEqual(await call(2, 'join_game', code, 'Zoé'), { error: 'too_many_attempts' });
+  assert.equal((await call(3, 'join_game', code, 'Sami')).players.length, 2);
+});
+
+test('limite la partie à 40 joueurs', async () => {
+  const { code } = await call(1, 'create_game', 'Lenny');
+  for (let i = 2; i <= 40; i++) await call(i, 'join_game', code, `Joueur ${i}`);
+  assert.deepEqual(await call(41, 'join_game', code, 'Trop tard'), { error: 'game_full' });
+  assert.equal((await call(40, 'join_game', code, 'Renommé')).players.length, 40);
+});
+
+test('l’hôte qui part est remplacé, la partie vide disparaît', async () => {
+  const { code } = await call(1, 'create_game', 'Lenny');
+  await call(2, 'join_game', code, 'Zoé');
+  await call(3, 'join_game', code, 'Sami');
+  await call(1, 'leave_game');
+  assert.equal((await call(2, 'get_lobby')).host_id, users[2]);
+  assert.deepEqual(await call(1, 'get_lobby'), { error: 'not_in_game' });
+  await call(2, 'leave_game');
+  await call(3, 'leave_game');
+  assert.equal((await db.query('select * from public.games')).rows.length, 0);
+});
+
+test('rejoindre une autre partie quitte la première', async () => {
+  await call(1, 'create_game', 'Lenny');
+  const other = await call(2, 'create_game', 'Zoé');
+  await call(1, 'join_game', other.code, 'Lenny');
+  assert.equal((await db.query('select * from public.games')).rows.length, 1);
+});
+
+test('chacun change son état prêt, seul l’hôte change le reste', async () => {
+  const { code } = await call(1, 'create_game', 'Lenny');
+  await call(2, 'join_game', code, 'Zoé');
+  assert.equal(player(await call(2, 'set_ready', true), 2).ready, true);
+  for (const [name, ...args] of [
+    ['set_player_role', users[1], 'fugitive'],
+    ['shuffle_roles'],
+    ['kick_player', users[1]],
+    ['update_game_settings', 'infected', 30, 5, 5],
+  ]) {
+    assert.deepEqual(await call(2, name, ...args), { error: 'not_host' }, name);
+    assert.deepEqual(await call(3, name, ...args), { error: 'not_in_game' }, name);
+  }
+  assert.equal(player(await call(1, 'set_player_role', users[2], 'hunter'), 2).role, 'hunter');
+  assert.equal((await call(1, 'update_game_settings', 'infected', 30, 5, 5)).settings.mode, 'infected');
+  assert.deepEqual(await call(1, 'update_game_settings', 'infected', 9999, 5, 5), { error: 'invalid_settings' });
+  assert.equal((await call(1, 'kick_player', users[2])).players.length, 1);
+});
+
+test('l’hôte ne touche pas aux joueurs d’une autre partie', async () => {
+  await call(1, 'create_game', 'Lenny');
+  await call(2, 'create_game', 'Zoé');
+  await call(1, 'kick_player', users[2]);
+  await call(1, 'set_player_role', users[2], 'fugitive');
+  assert.equal(player(await call(2, 'get_lobby'), 2).role, 'hunter');
+});
+
+test('tire environ un chasseur pour trois fugitifs', async () => {
+  const { code } = await call(1, 'create_game', 'Lenny');
+  const hunters = (lobby) => lobby.players.filter((p) => p.role === 'hunter').length;
+  assert.equal(hunters(await call(1, 'shuffle_roles')), 1);
+  for (let i = 2; i <= 8; i++) await call(i, 'join_game', code, `Joueur ${i}`);
+  assert.equal(hunters(await call(1, 'shuffle_roles')), 2);
+});
+
+test('aucun accès direct aux tables ni aux fonctions internes', async () => {
+  const { id } = await call(1, 'create_game', 'Lenny');
+  for (const table of ['games', 'game_players', 'failed_joins']) {
+    await assert.rejects(as(1, `select * from public.${table}`), /permission denied/);
+  }
+  await assert.rejects(as(1, 'select private.lobby($1)', [id]), /permission denied/);
+  await assert.rejects(as(1, 'select private.remove_player($1)', [users[1]]), /permission denied/);
+  await assert.rejects(as('anon', "select public.create_game('Lenny')"), /permission denied/);
+});
+
+test('canal réservé aux membres, en lecture et présence seulement', async () => {
+  const { id, code } = await call(1, 'create_game', 'Lenny');
+  await call(2, 'join_game', code, 'Zoé');
+  const topic = `game:${id}`;
+  const read = (user, on) => as(user, 'select * from realtime.messages', [], on);
+  const write = (user, extension) =>
+    as(user, 'insert into realtime.messages (topic, extension) values ($1, $2)', [topic, extension], topic);
+  assert.equal((await read(2, topic)).length, 1);
+  assert.equal((await read(3, topic)).length, 0);
+  assert.equal((await read(2, 'game:autre')).length, 0);
+  await write(2, 'presence');
+  await assert.rejects(write(3, 'presence'), /row-level security/);
+  await assert.rejects(write(2, 'broadcast'), /row-level security/);
+  await call(2, 'leave_game');
+  assert.equal((await read(2, topic)).length, 0);
+});
+
+test('le nettoyage supprime les parties de plus de 24 h', async () => {
+  await call(1, 'create_game', 'Lenny');
+  await call(2, 'create_game', 'Zoé');
+  await db.query("update public.games set created_at = now() - interval '25 hours' where host_id = $1", [users[1]]);
+  await db.exec((await db.query('select command from cron.job')).rows[0].command);
+  assert.deepEqual(await call(1, 'get_lobby'), { error: 'not_in_game' });
+  assert.equal((await call(2, 'get_lobby')).players.length, 1);
+});

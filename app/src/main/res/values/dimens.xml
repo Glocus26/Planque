@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="screen_margin">20dp</dimen>
+    <dimen name="code_cell_gap">10dp</dimen>
+    <dimen name="code_cell_corner">18dp</dimen>
+    <dimen name="field_border">1.5dp</dimen>
+</resources>

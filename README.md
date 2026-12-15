@@ -1,0 +1,53 @@
+# Planque
+
+Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit, libre, sans pub.
+
+## État
+
+En développement. La version 0.2 permet de créer une partie, de la rejoindre par code ou QR code,
+et de la préparer ensemble dans un salon en temps réel. La partie elle-même (carte, GPS) n'existe pas
+encore.
+
+## Compiler
+
+Il faut un JDK 21 et le SDK Android (plateforme 37).
+
+```
+./gradlew :app:assembleDebug
+./gradlew testDebugUnitTest lintDebug
+```
+
+L'APK se trouve dans `app/build/outputs/apk/debug/`. Android 8 minimum ; l'effet Liquid Glass
+demande Android 13, les versions plus anciennes affichent des surfaces opaques.
+
+## Serveur
+
+L'app utilise un projet [Supabase](https://supabase.com) (l'offre gratuite suffit) :
+
+1. Activer les connexions anonymes (Authentication) et désactiver l'accès public aux canaux (Realtime).
+2. Exécuter les fichiers de `supabase/migrations` dans l'ordre, dans l'éditeur SQL.
+3. Ajouter l'adresse et la clé publique du projet à `local.properties` :
+
+```
+supabase.url=https://xxxx.supabase.co
+supabase.publishableKey=sb_publishable_xxxx
+```
+
+Sans ces deux lignes, l'app se compile mais ne peut ni créer ni rejoindre une partie. La clé secrète
+ne doit jamais s'y trouver. Les règles du serveur se testent sans compte Supabase :
+
+```
+cd supabase/tests && npm ci && npm test
+```
+
+## Organisation
+
+- `app` : l'application (Kotlin, vues XML, MVVM, Hilt). Le paquet `domain` ne dépend pas d'Android.
+- `supabase` : les tables et fonctions du serveur, avec leurs tests.
+- `glass` : le moteur Liquid Glass (Java et AGSL).
+
+## Licence
+
+[GPL-3.0](LICENSE). Le module `glass` contient du code adapté de
+[AndroidLiquidGlass](https://github.com/Kyant0/AndroidLiquidGlass) de Kyant0 (Apache 2.0) : voir
+[glass/NOTICE](glass/NOTICE). Les polices Space Grotesk et Inter sont sous SIL Open Font License 1.1.

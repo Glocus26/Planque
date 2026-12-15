@@ -1,0 +1,9 @@
+Module « glass » de Planque : moteur Liquid Glass en vues Android.
+
+La réfraction en biseau circulaire et la dispersion dans les coins (GlassShader.java)
+sont adaptées de AndroidLiquidGlass, par Kyant0 :
+https://github.com/Kyant0/AndroidLiquidGlass
+sous licence Apache 2.0 (texte complet : LICENSE-APACHE-2.0.txt).
+Modifications : réécriture pour les vues Android, teinte, saturation, volume et reflet directionnel.
+
+Le reste du module est distribué sous GPL-3.0, comme Planque.

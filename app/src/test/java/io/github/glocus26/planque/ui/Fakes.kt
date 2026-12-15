@@ -1,0 +1,90 @@
+package io.github.glocus26.planque.ui
+
+import io.github.glocus26.planque.domain.GameCode
+import io.github.glocus26.planque.domain.GameError
+import io.github.glocus26.planque.domain.GameMode
+import io.github.glocus26.planque.domain.GameRepository
+import io.github.glocus26.planque.domain.GameSettings
+import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.Lobby
+import io.github.glocus26.planque.domain.Nickname
+import io.github.glocus26.planque.domain.Player
+import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.Settings
+import io.github.glocus26.planque.domain.SettingsRepository
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.rules.TestWatcher
+import org.junit.runner.Description
+
+fun nickname(value: String): Nickname = (Nickname.parse(value) as Nickname.ParseResult.Valid).nickname
+
+fun gameCode(value: String): GameCode = (GameCode.parse(value) as GameCode.ParseResult.Valid).code
+
+/** Partie K7Q2 vue par le joueur « u1 ». */
+fun joinedGame(hostId: String = "u1", vararg playerIds: String = arrayOf("u1", "u2")) = GameState.Joined(
+    lobby = Lobby(
+        id = "g1",
+        code = gameCode("K7Q2"),
+        hostId = hostId,
+        version = 1,
+        settings = GameSettings(GameMode.CLASSIC, 45, 5, 5),
+        players = playerIds.map { Player(it, "Joueur $it", Role.FUGITIVE, ready = false) },
+    ),
+    ownId = "u1",
+)
+
+class FakeSettingsRepository(nickname: Nickname? = null) : SettingsRepository {
+    override val settings = MutableStateFlow(Settings(nickname, glassEnabled = true))
+    var writesFail = false
+
+    override suspend fun setNickname(nickname: Nickname) = write { it.copy(nickname = nickname) }
+
+    override suspend fun setGlassEnabled(enabled: Boolean) = write { it.copy(glassEnabled = enabled) }
+
+    private fun write(change: (Settings) -> Settings) {
+        if (writesFail) throw IOException("disque plein")
+        settings.update(change)
+    }
+}
+
+/** Chaque demande attend que le test fournisse la réponse. */
+class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository {
+    override val state = MutableStateFlow(initial)
+    val requests = mutableListOf<String>()
+    var answer = CompletableDeferred<GameError?>()
+
+    override suspend fun resume() = request("resume")
+    override suspend fun create(host: Nickname) = request("create ${host.value}")
+    override suspend fun join(code: GameCode, player: Nickname) = request("join ${code.value} ${player.value}")
+    override suspend fun leave() = request("leave")
+    override suspend fun setReady(ready: Boolean) = request("ready $ready")
+    override suspend fun setRole(playerId: String, role: Role) = request("role $playerId $role")
+    override suspend fun shuffleRoles() = request("shuffle")
+    override suspend fun kick(playerId: String) = request("kick $playerId")
+    override suspend fun updateSettings(settings: GameSettings) = request("settings ${settings.durationMinutes}")
+    override suspend fun keepInSync() = awaitCancellation()
+
+    override fun acknowledgeRemoval() {
+        if (state.value is GameState.None) state.value = GameState.None()
+    }
+
+    private suspend fun request(description: String): GameError? {
+        requests += description
+        return answer.await()
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MainDispatcherRule : TestWatcher() {
+    override fun starting(description: Description) = Dispatchers.setMain(UnconfinedTestDispatcher())
+    override fun finished(description: Description) = Dispatchers.resetMain()
+}

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:gravity="center_vertical"
+    android:minHeight="48dp"
+    android:orientation="horizontal">
+
+    <io.github.glocus26.planque.glass.GlassFrameLayout
+        android:id="@+id/back_glass"
+        style="@style/Glass.Round"
+        android:layout_marginEnd="14dp">
+
+        <ImageButton
+            android:id="@+id/back"
+            style="@style/Button.Planque.Icon"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_back" />
+    </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:accessibilityHeading="true"
+        android:textAppearance="@style/Text.Planque.Title" />
+</LinearLayout>

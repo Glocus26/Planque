@@ -1,0 +1,116 @@
+package io.github.glocus26.planque.ui.lobby
+
+import android.os.Bundle
+import android.view.View
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.glocus26.planque.R
+import io.github.glocus26.planque.databinding.FragmentLobbyBinding
+import io.github.glocus26.planque.domain.GameMode
+import io.github.glocus26.planque.domain.GameSettings
+import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.ui.common.collectWhileStarted
+import io.github.glocus26.planque.ui.common.messageRes
+import io.github.glocus26.planque.ui.common.navigateFrom
+import io.github.glocus26.planque.ui.common.padForSystemBars
+import io.github.glocus26.planque.ui.common.setUpHeader
+
+@AndroidEntryPoint
+class LobbyFragment : Fragment(R.layout.fragment_lobby) {
+
+    private val viewModel: LobbyViewModel by viewModels()
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val binding = FragmentLobbyBinding.bind(view)
+        val players = PlayerAdapter(::managePlayer)
+        binding.content.padForSystemBars()
+        setUpHeader(binding.header, R.string.lobby_title)
+        binding.players.adapter = players
+        binding.players.itemAnimator = null
+        binding.invite.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_invite) }
+        binding.settingsRow.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_settings) }
+        binding.shuffle.setOnClickListener { viewModel.shuffleRoles() }
+        binding.actions.ready.setOnClickListener { viewModel.toggleReady() }
+        binding.actions.leave.setOnClickListener { confirmLeave() }
+        collectWhileStarted(viewModel.state) { render(binding, players, it) }
+    }
+
+    private fun render(binding: FragmentLobbyBinding, players: PlayerAdapter, state: LobbyUiState) {
+        if (state.closed) {
+            findNavController().popBackStack(R.id.homeFragment, false)
+            return
+        }
+        val game = state.game
+        binding.content.isInvisible = game == null
+        if (game == null) return
+        val lobby = game.lobby
+
+        binding.code.text = lobby.code.value
+        binding.code.contentDescription = lobby.code.value.toList().joinToString(" ")
+        binding.connection.isVisible = !game.connected
+        binding.message.isVisible = state.error != null
+        state.error?.let { binding.message.setText(it.messageRes) }
+
+        binding.settingsSummary.text = summary(lobby.settings)
+        binding.settingsRow.isEnabled = game.isHost
+        binding.settingsRow.isClickable = game.isHost
+        binding.settingsChevron.isVisible = game.isHost
+
+        binding.playersTitle.text = getString(
+            R.string.lobby_players,
+            lobby.players.size,
+            lobby.players.count { it.ready },
+        )
+        binding.shuffle.isVisible = game.isHost && lobby.players.size > 1
+        binding.shuffle.isEnabled = !state.busy
+        binding.playersHint.isVisible = game.isHost
+        players.submitList(game.playerRows())
+
+        val ready = game.self?.ready == true
+        binding.actions.ready.setText(if (ready) R.string.lobby_not_ready else R.string.lobby_ready)
+        binding.actions.ready.isEnabled = !state.busy
+        binding.actions.leave.isEnabled = !state.busy
+    }
+
+    private fun summary(settings: GameSettings): String = getString(
+        R.string.lobby_settings_summary,
+        getString(
+            when (settings.mode) {
+                GameMode.CLASSIC -> R.string.mode_classic
+                GameMode.INFECTED -> R.string.mode_infected
+            },
+        ),
+        settings.durationMinutes,
+        settings.headStartMinutes,
+        settings.revealMinutes,
+    )
+
+    private fun managePlayer(row: PlayerRow) {
+        val player = row.player
+        val otherRole = if (player.role == Role.HUNTER) Role.FUGITIVE else Role.HUNTER
+        val changeRole = getString(
+            if (otherRole == Role.HUNTER) R.string.lobby_make_hunter else R.string.lobby_make_fugitive,
+        )
+        val actions = if (row.isSelf) arrayOf(changeRole) else arrayOf(changeRole, getString(R.string.lobby_kick))
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(player.nickname)
+            .setItems(actions) { _, index ->
+                if (index == 0) viewModel.setRole(player.id, otherRole) else viewModel.kick(player.id)
+            }
+            .show()
+    }
+
+    private fun confirmLeave() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.lobby_leave_title)
+            .setMessage(R.string.lobby_leave_detail)
+            .setNegativeButton(R.string.lobby_stay, null)
+            .setPositiveButton(R.string.lobby_leave) { _, _ -> viewModel.leave() }
+            .show()
+    }
+}

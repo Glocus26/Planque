@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Textes. android:lineHeight est sans effet avant Android 9, sans risque. -->
+    <style name="Text.Planque" parent="TextAppearance.Material3.BodyLarge">
+        <item name="fontFamily">@font/inter</item>
+        <item name="android:fontFamily">@font/inter</item>
+        <item name="android:textSize">15sp</item>
+        <item name="lineHeight">21sp</item>
+        <item name="android:lineHeight" tools:ignore="NewApi">21sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/text_secondary</item>
+    </style>
+    <style name="Text.Planque.Detail">
+        <item name="android:textSize">13sp</item>
+        <item name="lineHeight">18sp</item>
+        <item name="android:lineHeight" tools:ignore="NewApi">18sp</item>
+    </style>
+    <style name="Text.Planque.Label">
+        <item name="fontFamily">@font/inter_semibold</item>
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="Text.Planque.Title">
+        <item name="fontFamily">@font/space_grotesk</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">24sp</item>
+        <item name="lineHeight">30sp</item>
+        <item name="android:lineHeight" tools:ignore="NewApi">30sp</item>
+        <item name="android:textColor">@color/text_primary</item>
+    </style>
+    <style name="Text.Planque.Title.Display">
+        <item name="android:textSize">52sp</item>
+        <item name="lineHeight">60sp</item>
+        <item name="android:lineHeight" tools:ignore="NewApi">60sp</item>
+        <item name="android:letterSpacing">-0.03</item>
+    </style>
+
+    <style name="Text.Planque.Title.Code">
+        <item name="android:textSize">34sp</item>
+        <item name="lineHeight">42sp</item>
+        <item name="android:lineHeight" tools:ignore="NewApi">42sp</item>
+        <item name="android:letterSpacing">0.16</item>
+    </style>
+
+    <!-- Boutons -->
+    <style name="Button.Planque.Primary" parent="Widget.Material3.Button">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">17sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="cornerRadius">18dp</item>
+    </style>
+    <!-- À placer dans un GlassFrameLayout, qui dessine la surface. -->
+    <style name="Button.Planque.Glass" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="cornerRadius">18dp</item>
+    </style>
+    <style name="Button.Planque.Icon" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">?selectableItemBackground</item>
+    </style>
+
+    <!-- Choix exclusifs, côte à côte -->
+    <style name="ChoiceTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:textAppearance">@style/Text.Planque.Label</item>
+    </style>
+    <style name="ChoiceGroup" parent="Widget.Material3.MaterialButtonToggleGroup">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginBottom">20dp</item>
+        <item name="singleSelection">true</item>
+        <item name="selectionRequired">true</item>
+    </style>
+    <style name="Choice" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">4dp</item>
+        <item name="android:paddingEnd">4dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/choice_text</item>
+        <item name="backgroundTint">@color/choice_fill</item>
+        <item name="strokeColor">@color/field_border</item>
+    </style>
+
+    <!-- Verre -->
+    <style name="Glass" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="glassSource">@id/backdrop</item>
+    </style>
+    <style name="Glass.Card">
+        <item name="glassCornerRadius">30dp</item>
+        <item name="glassTint">@color/glass_strong</item>
+        <item name="glassFrost">4dp</item>
+    </style>
+    <style name="Glass.Button">
+        <item name="glassCornerRadius">18dp</item>
+        <item name="glassFlatColor">@color/surface_raised</item>
+        <item name="glassPressable">true</item>
+    </style>
+    <style name="Glass.Round">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="glassPressable">true</item>
+    </style>
+
+    <!-- Contenus -->
+    <style name="ErrorMessage" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:accessibilityLiveRegion">polite</item>
+        <item name="android:gravity">center</item>
+        <item name="android:textAppearance">@style/Text.Planque.Detail</item>
+        <item name="android:textColor">@color/danger</item>
+    </style>
+    <style name="SettingsRow" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">64dp</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:paddingVertical">12dp</item>
+    </style>
+    <style name="SettingsRow.Clickable">
+        <item name="android:background">?selectableItemBackground</item>
+    </style>
+    <style name="SettingsTexts" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_marginEnd">12dp</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+</resources>

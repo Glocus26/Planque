@@ -1,0 +1,85 @@
+package io.github.glocus26.planque.ui.home
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.GameCode
+import io.github.glocus26.planque.domain.GameError
+import io.github.glocus26.planque.domain.GameRepository
+import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.Nickname
+import io.github.glocus26.planque.domain.SettingsRepository
+import javax.inject.Inject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class HomeUiState(
+    val player: Player = Player.Loading,
+    /** Partie en cours, à reprendre. */
+    val currentGame: GameCode? = null,
+    val creating: Boolean = false,
+    val error: GameError? = null,
+    /** La partie vient d'être créée : ouvrir le lobby. */
+    val openLobby: Boolean = false,
+) {
+    sealed interface Player {
+        data object Loading : Player
+        data object Unnamed : Player
+        data class Named(val nickname: Nickname) : Player
+    }
+}
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val games: GameRepository,
+    settings: SettingsRepository,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(HomeUiState())
+    val state: StateFlow<HomeUiState> = _state.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            settings.settings.collect { current ->
+                val nickname = current.nickname
+                val player = if (nickname == null) HomeUiState.Player.Unnamed else HomeUiState.Player.Named(nickname)
+                _state.update { it.copy(player = player) }
+            }
+        }
+        viewModelScope.launch {
+            games.state.collect { game ->
+                _state.update {
+                    it.copy(
+                        currentGame = (game as? GameState.Joined)?.lobby?.code,
+                        error = if (game == GameState.None(removed = true)) GameError.NOT_IN_GAME else it.error,
+                    )
+                }
+            }
+        }
+        // Sans réseau, l'accueil reste utilisable : l'échec n'a pas à être signalé ici.
+        if (games.state.value == GameState.Unknown) viewModelScope.launch { games.resume() }
+    }
+
+    fun createGame() {
+        val current = _state.value
+        val host = (current.player as? HomeUiState.Player.Named)?.nickname ?: return
+        if (current.creating) return
+        _state.update { it.copy(creating = true, error = null) }
+        viewModelScope.launch {
+            val error = games.create(host)
+            _state.update { it.copy(creating = false, error = error, openLobby = error == null) }
+        }
+    }
+
+    fun onLobbyOpened() {
+        _state.update { it.copy(openLobby = false) }
+    }
+
+    fun clearError() {
+        games.acknowledgeRemoval()
+        _state.update { it.copy(error = null) }
+    }
+}

@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+.idea/
+*.iml
+build/
+local.properties
+captures/
+
+# Secrets : ne jamais les versionner
+keystore.properties
+*.jks
+*.keystore
+.env
+.env.*
+google-services.json
+node_modules/

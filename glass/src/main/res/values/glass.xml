@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="glass_tint">#61121019</color>
+    <color name="glass_flat">#1A1E28</color>
+
+    <declare-styleable name="GlassFrameLayout">
+        <attr name="glassSource" format="reference" />
+        <attr name="glassCornerRadius" format="dimension" />
+        <attr name="glassTint" format="color" />
+        <attr name="glassFlatColor" format="color" />
+        <attr name="glassPressable" format="boolean" />
+        <attr name="glassFrost" format="dimension" />
+        <attr name="glassBevel" format="dimension" />
+    </declare-styleable>
+    <declare-styleable name="GlassSource">
+        <attr name="glassFillColor" format="color" />
+    </declare-styleable>
+</resources>

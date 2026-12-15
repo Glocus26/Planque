@@ -1,0 +1,63 @@
+package io.github.glocus26.planque.ui.home
+
+import android.os.Bundle
+import android.view.View
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.glocus26.planque.R
+import io.github.glocus26.planque.databinding.FragmentHomeBinding
+import io.github.glocus26.planque.ui.common.collectWhileStarted
+import io.github.glocus26.planque.ui.common.messageRes
+import io.github.glocus26.planque.ui.common.navigateFrom
+import io.github.glocus26.planque.ui.common.padForSystemBars
+
+@AndroidEntryPoint
+class HomeFragment : Fragment(R.layout.fragment_home) {
+
+    private val viewModel: HomeViewModel by viewModels()
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val binding = FragmentHomeBinding.bind(view)
+        binding.content.padForSystemBars()
+        binding.player.setOnClickListener { open(R.id.action_home_to_nickname) }
+        binding.settings.setOnClickListener { open(R.id.action_home_to_settings) }
+        binding.join.setOnClickListener { open(R.id.action_home_to_join) }
+        collectWhileStarted(viewModel.state) { render(binding, it) }
+    }
+
+    private fun render(binding: FragmentHomeBinding, state: HomeUiState) {
+        binding.content.isInvisible = state.player !is HomeUiState.Player.Named
+        when (val player = state.player) {
+            HomeUiState.Player.Loading -> Unit
+            HomeUiState.Player.Unnamed -> open(R.id.action_home_to_nickname)
+            is HomeUiState.Player.Named -> {
+                binding.initials.text = player.nickname.initials
+                binding.nickname.text = player.nickname.value
+                binding.player.contentDescription =
+                    getString(R.string.home_player_description, player.nickname.value)
+            }
+        }
+        if (state.currentGame == null) {
+            binding.create.setText(if (state.creating) R.string.home_creating else R.string.home_create)
+            binding.create.setOnClickListener { viewModel.createGame() }
+        } else {
+            binding.create.text = getString(R.string.home_resume, state.currentGame.value)
+            binding.create.setOnClickListener { open(R.id.action_home_to_lobby) }
+        }
+        binding.create.isEnabled = !state.creating
+        binding.message.isVisible = state.error != null
+        state.error?.let { binding.message.setText(it.messageRes) }
+        if (state.openLobby) {
+            viewModel.onLobbyOpened()
+            open(R.id.action_home_to_lobby)
+        }
+    }
+
+    private fun open(action: Int) {
+        viewModel.clearError()
+        navigateFrom(R.id.homeFragment, action)
+    }
+}

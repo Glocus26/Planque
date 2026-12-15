@@ -19,11 +19,15 @@ interface GameServer {
 
     /** Se connecte au canal de la partie tant que le flux est collecté. */
     fun events(gameId: String, userId: String): Flow<GameServerEvent>
+
+    /** Échange des messages avec un camp, tant que le flux est collecté. [outgoing] attend la connexion. */
+    fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<JsonObject>
 }
 
 sealed interface GameServerEvent {
     data class Connection(val connected: Boolean) : GameServerEvent
     data class LobbyChanged(val lobby: JsonObject) : GameServerEvent
+    data class SignatureRevealed(val signature: JsonObject) : GameServerEvent
     data class Online(val userIds: Set<String>) : GameServerEvent
 }
 
@@ -37,4 +41,5 @@ object NoGameServer : GameServer {
     override suspend fun signIn(): String = throw NoGameServerException()
     override suspend fun call(function: String, parameters: JsonObject): JsonObject = throw NoGameServerException()
     override fun events(gameId: String, userId: String): Flow<GameServerEvent> = emptyFlow()
+    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<JsonObject> = emptyFlow()
 }

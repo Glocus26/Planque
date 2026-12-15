@@ -1,6 +1,7 @@
 package io.github.glocus26.planque.di
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -14,15 +15,22 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.glocus26.planque.BuildConfig
+import io.github.glocus26.planque.data.AndroidLocationTracker
 import io.github.glocus26.planque.data.AndroidNetworkStatus
 import io.github.glocus26.planque.data.DataStoreSettingsRepository
 import io.github.glocus26.planque.data.GameServer
 import io.github.glocus26.planque.data.NetworkStatus
 import io.github.glocus26.planque.data.NoGameServer
 import io.github.glocus26.planque.data.OnlineGameRepository
+import io.github.glocus26.planque.data.OnlineTeamPositions
 import io.github.glocus26.planque.data.SupabaseGameServer
+import io.github.glocus26.planque.data.VibratingAlerts
+import io.github.glocus26.planque.domain.GameAlerts
 import io.github.glocus26.planque.domain.GameRepository
+import io.github.glocus26.planque.domain.LocationTracker
+import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.SettingsRepository
+import io.github.glocus26.planque.domain.TeamPositions
 import javax.inject.Singleton
 
 @Module
@@ -39,6 +47,15 @@ abstract class AppModule {
     @Binds
     abstract fun networkStatus(impl: AndroidNetworkStatus): NetworkStatus
 
+    @Binds
+    abstract fun locationTracker(impl: AndroidLocationTracker): LocationTracker
+
+    @Binds
+    abstract fun teamPositions(impl: OnlineTeamPositions): TeamPositions
+
+    @Binds
+    abstract fun gameAlerts(impl: VibratingAlerts): GameAlerts
+
     companion object {
         @Provides
         @Singleton
@@ -47,6 +64,11 @@ abstract class AppModule {
                 corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
                 produceFile = { context.preferencesDataStoreFile("settings") },
             )
+
+        @Provides
+        @Singleton
+        fun serverClock(): ServerClock =
+            ServerClock(elapsed = SystemClock::elapsedRealtime, fallback = System::currentTimeMillis)
 
         @Provides
         @Singleton

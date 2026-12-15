@@ -4,6 +4,7 @@ import java.io.IOException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -22,6 +23,8 @@ import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.ServerClock
+import io.github.glocus26.planque.domain.Signature
 import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.ui.nickname
 
@@ -30,10 +33,11 @@ class OnlineGameRepositoryTest {
 
     private val server = FakeGameServer()
     private var online = true
+    private val clock = ServerClock(elapsed = { 1_000 }, fallback = { 0 })
     private val repository = OnlineGameRepository(server, object : NetworkStatus {
         override fun isOnline() = online
         override fun isMetered() = false
-    })
+    }, clock)
     private val joined get() = repository.state.value as GameState.Joined
 
     @Test
@@ -54,6 +58,7 @@ class OnlineGameRepositoryTest {
             "not_found" to GameError.GAME_NOT_FOUND,
             "too_many_attempts" to GameError.TOO_MANY_ATTEMPTS,
             "game_full" to GameError.GAME_FULL,
+            "already_started" to GameError.ALREADY_STARTED,
             "nouveau" to GameError.SERVER,
         ).forEach { (wire, error) ->
             server.reply = json("""{"error":"$wire"}""")
@@ -166,6 +171,42 @@ class OnlineGameRepositoryTest {
     }
 
     @Test
+    fun `reads a running game and sets the clock`() = runTest {
+        server.reply = runningLobby
+        assertNull(repository.start())
+        assertEquals(60_000L, joined.lobby.startedAt)
+        assertEquals(90_000L, clock.now())
+        assertEquals(listOf(Signature("u2", 1, GeoPoint(48.85, 2.35), 150)), joined.lobby.signatures)
+        assertNull(repository.sendSignature(2, GeoPoint(48.8, 2.3)))
+        assertEquals("""send_signature {"p_index":2,"p_lat":48.8,"p_lng":2.3}""", server.calls.last())
+    }
+
+    @Test
+    fun `keeps only the latest signature of each fugitive`() = runTest(UnconfinedTestDispatcher()) {
+        server.reply = runningLobby
+        repository.start()
+        backgroundScope.launch { repository.keepInSync() }
+        server.events.send(GameServerEvent.SignatureRevealed(signature("u2", 3)))
+        server.events.send(GameServerEvent.SignatureRevealed(signature("u2", 2)))
+        server.events.send(GameServerEvent.SignatureRevealed(signature("u3", 3)))
+        server.events.send(GameServerEvent.SignatureRevealed(json("{}")))
+        assertEquals(listOf("u2" to 3, "u3" to 3), joined.lobby.signatures.map { it.playerId to it.index })
+
+        server.events.send(GameServerEvent.LobbyChanged(lobby(version = 2)))
+        server.events.send(GameServerEvent.SignatureRevealed(signature("u2", 4)))
+        assertTrue(joined.lobby.signatures.isEmpty())
+    }
+
+    private fun signature(player: String, index: Int) =
+        json("""{"player_id":"$player","index":$index,"center":{"lat":48.85,"lng":2.35},"radius":150}""")
+
+    private val runningLobby
+        get() = JsonObject(
+            lobby(version = 1) +
+                json("""{"started_at":60000,"server_time":90000,"signatures":[${signature("u2", 1)}]}"""),
+        )
+
+    @Test
     fun `a failed departure keeps the game`() = runTest {
         enterGame()
         server.failure = IOException()
@@ -207,4 +248,5 @@ private class FakeGameServer : GameServer {
         return reply
     }
     override fun events(gameId: String, userId: String): Flow<GameServerEvent> = events.receiveAsFlow()
+    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<JsonObject> = emptyFlow()
 }

@@ -15,11 +15,14 @@ import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapLibreMapOptions
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
+import org.maplibre.android.style.expressions.Expression
 import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.PropertyValue
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
@@ -29,6 +32,8 @@ import org.maplibre.geojson.Polygon
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.domain.GeoBounds
 import io.github.glocus26.planque.domain.GeoPoint
+import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.glass.GlassSource
 import kotlin.math.hypot
 
@@ -57,6 +62,8 @@ class GameMapView @JvmOverloads constructor(
     private var map: MapLibreMap? = null
     private var style: Style? = null
     private var shape = Shape(emptyList(), emptyList())
+    private var signatures = emptyList<Area>()
+    private var markers = emptyList<Marker>()
     private var pendingCamera: ((MapLibreMap) -> Unit)? = null
     private var draggedHandle: Int? = null
 
@@ -94,6 +101,8 @@ class GameMapView @JvmOverloads constructor(
                 addShapeLayers(it)
                 style = it
                 draw()
+                drawSignatures()
+                drawMarkers()
             }
             pendingCamera?.invoke(ready)
             pendingCamera = null
@@ -106,6 +115,27 @@ class GameMapView @JvmOverloads constructor(
         if (next == shape) return
         shape = next
         draw()
+    }
+
+    data class Area(val circle: Zone.Circle, val label: String)
+
+    data class Marker(val point: GeoPoint, val label: String, val role: Role, val own: Boolean)
+
+    fun showSignatures(areas: List<Area>) {
+        if (areas == signatures) return
+        signatures = areas
+        drawSignatures()
+    }
+
+    fun showMarkers(next: List<Marker>) {
+        if (next == markers) return
+        markers = next
+        drawMarkers()
+    }
+
+    fun moveTo(point: GeoPoint) = withMap { map ->
+        val zoom = maxOf(map.cameraPosition.zoom, CLOSE_ZOOM)
+        map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(point.latitude, point.longitude), zoom))
     }
 
     /** Endroit affiché, à garder pour recréer la vue à l'identique. */
@@ -195,6 +225,7 @@ class GameMapView @JvmOverloads constructor(
                 PropertyFactory.lineDasharray(arrayOf(2f, 3f)),
             ),
         )
+        addGameLayers(style)
         style.addLayer(
             CircleLayer("handles", HANDLES).withProperties(
                 PropertyFactory.circleColor(orange),
@@ -219,6 +250,79 @@ class GameMapView @JvmOverloads constructor(
         style.getSourceAs<GeoJsonSource>(HANDLES)?.setGeoJson(FeatureCollection.fromFeatures(handles))
     }
 
+    private fun addGameLayers(style: Style) {
+        val teal = context.getColor(R.color.fugitive)
+        val white = context.getColor(R.color.text_primary)
+        style.addSource(GeoJsonSource(SIGNATURES))
+        style.addSource(GeoJsonSource(MARKERS))
+        style.addLayer(
+            FillLayer("signature-fill", SIGNATURES).withProperties(
+                PropertyFactory.fillColor(teal),
+                PropertyFactory.fillOpacity(0.18f),
+            ),
+        )
+        style.addLayer(
+            LineLayer("signature-line", SIGNATURES).withProperties(
+                PropertyFactory.lineColor(teal),
+                PropertyFactory.lineWidth(2f),
+            ),
+        )
+        style.addLayer(SymbolLayer("signature-name", SIGNATURES).withProperties(*name(teal)))
+        style.addLayer(
+            CircleLayer("markers", MARKERS).withProperties(
+                PropertyFactory.circleColor(Expression.toColor(Expression.get(COLOR))),
+                PropertyFactory.circleRadius(
+                    Expression.switchCase(Expression.get(OWN), Expression.literal(9f), Expression.literal(6f)),
+                ),
+                PropertyFactory.circleStrokeColor(white),
+                PropertyFactory.circleStrokeWidth(
+                    Expression.switchCase(Expression.get(OWN), Expression.literal(3f), Expression.literal(1.5f)),
+                ),
+            ),
+        )
+        style.addLayer(
+            SymbolLayer("marker-name", MARKERS).withProperties(
+                *name(white),
+                PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
+                PropertyFactory.textOffset(arrayOf(0f, 0.8f)),
+            ),
+        )
+    }
+
+    /** Un nom de joueur passe avant ceux des rues. */
+    private fun name(color: Int) = arrayOf<PropertyValue<*>>(
+        PropertyFactory.textField(Expression.get(LABEL)),
+        PropertyFactory.textFont(arrayOf("NotoSansBold")),
+        PropertyFactory.textSize(13f),
+        PropertyFactory.textColor(color),
+        PropertyFactory.textHaloColor(context.getColor(R.color.map_ground)),
+        PropertyFactory.textHaloWidth(1.5f),
+        PropertyFactory.textAllowOverlap(true),
+        PropertyFactory.textIgnorePlacement(true),
+    )
+
+    private fun drawSignatures() {
+        val features = signatures.map { area ->
+            val outline = area.circle.outline.map { it.toGeoJson() }
+            Feature.fromGeometry(Polygon.fromLngLats(listOf(outline + outline.first()))).apply {
+                addStringProperty(LABEL, area.label)
+            }
+        }
+        style?.getSourceAs<GeoJsonSource>(SIGNATURES)?.setGeoJson(FeatureCollection.fromFeatures(features))
+    }
+
+    private fun drawMarkers() {
+        val features = markers.map { marker ->
+            Feature.fromGeometry(marker.point.toGeoJson()).apply {
+                val color = context.getColor(if (marker.role == Role.HUNTER) R.color.hunter else R.color.fugitive)
+                addStringProperty(LABEL, marker.label)
+                addStringProperty(COLOR, "#%06X".format(color and 0xFFFFFF))
+                addBooleanProperty(OWN, marker.own)
+            }
+        }
+        style?.getSourceAs<GeoJsonSource>(MARKERS)?.setGeoJson(FeatureCollection.fromFeatures(features))
+    }
+
     private fun GeoPoint.toGeoJson(): Point = Point.fromLngLat(longitude, latitude)
 
     private data class Shape(val outline: List<GeoPoint>, val handles: List<GeoPoint>)
@@ -227,6 +331,12 @@ class GameMapView @JvmOverloads constructor(
         const val STYLE = "asset://map/style.json"
         const val ZONE = "zone"
         const val HANDLES = "handles"
+        const val SIGNATURES = "signatures"
+        const val MARKERS = "markers"
+        const val LABEL = "label"
+        const val COLOR = "color"
+        const val OWN = "own"
+        const val CLOSE_ZOOM = 15.5
         const val MAX_ZOOM = 18.0
         const val FRAME_MARGIN_DP = 28
         const val HANDLE_REACH_DP = 26

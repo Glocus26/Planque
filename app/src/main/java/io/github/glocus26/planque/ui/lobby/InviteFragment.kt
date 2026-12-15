@@ -29,6 +29,10 @@ class InviteFragment : Fragment(R.layout.fragment_invite) {
                 findNavController().popBackStack(R.id.homeFragment, false)
                 return@collectWhileStarted
             }
+            if (state.started) {
+                findNavController().popBackStack(R.id.lobbyFragment, false)
+                return@collectWhileStarted
+            }
             val code = state.game?.lobby?.code
             binding.content.isInvisible = code == null
             if (code != null) {

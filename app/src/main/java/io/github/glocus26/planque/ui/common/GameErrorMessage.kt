@@ -15,4 +15,7 @@ val GameError.messageRes: Int
         GameError.GAME_FULL -> R.string.error_game_full
         GameError.NOT_IN_GAME -> R.string.error_not_in_game
         GameError.NOT_HOST -> R.string.error_not_host
+        GameError.ALREADY_STARTED -> R.string.error_already_started
+        GameError.ZONE_MISSING -> R.string.error_zone_missing
+        GameError.ROLES_MISSING -> R.string.error_roles_missing
     }

@@ -8,6 +8,7 @@ import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.Lobby
 import io.github.glocus26.planque.domain.Player
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.Signature
 
 /** État du lobby tel que le serveur l'envoie (voir supabase/migrations). */
 @Serializable
@@ -19,6 +20,9 @@ data class LobbyDto(
     val settings: SettingsDto,
     val zone: ZoneDto? = null,
     val players: List<PlayerDto>,
+    @SerialName("started_at") val startedAt: Long? = null,
+    @SerialName("server_time") val serverTime: Long? = null,
+    val signatures: List<SignatureDto> = emptyList(),
 ) {
     fun toDomain(): Lobby = Lobby(
         id = id,
@@ -33,7 +37,19 @@ data class LobbyDto(
         ),
         zone = zone?.toDomain(),
         players = players.map { Player(it.id, it.nickname, it.role.toDomain(), it.ready) },
+        startedAt = startedAt,
+        signatures = signatures.map { it.toDomain() },
     )
+}
+
+@Serializable
+data class SignatureDto(
+    @SerialName("player_id") val playerId: String,
+    val index: Int,
+    val center: PointDto,
+    val radius: Int,
+) {
+    fun toDomain(): Signature = Signature(playerId, index, center.toDomain(), radius)
 }
 
 @Serializable

@@ -49,6 +49,10 @@ class ZoneFragment : Fragment(R.layout.fragment_zone) {
             findNavController().popBackStack(R.id.homeFragment, false)
             return
         }
+        if (state.started) {
+            findNavController().popBackStack(R.id.lobbyFragment, false)
+            return
+        }
         val game = state.game ?: return
         val zone = game.lobby.zone
         binding.summary.text = zone?.let { requireContext().describe(it) } ?: getString(R.string.zone_not_chosen)

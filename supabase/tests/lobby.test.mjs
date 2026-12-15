@@ -226,3 +226,105 @@ test('refuse les zones mal formées ou trop grandes', async () => {
   }
   assert.equal((await call(1, 'get_lobby')).zone, null);
 });
+
+/** Partie prête à lancer : joueur 1 hôte et chasseur, joueurs suivants fugitifs. */
+async function readyGame(...fugitives) {
+  const { id, code } = await call(1, 'create_game', 'Lenny');
+  for (const user of fugitives) await call(user, 'join_game', code, `Joueur ${user}`);
+  await call(1, 'update_zone', circle);
+  return { id, code };
+}
+const ago = (minutes) => db.query(`update public.games set started_at = now() - make_interval(secs => $1)`, [minutes * 60]);
+const meters = (a, b) => Math.hypot((a.lat - b.lat) * 111320, (a.lng - b.lng) * 111320 * Math.cos((b.lat * Math.PI) / 180));
+const here = point(48.85, 2.35);
+
+test('ne lance la partie qu’avec une zone et deux camps', async () => {
+  const { code } = await call(1, 'create_game', 'Lenny');
+  assert.deepEqual(await call(1, 'start_game'), { error: 'zone_missing' });
+  await call(1, 'update_zone', circle);
+  assert.deepEqual(await call(1, 'start_game'), { error: 'roles_missing' });
+  await call(2, 'join_game', code, 'Zoé');
+  assert.deepEqual(await call(2, 'start_game'), { error: 'not_host' });
+  const lobby = await call(1, 'start_game');
+  assert.ok(Math.abs(lobby.server_time - lobby.started_at) < 5000);
+  assert.ok(Math.abs(lobby.server_time - Date.now()) < 5000);
+  assert.equal((await call(1, 'start_game')).started_at, lobby.started_at);
+});
+
+test('une partie lancée est figée et fermée aux nouveaux', async () => {
+  const { code } = await readyGame(2);
+  await call(1, 'start_game');
+  assert.deepEqual(await call(3, 'join_game', code, 'Max'), { error: 'already_started' });
+  assert.equal(player(await call(2, 'join_game', code, 'Zoé B'), 2).nickname, 'Zoé B');
+  await assert.rejects(call(1, 'update_zone', polygon), /lancée/);
+  await assert.rejects(call(1, 'set_player_role', users[2], 'hunter'), /lancée/);
+  await assert.rejects(call(1, 'update_game_settings', 'classic', 60, 5, 5), /lancée/);
+
+  await call(2, 'set_ready', true);
+  const lobby = await call(1, 'stop_game');
+  assert.equal(lobby.started_at, null);
+  assert.equal(player(lobby, 2).ready, false);
+  assert.deepEqual((await call(1, 'update_zone', polygon)).zone, polygon);
+});
+
+test('une révélation ne donne qu’un cercle autour du fugitif', async () => {
+  await readyGame(2);
+  await call(1, 'start_game');
+  await ago(10.2); // avance 5 min, révélation toutes les 5 min
+  const { signatures } = await call(2, 'send_signature', 1, here.lat, here.lng);
+  assert.equal(signatures.length, 1);
+  assert.equal(signatures[0].player_id, users[2]);
+  assert.notDeepEqual(signatures[0].center, here);
+  assert.ok(meters(signatures[0].center, here) < signatures[0].radius);
+  const sent = (await db.query("select payload from realtime.messages where event = 'signature'")).rows;
+  assert.deepEqual(sent.map((r) => r.payload), signatures);
+  assert.deepEqual((await call(1, 'get_lobby')).signatures, signatures);
+
+  // Un second envoi ne permet pas de recouper deux cercles.
+  assert.deepEqual((await call(2, 'send_signature', 1, here.lat, here.lng)).signatures, signatures);
+  assert.equal((await db.query("select 1 from realtime.messages where event = 'signature'")).rows.length, 1);
+});
+
+test('refuse les révélations hors de leur créneau ou d’un chasseur', async () => {
+  const refused = { error: 'invalid_signature' };
+  await readyGame(2);
+  assert.deepEqual(await call(2, 'send_signature', 1, here.lat, here.lng), refused);
+  await call(1, 'start_game');
+  const at = async (minutes, user, index) => {
+    await ago(minutes);
+    return call(user, 'send_signature', index, here.lat, here.lng);
+  };
+  assert.deepEqual(await at(9.8, 2, 1), refused);
+  assert.deepEqual(await at(10.2, 1, 1), refused);
+  assert.deepEqual(await at(10.2, 2, 2), refused);
+  assert.deepEqual(await at(15.1, 2, 1), refused);
+  assert.deepEqual(await at(10.2, 2, 0), refused);
+  assert.deepEqual(await at(50.1, 2, 9), refused); // fin de partie à 50 min
+  assert.equal((await at(45.1, 2, 8)).signatures[0].index, 8);
+  assert.deepEqual(await call(2, 'send_signature', 8, 95, 0), refused);
+  assert.deepEqual((await call(1, 'stop_game')).signatures, []);
+});
+
+test('le départ d’un fugitif efface sa révélation', async () => {
+  await readyGame(2, 3);
+  await call(1, 'start_game');
+  await ago(10.2);
+  await call(2, 'send_signature', 1, here.lat, here.lng);
+  await call(2, 'leave_game');
+  assert.deepEqual((await call(1, 'get_lobby')).signatures, []);
+});
+
+test('chaque camp a son canal, seulement pendant la partie', async () => {
+  const { id } = await readyGame(2);
+  const send = (user, role) =>
+    as(user, "insert into realtime.messages (topic, extension) values ('x', 'broadcast')", [], `team:${id}:${role}`);
+  const read = (user, role) => as(user, 'select * from realtime.messages', [], `team:${id}:${role}`);
+  await assert.rejects(send(1, 'hunter'), /row-level security/);
+  await call(1, 'start_game');
+  await send(1, 'hunter');
+  assert.ok((await read(1, 'hunter')).length > 0);
+  await assert.rejects(send(1, 'fugitive'), /row-level security/);
+  await assert.rejects(send(2, 'hunter'), /row-level security/);
+  await assert.rejects(send(3, 'hunter'), /row-level security/);
+  assert.equal((await read(2, 'hunter')).length, 0);
+});

@@ -85,7 +85,7 @@ class ZoneEditorViewModel @Inject constructor(
         }
         viewModelScope.launch {
             games.state.collect { game ->
-                if (game is GameState.None || (game is GameState.Joined && !game.isHost)) {
+                if (game is GameState.None || (game is GameState.Joined && (!game.isHost || game.lobby.startedAt != null))) {
                     _state.update { it.copy(closed = true) }
                 }
             }

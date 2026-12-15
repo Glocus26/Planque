@@ -6,6 +6,7 @@ import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Lobby
 import io.github.glocus26.planque.domain.Nickname
 import io.github.glocus26.planque.domain.OfflineMapStatus
@@ -76,6 +77,9 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun kick(playerId: String) = request("kick $playerId")
     override suspend fun updateSettings(settings: GameSettings) = request("settings ${settings.durationMinutes}")
     override suspend fun updateZone(zone: Zone) = request("zone ${zone.outline.size}")
+    override suspend fun start() = request("start")
+    override suspend fun stop() = request("stop")
+    override suspend fun sendSignature(index: Int, position: GeoPoint) = request("signature $index")
     override suspend fun keepInSync() = awaitCancellation()
 
     override fun acknowledgeRemoval() {

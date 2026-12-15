@@ -26,15 +26,19 @@ import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Lobby
 import io.github.glocus26.planque.domain.Nickname
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.ServerClock
+import io.github.glocus26.planque.domain.Signature
 import io.github.glocus26.planque.domain.Zone
 
 @Singleton
 class OnlineGameRepository @Inject constructor(
     private val server: GameServer,
     private val networkStatus: NetworkStatus,
+    private val clock: ServerClock,
 ) : GameRepository {
 
     private val _state = MutableStateFlow<GameState>(GameState.Unknown)
@@ -42,6 +46,7 @@ class OnlineGameRepository @Inject constructor(
 
     /** Une demande à la fois : deux appuis rapides ne créent pas deux comptes ni deux parties. */
     private val requests = Mutex()
+    private val following = Mutex()
     /** La diffusion de notre propre départ peut arriver avant la réponse du serveur. */
     @Volatile
     private var leaving = false
@@ -103,7 +108,18 @@ class OnlineGameRepository @Inject constructor(
         put("p_zone", json.encodeToJsonElement(ZoneDto.of(zone)))
     }
 
-    override suspend fun keepInSync() {
+    override suspend fun start(): GameError? = request("start_game")
+
+    override suspend fun stop(): GameError? = request("stop_game")
+
+    override suspend fun sendSignature(index: Int, position: GeoPoint): GameError? = request("send_signature") {
+        put("p_index", index)
+        put("p_lat", position.latitude)
+        put("p_lng", position.longitude)
+    }
+
+    /** L'écran et le service de partie le demandent tous deux : un seul suit, l'autre prend la relève. */
+    override suspend fun keepInSync(): Unit = following.withLock {
         _state.map { (it as? GameState.Joined)?.let { joined -> joined.lobby.id to joined.ownId } }
             .distinctUntilChanged()
             .collectLatest { current ->
@@ -126,6 +142,9 @@ class OnlineGameRepository @Inject constructor(
                         if (event.connected) resume()
                     }
                     is GameServerEvent.Online -> updateJoined(gameId) { it.copy(onlineIds = event.userIds) }
+                    is GameServerEvent.SignatureRevealed -> parseSignature(event.signature)?.let { signature ->
+                        updateJoined(gameId) { it.copy(lobby = it.lobby.reveal(signature)) }
+                    }
                     is GameServerEvent.LobbyChanged -> parse(event.lobby)?.let { show(userId, it, entering = false) }
                 }
             }
@@ -185,13 +204,28 @@ class OnlineGameRepository @Inject constructor(
         }
     }
 
+    /** Un message en retard ne remplace pas une révélation plus récente, ni ne survit à la fin de partie. */
+    private fun Lobby.reveal(signature: Signature): Lobby {
+        val known = signatures.find { it.playerId == signature.playerId }
+        val outdated = startedAt == null || (known != null && known.index >= signature.index)
+        return if (outdated) this else copy(signatures = signatures.filter { it != known } + signature)
+    }
+
     private fun updateJoined(gameId: String, change: (GameState.Joined) -> GameState.Joined) {
         _state.update { if (it is GameState.Joined && it.lobby.id == gameId) change(it) else it }
     }
 
     /** null si la réponse est illisible, par exemple envoyée par un serveur plus récent. */
     private fun parse(lobby: JsonObject): Lobby? = try {
-        json.decodeFromJsonElement<LobbyDto>(lobby).toDomain()
+        val dto = json.decodeFromJsonElement<LobbyDto>(lobby)
+        dto.serverTime?.let(clock::observe)
+        dto.toDomain()
+    } catch (_: IllegalArgumentException) {
+        null
+    }
+
+    private fun parseSignature(signature: JsonObject): Signature? = try {
+        json.decodeFromJsonElement<SignatureDto>(signature).toDomain()
     } catch (_: IllegalArgumentException) {
         null
     }
@@ -204,6 +238,9 @@ class OnlineGameRepository @Inject constructor(
             "game_full" to GameError.GAME_FULL,
             "not_in_game" to GameError.NOT_IN_GAME,
             "not_host" to GameError.NOT_HOST,
+            "already_started" to GameError.ALREADY_STARTED,
+            "zone_missing" to GameError.ZONE_MISSING,
+            "roles_missing" to GameError.ROLES_MISSING,
         )
     }
 }

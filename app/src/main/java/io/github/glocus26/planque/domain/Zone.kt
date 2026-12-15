@@ -29,7 +29,11 @@ sealed interface Zone {
             east = outline.maxOf { it.longitude },
         )
 
+    operator fun contains(point: GeoPoint): Boolean
+
     data class Circle(val center: GeoPoint, val radiusMeters: Int) : Zone {
+        override fun contains(point: GeoPoint): Boolean = center.distanceTo(point) <= radiusMeters
+
         override val outline: List<GeoPoint>
             get() {
                 val latitudeRadius = radiusMeters / METERS_PER_DEGREE
@@ -46,6 +50,18 @@ sealed interface Zone {
 
     data class Polygon(val points: List<GeoPoint>) : Zone {
         override val outline: List<GeoPoint> get() = points
+
+        /** Une demi-droite partant d'un point intérieur coupe le contour un nombre impair de fois. */
+        override fun contains(point: GeoPoint): Boolean {
+            val flat = flatten(listOf(point) + points)
+            val (x, y) = flat.first().let { it.x to it.y }
+            val corners = flat.drop(1)
+            return corners.indices.count { i ->
+                val a = corners[i]
+                val b = corners[(i + 1) % corners.size]
+                (a.y > y) != (b.y > y) && x < a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)
+            } % 2 == 1
+        }
 
         val areaSquareMeters: Double
             get() {

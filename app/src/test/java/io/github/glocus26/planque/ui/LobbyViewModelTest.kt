@@ -77,6 +77,18 @@ class LobbyViewModelTest {
     }
 
     @Test
+    fun `the host counts as ready and starts the game`() {
+        val viewModel = LobbyViewModel(games, maps)
+        assertEquals(1, viewModel.state.value.readyCount)
+        assertFalse(viewModel.state.value.started)
+        viewModel.start()
+        assertEquals(listOf("start"), games.requests)
+        val game = joinedGame()
+        games.state.value = game.copy(lobby = game.lobby.copy(startedAt = 0))
+        assertTrue(viewModel.state.value.started)
+    }
+
+    @Test
     fun `closes when the game is over`() {
         val viewModel = LobbyViewModel(games, maps)
         assertFalse(viewModel.state.value.closed)

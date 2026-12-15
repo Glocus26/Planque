@@ -20,6 +20,8 @@ data class HomeUiState(
     val player: Player = Player.Loading,
     /** Partie en cours, à reprendre. */
     val currentGame: GameCode? = null,
+    /** La partie en cours est lancée. */
+    val started: Boolean = false,
     val creating: Boolean = false,
     val error: GameError? = null,
     /** La partie vient d'être créée : ouvrir le lobby. */
@@ -54,6 +56,7 @@ class HomeViewModel @Inject constructor(
                 _state.update {
                     it.copy(
                         currentGame = (game as? GameState.Joined)?.lobby?.code,
+                        started = (game as? GameState.Joined)?.lobby?.startedAt != null,
                         error = if (game == GameState.None(removed = true)) GameError.NOT_IN_GAME else it.error,
                     )
                 }

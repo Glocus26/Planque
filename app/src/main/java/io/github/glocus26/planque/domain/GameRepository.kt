@@ -20,6 +20,14 @@ interface GameRepository {
     suspend fun updateSettings(settings: GameSettings): GameError?
     suspend fun updateZone(zone: Zone): GameError?
 
+    suspend fun start(): GameError?
+
+    /** Ramène tout le monde au salon. */
+    suspend fun stop(): GameError?
+
+    /** Pour un fugitif, à l'heure de la révélation [index]. Le serveur brouille [position] avant de la montrer. */
+    suspend fun sendSignature(index: Int, position: GeoPoint): GameError?
+
     /** Suit la partie en temps réel jusqu'à l'annulation. À lancer tant que l'app est visible. */
     suspend fun keepInSync()
 
@@ -57,4 +65,9 @@ enum class GameError {
     GAME_FULL,
     NOT_IN_GAME,
     NOT_HOST,
+    ALREADY_STARTED,
+    ZONE_MISSING,
+
+    /** Il faut au moins un chasseur et un fugitif. */
+    ROLES_MISSING,
 }

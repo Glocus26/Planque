@@ -1,0 +1,174 @@
+package io.github.glocus26.planque.domain
+
+import io.github.glocus26.planque.domain.LocationTracker.Event
+import io.github.glocus26.planque.ui.FakeGameRepository
+import io.github.glocus26.planque.ui.joinedGame
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Partie de 45 min, avance de 5 min, révélation toutes les 5 min. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class GameSessionTest {
+
+    private val minute = 60_000L
+    private val center = GeoPoint(48.85, 2.35)
+    private val games = FakeGameRepository(running(Role.FUGITIVE)).apply { answer = CompletableDeferred(null as GameError?) }
+    private val positions = MutableSharedFlow<Event>(replay = 1)
+    private val incoming = MutableSharedFlow<TeamPosition>()
+    private val sent = mutableListOf<GeoPoint>()
+    private val alerts = mutableListOf<String>()
+
+    private fun running(role: Role): GameState.Joined {
+        val joined = joinedGame()
+        return joined.copy(
+            lobby = joined.lobby.copy(
+                startedAt = 0,
+                zone = Zone.Circle(center, 500),
+                players = joined.lobby.players.map { it.copy(role = role) },
+            ),
+        )
+    }
+
+    private fun TestScope.session() = GameSession(
+        games = games,
+        locations = { positions },
+        team = { _, _, _, outgoing ->
+            channelFlow {
+                launch { outgoing.collect { sent += it } }
+                incoming.collect { send(it) }
+            }
+        },
+        clock = ServerClock(elapsed = { currentTime }, fallback = { currentTime }),
+        alerts = object : GameAlerts {
+            override fun huntersReleased() { alerts += "release" }
+            override fun revealed() { alerts += "reveal" }
+            override fun leftZone() { alerts += "zone" }
+            override fun gameOver() { alerts += "over" }
+        },
+    )
+
+    private fun at(metersNorth: Double, accuracy: Float = 5f) =
+        Event.Moved(GeoPoint(center.latitude + metersNorth / 111_320, center.longitude), accuracy)
+
+    @Test
+    fun `a fugitive answers every reveal until the end`() = runTest {
+        val session = session()
+        positions.emit(at(0.0))
+        val run = launch { session.run() }
+        advanceTimeBy(5 * minute + 1)
+        assertEquals(listOf("release"), alerts)
+        assertTrue(games.requests.isEmpty())
+        advanceTimeBy(5 * minute)
+        assertEquals(listOf("signature 1"), games.requests)
+        advanceTimeBy(40 * minute)
+        assertTrue(run.isCompleted)
+        assertEquals((1..8).map { "signature $it" }, games.requests)
+        assertEquals("over", alerts.last())
+        assertFalse(session.state.value.running)
+    }
+
+    @Test
+    fun `a failed reveal is retried, and waits for a position`() = runTest {
+        games.answer = CompletableDeferred(GameError.OFFLINE)
+        val run = launch { session().run() }
+        advanceTimeBy(11 * minute)
+        assertTrue(games.requests.isEmpty())
+        positions.emit(at(0.0))
+        runCurrent()
+        assertEquals(1, games.requests.size)
+        games.answer = CompletableDeferred(null as GameError?)
+        advanceTimeBy(2 * minute)
+        assertEquals(listOf("signature 1", "signature 1"), games.requests)
+        run.cancel()
+    }
+
+    @Test
+    fun `hunters never send a signature`() = runTest {
+        games.state.value = running(Role.HUNTER)
+        positions.emit(at(0.0))
+        session().run()
+        assertTrue(games.requests.isEmpty())
+    }
+
+    @Test
+    fun `shares moves, not standing still`() = runTest {
+        val run = launch { session().run() }
+        positions.emit(at(0.0))
+        advanceTimeBy(55_000)
+        assertEquals(1, sent.size)
+        positions.emit(at(5.0))
+        advanceTimeBy(3_000)
+        assertEquals(1, sent.size)
+        positions.emit(at(30.0))
+        advanceTimeBy(10_001)
+        assertEquals(2, sent.size)
+        advanceTimeBy(10 * minute)
+        assertEquals(12, sent.size)
+        run.cancel()
+    }
+
+    @Test
+    fun `forgets silent teammates and ignores itself`() = runTest {
+        val session = session()
+        val run = launch { session.run() }
+        runCurrent()
+        incoming.emit(TeamPosition("u2", center))
+        incoming.emit(TeamPosition("u1", center))
+        runCurrent()
+        assertEquals(setOf("u2"), session.state.value.teammates.keys)
+        advanceTimeBy(4 * minute)
+        assertTrue(session.state.value.teammates.isEmpty())
+        run.cancel()
+    }
+
+    @Test
+    fun `warns once when leaving the zone, if sure`() = runTest {
+        val session = session()
+        val run = launch { session.run() }
+        runCurrent()
+        for (event in listOf(at(600.0, accuracy = 200f), at(600.0), at(700.0), at(100.0, accuracy = 200f))) {
+            positions.emit(event)
+            runCurrent()
+        }
+        assertEquals(listOf("zone"), alerts)
+        assertTrue(session.state.value.outsideZone)
+        positions.emit(at(100.0))
+        runCurrent()
+        assertFalse(session.state.value.outsideZone)
+        run.cancel()
+    }
+
+    @Test
+    fun `stops when the host stops the game`() = runTest {
+        val run = launch { session().run() }
+        runCurrent()
+        games.state.value = joinedGame()
+        runCurrent()
+        assertTrue(run.isCompleted)
+        assertTrue(alerts.isEmpty())
+    }
+
+    @Test
+    fun `zones know what they contain`() {
+        val square = Zone.Polygon(
+            listOf(GeoPoint(48.0, 2.0), GeoPoint(48.0, 2.1), GeoPoint(48.1, 2.1), GeoPoint(48.1, 2.0)),
+        )
+        assertTrue(GeoPoint(48.05, 2.05) in square)
+        assertFalse(GeoPoint(48.05, 2.15) in square)
+        assertFalse(GeoPoint(47.95, 2.05) in square)
+        assertTrue(at(499.0).point in Zone.Circle(center, 500))
+        assertFalse(at(502.0).point in Zone.Circle(center, 500))
+    }
+}

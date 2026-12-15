@@ -9,19 +9,25 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.realtime.RealtimeChannel
+import io.github.jan.supabase.realtime.broadcast.BroadcastPayload
 import io.github.jan.supabase.realtime.broadcastFlow
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.realtime
+import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.channelFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.toJavaDuration
 
 class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
 
@@ -29,8 +35,26 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
         defaultLogLevel = LogLevel.WARNING
         install(Auth)
         install(Postgrest)
-        install(Realtime)
     }
+    private val engine = OkHttp.create {
+        // Au retour du réseau, un essai parti trop tôt ne doit pas retarder les suivants.
+        config { connectTimeout(5.seconds.toJavaDuration()) }
+    }
+    private val realtime = RealtimeConnection(
+        tokens = client.auth.sessionStatus.map { client.auth.currentAccessTokenOrNull() },
+        createClient = {
+            createSupabaseClient(url, publishableKey) {
+                defaultLogLevel = LogLevel.WARNING
+                httpEngine = engine
+                accessToken = { this@SupabaseGameServer.client.auth.currentAccessTokenOrNull() }
+                install(Realtime) {
+                    // RealtimeConnection ferme elle-même.
+                    disconnectOnNoSubscriptions = false
+                    reconnectDelay = 4.seconds
+                }
+            }
+        },
+    )
 
     override suspend fun knownUserId(): String? {
         client.auth.awaitInitialization()
@@ -56,43 +80,69 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
     }
 
     override fun events(gameId: String, userId: String): Flow<GameServerEvent> = channelFlow {
-        val channel = client.channel("game:$gameId") {
-            isPrivate = true
-            presence { key = userId }
-        }
-        // Un joueur peut avoir deux connexions un instant, par exemple après une coupure réseau.
-        val presences = mutableMapOf<String, Set<String>>()
+        realtime.use { client ->
+            val channel = client.channel("game:$gameId") {
+                isPrivate = true
+                presence { key = userId }
+            }
+            // Un joueur peut avoir deux connexions un instant, par exemple après une coupure réseau.
+            val presences = mutableMapOf<String, Set<String>>()
 
-        launch {
-            channel.broadcastFlow<JsonObject>(LOBBY_EVENT).collect { send(GameServerEvent.LobbyChanged(it)) }
-        }
-        launch {
-            channel.presenceChangeFlow().collect { change ->
-                change.leaves.forEach { (id, presence) ->
-                    presences[id] = presences[id].orEmpty() - presence.presenceRef
+            launch {
+                channel.broadcastFlow<JsonObject>(LOBBY_EVENT).collect { send(GameServerEvent.LobbyChanged(it)) }
+            }
+            launch {
+                channel.broadcastFlow<JsonObject>(SIGNATURE_EVENT).collect { send(GameServerEvent.SignatureRevealed(it)) }
+            }
+            launch {
+                channel.presenceChangeFlow().collect { change ->
+                    change.leaves.forEach { (id, presence) ->
+                        presences[id] = presences[id].orEmpty() - presence.presenceRef
+                    }
+                    change.joins.forEach { (id, presence) ->
+                        presences[id] = presences[id].orEmpty() + presence.presenceRef
+                    }
+                    send(GameServerEvent.Online(presences.filterValues { it.isNotEmpty() }.keys.toSet()))
                 }
-                change.joins.forEach { (id, presence) ->
-                    presences[id] = presences[id].orEmpty() + presence.presenceRef
+            }
+            launch {
+                channel.status.collect { status ->
+                    val connected = status == RealtimeChannel.Status.SUBSCRIBED
+                    if (connected) channel.track(JsonObject(emptyMap())) else presences.clear()
+                    send(GameServerEvent.Connection(connected))
                 }
-                send(GameServerEvent.Online(presences.filterValues { it.isNotEmpty() }.keys.toSet()))
+            }
+            try {
+                channel.subscribe()
+                awaitCancellation()
+            } finally {
+                withContext(NonCancellable) { client.realtime.removeChannel(channel) }
             }
         }
-        launch {
-            channel.status.collect { status ->
-                val connected = status == RealtimeChannel.Status.SUBSCRIBED
-                if (connected) channel.track(JsonObject(emptyMap())) else presences.clear()
-                send(GameServerEvent.Connection(connected))
+    }
+
+    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<JsonObject> = channelFlow {
+        realtime.use { client ->
+            val channel = client.channel("team:$gameId:$role") { isPrivate = true }
+            launch { channel.broadcastFlow<JsonObject>(POSITION_EVENT).collect { send(it) } }
+            launch {
+                outgoing.collect { message ->
+                    channel.status.first { it == RealtimeChannel.Status.SUBSCRIBED }
+                    channel.broadcast(POSITION_EVENT, BroadcastPayload.Json(message))
+                }
             }
-        }
-        try {
-            channel.subscribe()
-            awaitCancellation()
-        } finally {
-            withContext(NonCancellable) { client.realtime.removeChannel(channel) }
+            try {
+                channel.subscribe()
+                awaitCancellation()
+            } finally {
+                withContext(NonCancellable) { client.realtime.removeChannel(channel) }
+            }
         }
     }
 
     private companion object {
+        const val POSITION_EVENT = "position"
         const val LOBBY_EVENT = "lobby"
+        const val SIGNATURE_EVENT = "signature"
     }
 }

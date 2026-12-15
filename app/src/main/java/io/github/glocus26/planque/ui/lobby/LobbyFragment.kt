@@ -45,7 +45,6 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
             )
         }
         binding.shuffle.setOnClickListener { viewModel.shuffleRoles() }
-        binding.actions.ready.setOnClickListener { viewModel.toggleReady() }
         binding.actions.leave.setOnClickListener { confirmLeave() }
         collectWhileStarted(viewModel.state) { render(binding, players, it) }
     }
@@ -53,6 +52,10 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
     private fun render(binding: FragmentLobbyBinding, players: PlayerAdapter, state: LobbyUiState) {
         if (state.closed) {
             findNavController().popBackStack(R.id.homeFragment, false)
+            return
+        }
+        if (state.started) {
+            navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_game)
             return
         }
         val game = state.game
@@ -80,7 +83,7 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         binding.playersTitle.text = getString(
             R.string.lobby_players,
             lobby.players.size,
-            lobby.players.count { it.ready },
+            state.readyCount,
         )
         binding.shuffle.isVisible = game.isHost && lobby.players.size > 1
         binding.shuffle.isEnabled = !state.busy
@@ -88,7 +91,20 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         players.submitList(game.playerRows())
 
         val ready = game.self?.ready == true
-        binding.actions.ready.setText(if (ready) R.string.lobby_not_ready else R.string.lobby_ready)
+        binding.actions.ready.setText(
+            when {
+                game.isHost -> R.string.lobby_start
+                ready -> R.string.lobby_not_ready
+                else -> R.string.lobby_ready
+            },
+        )
+        binding.actions.ready.setOnClickListener {
+            when {
+                !game.isHost -> viewModel.toggleReady()
+                state.readyCount == lobby.players.size -> viewModel.start()
+                else -> confirmStart()
+            }
+        }
         binding.actions.ready.isEnabled = !state.busy
         binding.actions.leave.isEnabled = !state.busy
     }
@@ -123,6 +139,15 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
             .setItems(actions) { _, index ->
                 if (index == 0) viewModel.setRole(player.id, otherRole) else viewModel.kick(player.id)
             }
+            .show()
+    }
+
+    private fun confirmStart() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.lobby_start_title)
+            .setMessage(R.string.lobby_start_not_ready)
+            .setNegativeButton(R.string.lobby_wait, null)
+            .setPositiveButton(R.string.lobby_start) { _, _ -> viewModel.start() }
             .show()
     }
 

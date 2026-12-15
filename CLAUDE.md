@@ -11,6 +11,9 @@ App Android de chasse à l'homme GPS. Kotlin, vues XML, MVVM, Hilt ; module `gla
 - Pas de faux contenu : une fonction absente n'a pas de bouton, ou l'app dit clairement qu'elle manque.
 - Un `GlassFrameLayout` ne doit jamais être placé dans sa propre `GlassSource`.
 - Carte : les tuiles de la zone sont gardées par `TileStore` et passent avant le réseau (`StoredTiles`). Les crédits OpenStreetMap restent visibles sur chaque carte.
+- Partie en cours : `GameSession` (domaine, testé en temps virtuel) tourne dans `GameService`, écran éteint compris. Le serveur ne fixe que l'heure de départ, `Timeline` en déduit tout, à l'heure de `ServerClock`.
+- La position exacte d'un fugitif ne sort que vers son camp. Les chasseurs ne reçoivent que le cercle brouillé par le serveur.
+- Temps réel : toujours passer par `RealtimeConnection`, qui contourne un blocage de supabase-kt.
 - 4G et batterie : exigence forte. Pas d'animation ni d'envoi réseau en continu sans nécessité.
 - Ne jamais versionner de secret (clés Supabase, LiveKit, keystore).
 - Garder la notice Apache 2.0 du shader (`glass/NOTICE`).

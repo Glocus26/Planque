@@ -18,6 +18,14 @@ data class Player(
     val ready: Boolean,
 )
 
+/** Cercle qui contient un fugitif au moment de la révélation [index]. Le serveur ne donne rien de plus précis. */
+data class Signature(
+    val playerId: String,
+    val index: Int,
+    val center: GeoPoint,
+    val radiusMeters: Int,
+)
+
 data class Lobby(
     val id: String,
     val code: GameCode,
@@ -29,4 +37,10 @@ data class Lobby(
     val zone: Zone?,
     /** Dans l'ordre d'arrivée. */
     val players: List<Player>,
-)
+    /** Heure du serveur, en millisecondes ; null tant que la partie n'est pas lancée. */
+    val startedAt: Long? = null,
+    /** La dernière révélation de chaque fugitif. */
+    val signatures: List<Signature> = emptyList(),
+) {
+    val timeline: Timeline? get() = startedAt?.let { Timeline(it, settings) }
+}

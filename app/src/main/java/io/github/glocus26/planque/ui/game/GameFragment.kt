@@ -1,0 +1,237 @@
+package io.github.glocus26.planque.ui.game
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.text.format.DateUtils
+import android.view.View
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.core.view.doOnLayout
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.glocus26.planque.R
+import io.github.glocus26.planque.databinding.FragmentGameBinding
+import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.SessionState.LocationProblem
+import io.github.glocus26.planque.domain.Timeline.Phase
+import io.github.glocus26.planque.domain.Zone
+import io.github.glocus26.planque.ui.common.collectWhileStarted
+import io.github.glocus26.planque.ui.common.messageRes
+import io.github.glocus26.planque.ui.common.navigateFrom
+import io.github.glocus26.planque.ui.common.padForSystemBars
+import io.github.glocus26.planque.ui.common.setUpHeader
+import io.github.glocus26.planque.ui.map.FRANCE
+import io.github.glocus26.planque.ui.map.GameMapView
+import io.github.glocus26.planque.ui.map.MapEngine
+import io.github.glocus26.planque.ui.map.coveredArea
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class GameFragment : Fragment(R.layout.fragment_game) {
+
+    @Inject lateinit var engine: MapEngine
+    private val viewModel: GameViewModel by viewModels()
+    private var framed = false
+    private var serviceRequested = false
+
+    /** Le joueur a appuyé sur le bouton : s'il a déjà tout refusé, seuls les paramètres d'Android restent. */
+    private var askedByButton = false
+
+    private val requestPermissions =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+            val refusedForGood = !isLocationAllowed() &&
+                !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
+            if (askedByButton && refusedForGood) openAppSettings()
+        }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        engine.start()
+        if (savedInstanceState == null) askPermissions(byButton = false)
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val binding = FragmentGameBinding.bind(view)
+        framed = false
+        binding.overlay.padForSystemBars()
+        setUpHeader(binding.header, R.string.app_name)
+        binding.backdrop.attachTo(viewLifecycleOwner)
+        binding.locate.setOnClickListener {
+            viewModel.state.value.session.own?.let { own -> binding.backdrop.moveTo(own.point) }
+        }
+        collectWhileStarted(viewModel.state) { render(binding, it) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        serviceRequested = false
+    }
+
+    /** Avant la destruction de la carte, qui suit le cycle de vie de la vue. */
+    override fun onStop() {
+        viewModel.viewpoint = view?.let { FragmentGameBinding.bind(it).backdrop.viewpoint }
+        super.onStop()
+    }
+
+    private fun render(binding: FragmentGameBinding, state: GameUiState) {
+        if (state.closed) {
+            findNavController().popBackStack(R.id.homeFragment, false)
+            return
+        }
+        if (state.backToLobby) {
+            navigateFrom(R.id.gameFragment, R.id.action_game_to_lobby)
+            return
+        }
+        val game = state.game
+        val phase = state.phase
+        binding.panel.isInvisible = game == null
+        if (game == null || phase == null) return
+        startService(state, phase)
+        showMap(binding, state, game)
+
+        val hunter = game.self?.role == Role.HUNTER
+        binding.header.title.setText(if (hunter) R.string.role_hunter else R.string.role_fugitive)
+        binding.header.title.setTextColor(requireContext().getColor(if (hunter) R.color.hunter else R.color.fugitive))
+
+        binding.mainLabel.setText(
+            when (phase) {
+                is Phase.HeadStart -> R.string.game_release
+                is Phase.Hunt -> R.string.game_end
+                Phase.Over -> R.string.game_over
+            },
+        )
+        binding.mainTimer.isVisible = phase != Phase.Over
+        binding.mainTimer.text = DateUtils.formatElapsedTime(state.remainingSeconds)
+        binding.reveal.isVisible = state.nextRevealSeconds != null
+        binding.revealTimer.text = DateUtils.formatElapsedTime(state.nextRevealSeconds ?: 0)
+
+        binding.hint.setText(hint(phase, hunter, game.isHost))
+        val warning = warning(state, game, phase)
+        binding.warning.isVisible = warning != null
+        warning?.let { binding.warning.setText(it) }
+
+        val over = phase == Phase.Over
+        val denied = !over && !isLocationAllowed()
+        binding.action.isVisible = denied || (over && game.isHost)
+        binding.action.isEnabled = !state.busy
+        binding.action.setText(if (denied) R.string.game_allow_location else R.string.game_back_to_lobby)
+        binding.action.setOnClickListener { if (denied) askPermissions(byButton = true) else viewModel.stop() }
+
+        binding.locate.isEnabled = state.session.own != null
+        binding.locate.alpha = if (state.session.own != null) 1f else 0.4f
+
+        // À la fin, l'hôte a déjà le bouton de retour au salon.
+        binding.leave.isVisible = !(over && game.isHost)
+        binding.leave.isEnabled = !state.busy
+        binding.leave.setText(if (game.isHost) R.string.game_stop else R.string.lobby_leave)
+        binding.leave.setOnClickListener { if (game.isHost) confirmStop() else confirmLeave() }
+    }
+
+    private fun startService(state: GameUiState, phase: Phase) {
+        if (phase == Phase.Over || state.session.running || serviceRequested || !isLocationAllowed()) return
+        serviceRequested = true
+        GameService.start(requireContext())
+    }
+
+    private fun showMap(binding: FragmentGameBinding, state: GameUiState, game: GameState.Joined) {
+        val lobby = game.lobby
+        binding.backdrop.show(lobby.zone?.outline.orEmpty())
+        val names = lobby.players.associate { it.id to it.nickname }
+        binding.backdrop.showSignatures(
+            lobby.signatures.mapNotNull { signature ->
+                names[signature.playerId]?.let { name ->
+                    GameMapView.Area(Zone.Circle(signature.center, signature.radiusMeters), name)
+                }
+            },
+        )
+        val role = game.self?.role ?: Role.FUGITIVE
+        val teammates = state.session.teammates.mapNotNull { (id, teammate) ->
+            names[id]?.let { GameMapView.Marker(teammate.point, it, role, own = false) }
+        }
+        val own = state.session.own?.let { GameMapView.Marker(it.point, "", role, own = true) }
+        binding.backdrop.showMarkers(teammates + listOfNotNull(own))
+
+        if (framed) return
+        framed = true
+        viewModel.viewpoint?.let {
+            binding.backdrop.restore(it)
+            return
+        }
+        binding.panel.doOnLayout {
+            binding.backdrop.frame(
+                lobby.zone?.bounds ?: FRANCE,
+                coveredArea(binding.backdrop, binding.header.root, binding.panel),
+                animate = false,
+            )
+        }
+    }
+
+    private fun hint(phase: Phase, hunter: Boolean, isHost: Boolean): Int = when (phase) {
+        is Phase.HeadStart -> if (hunter) R.string.game_hint_wait else R.string.game_hint_hide
+        is Phase.Hunt -> when {
+            !hunter -> R.string.game_hint_fugitive
+            phase.reveal == 0 -> R.string.game_hint_before_reveal
+            else -> R.string.game_hint_hunter
+        }
+        Phase.Over -> if (isHost) R.string.game_hint_over_host else R.string.game_hint_over_guest
+    }
+
+    private fun warning(state: GameUiState, game: GameState.Joined, phase: Phase): Int? = when {
+        state.error != null -> state.error.messageRes
+        phase == Phase.Over -> null
+        !isLocationAllowed() || state.session.locationProblem == LocationProblem.DENIED -> R.string.game_location_denied
+        state.session.locationProblem == LocationProblem.DISABLED -> R.string.game_location_disabled
+        state.session.outsideZone -> R.string.game_outside_zone
+        !game.connected -> R.string.game_connecting
+        else -> null
+    }
+
+    private fun isLocationAllowed(): Boolean = isGranted(Manifest.permission.ACCESS_FINE_LOCATION)
+
+    private fun isGranted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun askPermissions(byButton: Boolean) {
+        askedByButton = byButton
+        val wanted = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION,
+        )
+        // Sans elle la partie marche aussi, mais son suivi n'apparaît pas dans les notifications.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) wanted += Manifest.permission.POST_NOTIFICATIONS
+        if (wanted.any { !isGranted(it) }) requestPermissions.launch(wanted.toTypedArray())
+    }
+
+    private fun openAppSettings() = startActivity(
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", requireContext().packageName, null)),
+    )
+
+    private fun confirmStop() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.game_stop_title)
+            .setMessage(R.string.game_stop_detail)
+            .setNegativeButton(R.string.game_continue, null)
+            .setPositiveButton(R.string.game_stop) { _, _ -> viewModel.stop() }
+            .show()
+    }
+
+    private fun confirmLeave() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.lobby_leave_title)
+            .setMessage(R.string.game_leave_detail)
+            .setNegativeButton(R.string.lobby_stay, null)
+            .setPositiveButton(R.string.lobby_leave) { _, _ -> viewModel.leave() }
+            .show()
+    }
+}

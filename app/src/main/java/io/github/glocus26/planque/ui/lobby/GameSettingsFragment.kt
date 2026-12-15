@@ -43,8 +43,8 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
             findNavController().popBackStack(R.id.homeFragment, false)
             return
         }
-        // Enregistré, ou plus hôte : retour au lobby.
-        if (state.settingsSaved || game?.isHost == false) {
+        // Enregistré, partie lancée ou plus hôte : retour au lobby.
+        if (state.settingsSaved || state.started || game?.isHost == false) {
             findNavController().popBackStack(R.id.gameSettingsFragment, true)
             return
         }

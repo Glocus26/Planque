@@ -45,7 +45,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             binding.create.setOnClickListener { viewModel.createGame() }
         } else {
             binding.create.text = getString(R.string.home_resume, state.currentGame.value)
-            binding.create.setOnClickListener { open(R.id.action_home_to_lobby) }
+            binding.create.setOnClickListener {
+                open(if (state.started) R.id.action_home_to_game else R.id.action_home_to_lobby)
+            }
         }
         binding.create.isEnabled = !state.creating
         binding.message.isVisible = state.error != null

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/map_ground">
+
+    <!-- Même identifiant que le décor de l'activité : le verre prend la source la plus proche. -->
+    <io.github.glocus26.planque.ui.map.GameMapView
+        android:id="@id/backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="132dp"
+        android:background="@drawable/map_header_veil" />
+
+    <FrameLayout
+        android:id="@+id/overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:padding="@dimen/screen_margin">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_header" />
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            android:id="@+id/panel"
+            style="@style/Glass.Card.Map">
+
+            <LinearLayout style="@style/MapPanel">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/main_label"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/Text.Planque.Detail" />
+
+                        <TextView
+                            android:id="@+id/main_timer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/Text.Planque.Title" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/reveal"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/game_next_reveal"
+                            android:textAppearance="@style/Text.Planque.Detail" />
+
+                        <TextView
+                            android:id="@+id/reveal_timer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/Text.Planque.Title" />
+                    </LinearLayout>
+
+                    <io.github.glocus26.planque.glass.GlassFrameLayout
+                        style="@style/Glass.Round"
+                        android:layout_marginStart="8dp">
+
+                        <ImageButton
+                            android:id="@+id/locate"
+                            style="@style/Button.Planque.Icon"
+                            android:contentDescription="@string/zone_locate"
+                            android:src="@drawable/ic_locate" />
+                    </io.github.glocus26.planque.glass.GlassFrameLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/warning"
+                    style="@style/ErrorMessage"
+                    android:layout_marginTop="10dp"
+                    android:gravity="start"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:textAppearance="@style/Text.Planque.Detail" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/action"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="14dp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/leave"
+                    style="@style/Button.Planque.Glass"
+                    android:layout_marginTop="4dp"
+                    android:textColor="@color/danger" />
+
+                <TextView
+                    style="@style/MapCredits"
+                    android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+    </FrameLayout>
+</FrameLayout>

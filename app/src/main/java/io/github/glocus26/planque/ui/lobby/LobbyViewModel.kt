@@ -29,7 +29,12 @@ data class LobbyUiState(
     val settingsSaved: Boolean = false,
     /** Plus de partie à afficher : revenir à l'accueil. */
     val closed: Boolean = false,
-)
+) {
+    val started: Boolean get() = game?.lobby?.startedAt != null
+
+    /** L'hôte est prêt quand il lance la partie. */
+    val readyCount: Int get() = game?.lobby?.run { players.count { it.ready || it.id == hostId } } ?: 0
+}
 
 /** Sert le lobby et ses écrans annexes (invitation, zone, réglages de la partie). */
 @HiltViewModel
@@ -83,6 +88,8 @@ class LobbyViewModel @Inject constructor(
     fun shuffleRoles() = perform { games.shuffleRoles() }
 
     fun kick(playerId: String) = perform { games.kick(playerId) }
+
+    fun start() = perform { games.start() }
 
     fun leave() = perform { games.leave() }
 

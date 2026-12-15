@@ -81,6 +81,36 @@
     <string name="meters">%1$d m</string>
     <string name="kilometers">%1$s km</string>
 
+    <string name="lobby_start">Lancer la partie</string>
+    <string name="lobby_start_title">Lancer quand même ?</string>
+    <string name="lobby_start_not_ready">Tout le monde n\'est pas prêt.</string>
+    <string name="lobby_wait">Attendre</string>
+
+    <string name="game_release">Départ des chasseurs</string>
+    <string name="game_end">Fin de partie</string>
+    <string name="game_over">Partie terminée</string>
+    <string name="game_next_reveal">Révélation</string>
+    <string name="game_hint_wait">Attends ici : les fugitifs prennent de l\'avance.</string>
+    <string name="game_hint_hide">Éloigne-toi et trouve une cachette dans la zone.</string>
+    <string name="game_hint_fugitive">À chaque révélation, les chasseurs voient un cercle autour de toi, jamais ta position exacte.</string>
+    <string name="game_hint_before_reveal">Les cercles des fugitifs apparaîtront à la première révélation.</string>
+    <string name="game_hint_hunter">Chaque cercle entoure l\'endroit où était un fugitif à la dernière révélation.</string>
+    <string name="game_hint_over_host">Ramène tout le monde au salon pour rejouer.</string>
+    <string name="game_hint_over_guest">L\'hôte peut ramener tout le monde au salon.</string>
+    <string name="game_outside_zone">Hors de la zone de jeu. Reviens vite.</string>
+    <string name="game_connecting">Connexion perdue. Nouvel essai en cours…</string>
+    <string name="game_location_denied">Planque a besoin de ta position précise pour jouer.</string>
+    <string name="game_location_disabled">La localisation du téléphone est éteinte. Rallume-la pour jouer.</string>
+    <string name="game_allow_location">Autoriser ma position</string>
+    <string name="game_back_to_lobby">Retour au salon</string>
+    <string name="game_stop">Arrêter la partie</string>
+    <string name="game_stop_title">Arrêter la partie ?</string>
+    <string name="game_stop_detail">Tout le monde reviendra au salon.</string>
+    <string name="game_continue">Continuer</string>
+    <string name="game_leave_detail">Tu ne pourras pas revenir avant la fin.</string>
+    <string name="game_notification_title">Partie en cours</string>
+    <string name="game_notification_detail">Ta position est suivie jusqu\'à la fin de la partie.</string>
+
     <string name="invite_title">Inviter</string>
     <string name="invite_detail">Fais scanner ce QR code, ou donne le code à tes amis.</string>
     <string name="invite_qr_description">QR code de la partie</string>
@@ -120,5 +150,8 @@
     <string name="error_game_full">Cette partie est complète.</string>
     <string name="error_not_in_game">Tu n\'es plus dans la partie : elle est terminée ou l\'hôte t\'a exclu.</string>
     <string name="error_not_host">Seul l\'hôte peut faire ça.</string>
+    <string name="error_already_started">Cette partie a déjà commencé.</string>
+    <string name="error_zone_missing">Choisis la zone de jeu avant de lancer la partie.</string>
+    <string name="error_roles_missing">Il faut au moins un chasseur et un fugitif.</string>
     <string name="error_save">Enregistrement impossible. Vérifie l\'espace libre, puis réessaie.</string>
 </resources>

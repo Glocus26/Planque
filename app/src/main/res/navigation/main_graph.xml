@@ -29,6 +29,13 @@
             app:popEnterAnim="@anim/screen_fade_in"
             app:popExitAnim="@anim/screen_fade_out" />
         <action
+            android:id="@+id/action_home_to_game"
+            app:destination="@id/gameFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
             android:id="@+id/action_home_to_settings"
             app:destination="@id/settingsFragment"
             app:enterAnim="@anim/screen_enter"
@@ -69,6 +76,14 @@
         android:id="@+id/lobbyFragment"
         android:name="io.github.glocus26.planque.ui.lobby.LobbyFragment">
         <action
+            android:id="@+id/action_lobby_to_game"
+            app:destination="@id/gameFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out"
+            app:popUpTo="@id/homeFragment" />
+        <action
             android:id="@+id/action_lobby_to_invite"
             app:destination="@id/inviteFragment"
             app:enterAnim="@anim/screen_enter"
@@ -96,6 +111,19 @@
             app:exitAnim="@anim/screen_fade_out"
             app:popEnterAnim="@anim/screen_fade_in"
             app:popExitAnim="@anim/screen_fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/gameFragment"
+        android:name="io.github.glocus26.planque.ui.game.GameFragment">
+        <action
+            android:id="@+id/action_game_to_lobby"
+            app:destination="@id/lobbyFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out"
+            app:popUpTo="@id/homeFragment" />
     </fragment>
 
     <fragment

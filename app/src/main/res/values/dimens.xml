@@ -4,4 +4,6 @@
     <dimen name="code_cell_gap">10dp</dimen>
     <dimen name="code_cell_corner">18dp</dimen>
     <dimen name="field_border">1.5dp</dimen>
+    <!-- -1 px vaut match_parent : le panneau prend toute la largeur en portrait. -->
+    <dimen name="map_panel_width">-1px</dimen>
 </resources>

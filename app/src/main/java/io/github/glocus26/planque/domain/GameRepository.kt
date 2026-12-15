@@ -18,6 +18,7 @@ interface GameRepository {
     suspend fun shuffleRoles(): GameError?
     suspend fun kick(playerId: String): GameError?
     suspend fun updateSettings(settings: GameSettings): GameError?
+    suspend fun updateZone(zone: Zone): GameError?
 
     /** Suit la partie en temps réel jusqu'à l'annulation. À lancer tant que l'app est visible. */
     suspend fun keepInSync()

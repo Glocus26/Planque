@@ -87,6 +87,33 @@
                     </LinearLayout>
 
                     <LinearLayout
+                        android:id="@+id/zone_row"
+                        style="@style/SettingsRow.Clickable">
+
+                        <LinearLayout style="@style/SettingsTexts">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/zone_title"
+                                android:textAppearance="@style/Text.Planque.Label" />
+
+                            <TextView
+                                android:id="@+id/zone_summary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Planque.Detail" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:id="@+id/zone_chevron"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron" />
+                    </LinearLayout>
+
+                    <LinearLayout
                         android:id="@+id/settings_row"
                         style="@style/SettingsRow.Clickable">
 

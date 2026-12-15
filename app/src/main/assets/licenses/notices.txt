@@ -11,5 +11,8 @@ Space Grotesk et Inter (SIL Open Font License 1.1).
 Bibliothèques
 AndroidX, Material Components, Dagger Hilt, Kotlin, kotlinx, Ktor, OkHttp, ZXing et ZXing Android Embedded (Apache 2.0).
 supabase-kt, par Jan Tennert (MIT).
+MapLibre Native (BSD 2 clauses).
+Carte : données © les contributeurs d'OpenStreetMap (ODbL), tuiles OpenMapTiles servies par OpenFreeMap.
+Police de la carte : Noto Sans (SIL Open Font License 1.1).
 
 Les textes complets suivent.

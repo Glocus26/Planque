@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/map_ground">
+
+    <!-- Même identifiant que le décor de l'activité : le verre prend la source la plus proche. -->
+    <io.github.glocus26.planque.ui.map.GameMapView
+        android:id="@id/backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Garde le titre lisible par-dessus les noms de la carte. -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="132dp"
+        android:background="@drawable/map_header_veil" />
+
+    <FrameLayout
+        android:id="@+id/overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:padding="@dimen/screen_margin">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_header" />
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            android:id="@+id/panel"
+            style="@style/Glass.Card.Map">
+
+            <LinearLayout style="@style/MapPanel">
+
+                <TextView
+                    android:id="@+id/summary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/Text.Planque.Label" />
+
+                <TextView
+                    android:id="@+id/status"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/Text.Planque.Detail" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/download"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/offline_map_download"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/edit"
+                    style="@style/Button.Planque.Glass"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/zone_edit"
+                    android:visibility="gone" />
+
+                <TextView style="@style/MapCredits" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+    </FrameLayout>
+</FrameLayout>

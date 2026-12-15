@@ -8,10 +8,13 @@ import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Lobby
 import io.github.glocus26.planque.domain.Nickname
+import io.github.glocus26.planque.domain.OfflineMapStatus
+import io.github.glocus26.planque.domain.OfflineMaps
 import io.github.glocus26.planque.domain.Player
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
+import io.github.glocus26.planque.domain.Zone
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -37,6 +40,7 @@ fun joinedGame(hostId: String = "u1", vararg playerIds: String = arrayOf("u1", "
         hostId = hostId,
         version = 1,
         settings = GameSettings(GameMode.CLASSIC, 45, 5, 5),
+        zone = null,
         players = playerIds.map { Player(it, "Joueur $it", Role.FUGITIVE, ready = false) },
     ),
     ownId = "u1",
@@ -71,6 +75,7 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun shuffleRoles() = request("shuffle")
     override suspend fun kick(playerId: String) = request("kick $playerId")
     override suspend fun updateSettings(settings: GameSettings) = request("settings ${settings.durationMinutes}")
+    override suspend fun updateZone(zone: Zone) = request("zone ${zone.outline.size}")
     override suspend fun keepInSync() = awaitCancellation()
 
     override fun acknowledgeRemoval() {
@@ -80,6 +85,19 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     private suspend fun request(description: String): GameError? {
         requests += description
         return answer.await()
+    }
+}
+
+class FakeOfflineMaps : OfflineMaps {
+    override val status = MutableStateFlow<OfflineMapStatus>(OfflineMapStatus.Unknown)
+    val requests = mutableListOf<String>()
+
+    override fun prepare(zone: Zone) {
+        requests += "prepare"
+    }
+
+    override fun download(zone: Zone) {
+        requests += "download"
     }
 }
 

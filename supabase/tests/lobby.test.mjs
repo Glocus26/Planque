@@ -190,3 +190,39 @@ test('le nettoyage supprime les parties de plus de 24 h', async () => {
   assert.deepEqual(await call(1, 'get_lobby'), { error: 'not_in_game' });
   assert.equal((await call(2, 'get_lobby')).players.length, 1);
 });
+
+const point = (lat, lng) => ({ lat, lng });
+const circle = { type: 'circle', center: point(48.85, 2.35), radius: 500 };
+const polygon = { type: 'polygon', points: [point(48.85, 2.35), point(48.86, 2.35), point(48.86, 2.37)] };
+
+test('l’hôte choisit la zone et les membres la reçoivent', async () => {
+  const created = await call(1, 'create_game', 'Lenny');
+  assert.equal(created.zone, null);
+  await call(2, 'join_game', created.code, 'Zoé');
+  for (const zone of [circle, polygon]) {
+    assert.deepEqual((await call(1, 'update_zone', zone)).zone, zone);
+    assert.deepEqual((await call(2, 'get_lobby')).zone, zone);
+    const { payload } = (await db.query('select payload from realtime.messages order by id desc limit 1')).rows[0];
+    assert.deepEqual(payload.zone, zone);
+  }
+  assert.deepEqual(await call(2, 'update_zone', circle), { error: 'not_host' });
+  assert.deepEqual(await call(3, 'update_zone', circle), { error: 'not_in_game' });
+});
+
+test('refuse les zones mal formées ou trop grandes', async () => {
+  await call(1, 'create_game', 'Lenny');
+  const invalid = [
+    null, [], 'cercle', {}, { type: 'carré' },
+    { ...circle, radius: 99 }, { ...circle, radius: 3001 }, { ...circle, radius: '500' }, { ...circle, radius: undefined },
+    { ...circle, center: point(91, 0) }, { ...circle, center: { lat: 48 } }, { ...circle, center: null }, { ...circle, note: 'x' },
+    { type: 'polygon' }, { type: 'polygon', points: 'x' }, { type: 'polygon', points: polygon.points.slice(1) },
+    { type: 'polygon', points: Array(21).fill(point(48.85, 2.35)) },
+    { type: 'polygon', points: [...polygon.points, { lat: 'a', lng: 2 }] },
+    { type: 'polygon', points: [point(48.85, 2.35), point(48.92, 2.35), point(48.86, 2.37)] },
+    { type: 'polygon', points: [point(48.85, 2.35), point(48.86, 2.45), point(48.86, 2.37)] },
+  ];
+  for (const zone of invalid) {
+    assert.deepEqual(await call(1, 'update_zone', zone && JSON.stringify(zone)), { error: 'invalid_zone' }, JSON.stringify(zone));
+  }
+  assert.equal((await call(1, 'get_lobby')).zone, null);
+});

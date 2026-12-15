@@ -4,9 +4,9 @@ Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit, libre, sans pub.
 
 ## État
 
-En développement. La version 0.2 permet de créer une partie, de la rejoindre par code ou QR code,
-et de la préparer ensemble dans un salon en temps réel. La partie elle-même (carte, GPS) n'existe pas
-encore.
+En développement. La version 0.3 permet de créer une partie, de la rejoindre par code ou QR code,
+et de la préparer ensemble dans un salon en temps réel : rôles, réglages et zone de jeu dessinée sur
+la carte, qui se télécharge pour fonctionner hors ligne. Le suivi GPS n'existe pas encore.
 
 ## Compiler
 
@@ -45,6 +45,12 @@ cd supabase/tests && npm ci && npm test
 - `app` : l'application (Kotlin, vues XML, MVVM, Hilt). Le paquet `domain` ne dépend pas d'Android.
 - `supabase` : les tables et fonctions du serveur, avec leurs tests.
 - `glass` : le moteur Liquid Glass (Java et AGSL).
+
+## Carte
+
+Données © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright), tuiles
+[OpenMapTiles](https://www.openmaptiles.org) servies par [OpenFreeMap](https://openfreemap.org),
+affichage par [MapLibre Native](https://maplibre.org). Le style est dans `app/src/main/assets/map`.
 
 ## Licence
 

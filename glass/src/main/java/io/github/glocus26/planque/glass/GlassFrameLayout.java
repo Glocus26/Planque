@@ -16,6 +16,8 @@ import android.util.AttributeSet;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewParent;
 import android.view.ViewOutlineProvider;
 import android.view.ViewTreeObserver;
 import android.view.animation.OvershootInterpolator;
@@ -98,10 +100,26 @@ public class GlassFrameLayout extends FrameLayout {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         if (sourceId != View.NO_ID) {
-            View v = getRootView().findViewById(sourceId);
-            source = v instanceof GlassSource ? (GlassSource) v : null;
+            source = findNearestSource();
         }
         getViewTreeObserver().addOnPreDrawListener(backdropWatcher);
+    }
+
+    /**
+     * Un écran peut avoir sa propre source, du même identifiant : elle passe avant celle de la fenêtre.
+     * On ne regarde que les enfants directs de chaque parent, sinon on trouverait la source d'un
+     * autre écran, encore présent le temps de la transition.
+     */
+    @Nullable
+    private GlassSource findNearestSource() {
+        for (ViewParent p = getParent(); p instanceof ViewGroup; p = p.getParent()) {
+            ViewGroup group = (ViewGroup) p;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View child = group.getChildAt(i);
+                if (child.getId() == sourceId && child instanceof GlassSource) return (GlassSource) child;
+            }
+        }
+        return null;
     }
 
     @Override

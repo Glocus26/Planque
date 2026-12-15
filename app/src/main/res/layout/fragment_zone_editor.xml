@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/map_ground">
+
+    <!-- Même identifiant que le décor de l'activité : le verre prend la source la plus proche. -->
+    <io.github.glocus26.planque.ui.map.GameMapView
+        android:id="@id/backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Garde le titre lisible par-dessus les noms de la carte. -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="132dp"
+        android:background="@drawable/map_header_veil" />
+
+    <FrameLayout
+        android:id="@+id/overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:padding="@dimen/screen_margin">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_header" />
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            android:id="@+id/panel"
+            style="@style/Glass.Card.Map">
+
+            <LinearLayout style="@style/MapPanel">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/shape"
+                        style="@style/ChoiceGroup"
+                        android:layout_width="0dp"
+                        android:layout_marginBottom="0dp"
+                        android:layout_weight="1">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/shape_circle"
+                            style="@style/Choice"
+                            android:text="@string/zone_shape_circle" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/shape_polygon"
+                            style="@style/Choice"
+                            android:text="@string/zone_shape_polygon" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    <io.github.glocus26.planque.glass.GlassFrameLayout
+                        style="@style/Glass.Round"
+                        android:layout_marginStart="12dp">
+
+                        <ImageButton
+                            android:id="@+id/locate"
+                            style="@style/Button.Planque.Icon"
+                            android:contentDescription="@string/zone_locate"
+                            android:src="@drawable/ic_locate" />
+                    </io.github.glocus26.planque.glass.GlassFrameLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:minLines="2"
+                    android:textAppearance="@style/Text.Planque.Detail" />
+
+                <LinearLayout
+                    android:id="@+id/radius_row"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/radius"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/zone_radius"
+                        android:stepSize="50"
+                        android:valueFrom="100"
+                        android:valueTo="3000"
+                        app:labelBehavior="gone"
+                        app:tickVisible="false"
+                        app:trackColorInactive="@color/field_border"
+                        app:trackStopIndicatorSize="0dp" />
+
+                    <TextView
+                        android:id="@+id/radius_value"
+                        android:layout_width="64dp"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:textAppearance="@style/Text.Planque.Label" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/undo"
+                    style="@style/Button.Planque.Glass"
+                    android:layout_height="48dp"
+                    android:text="@string/zone_undo"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/save"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/nickname_save" />
+
+                <TextView style="@style/MapCredits" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+    </FrameLayout>
+</FrameLayout>

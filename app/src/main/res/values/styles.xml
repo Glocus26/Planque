@@ -118,6 +118,10 @@
         <item name="glassTint">@color/glass_strong</item>
         <item name="glassFrost">4dp</item>
     </style>
+    <style name="Glass.Card.Map">
+        <item name="android:layout_width">@dimen/map_panel_width</item>
+        <item name="android:layout_gravity">bottom|end</item>
+    </style>
     <style name="Glass.Button">
         <item name="glassCornerRadius">18dp</item>
         <item name="glassFlatColor">@color/surface_raised</item>
@@ -127,6 +131,25 @@
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>
         <item name="glassPressable">true</item>
+    </style>
+
+    <!-- Carte -->
+    <style name="MapPanel" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:paddingTop">18dp</item>
+        <item name="android:paddingBottom">12dp</item>
+    </style>
+    <style name="MapCredits" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">10dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:text">@string/map_credits</item>
+        <item name="android:textAppearance">@style/Text.Planque.Detail</item>
+        <item name="android:textSize">11sp</item>
     </style>
 
     <!-- Contenus -->

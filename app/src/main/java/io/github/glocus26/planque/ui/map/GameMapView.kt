@@ -1,0 +1,234 @@
+package io.github.glocus26.planque.ui.map
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.PointF
+import android.graphics.Rect
+import android.util.AttributeSet
+import android.view.MotionEvent
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
+import org.maplibre.android.camera.CameraUpdateFactory
+import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
+import org.maplibre.android.maps.MapLibreMap
+import org.maplibre.android.maps.MapLibreMapOptions
+import org.maplibre.android.maps.MapView
+import org.maplibre.android.maps.Style
+import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.FillLayer
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.Property
+import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.GeoJsonSource
+import org.maplibre.geojson.Feature
+import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.LineString
+import org.maplibre.geojson.Point
+import org.maplibre.geojson.Polygon
+import io.github.glocus26.planque.R
+import io.github.glocus26.planque.domain.GeoBounds
+import io.github.glocus26.planque.domain.GeoPoint
+import io.github.glocus26.planque.glass.GlassSource
+import kotlin.math.hypot
+
+/**
+ * La carte et la zone de jeu. Appeler [MapEngine.start] avant de créer la vue, puis [attachTo].
+ * Elle sert de fond au verre posé au-dessus : d'où le rendu en texture, que le verre peut relire.
+ */
+class GameMapView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+) : GlassSource(context, attrs) {
+
+    private val mapView = MapView(
+        context,
+        MapLibreMapOptions.createFromAttributes(context)
+            .textureMode(true)
+            .foregroundLoadColor(context.getColor(R.color.map_ground))
+            .maxZoomPreference(MAX_ZOOM)
+            .rotateGesturesEnabled(false)
+            .tiltGesturesEnabled(false)
+            .compassEnabled(false)
+            .logoEnabled(false)
+            // Les crédits sont affichés par l'écran, lisibles sans appui.
+            .attributionEnabled(false),
+    )
+    private var map: MapLibreMap? = null
+    private var style: Style? = null
+    private var shape = Shape(emptyList(), emptyList())
+    private var pendingCamera: ((MapLibreMap) -> Unit)? = null
+    private var draggedHandle: Int? = null
+
+    var onTap: ((GeoPoint) -> Unit)? = null
+
+    /** Sans écouteur, les poignées ne se déplacent pas. */
+    var onHandleMoved: ((index: Int, point: GeoPoint) -> Unit)? = null
+
+    init {
+        addView(mapView)
+        @SuppressLint("ClickableViewAccessibility") // Le glisser n'a pas d'équivalent en un clic.
+        mapView.setOnTouchListener { _, event -> dragHandle(event) }
+    }
+
+    fun attachTo(owner: LifecycleOwner) {
+        mapView.onCreate(null)
+        owner.lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStart(owner: LifecycleOwner) = mapView.onStart()
+            override fun onResume(owner: LifecycleOwner) = mapView.onResume()
+            override fun onPause(owner: LifecycleOwner) = mapView.onPause()
+            override fun onStop(owner: LifecycleOwner) = mapView.onStop()
+            override fun onDestroy(owner: LifecycleOwner) {
+                map = null
+                style = null
+                mapView.onDestroy()
+            }
+        })
+        mapView.getMapAsync { ready ->
+            map = ready
+            ready.addOnMapClickListener { point ->
+                onTap?.invoke(GeoPoint(point.latitude, point.longitude))
+                true
+            }
+            ready.setStyle(Style.Builder().fromUri(STYLE)) {
+                addShapeLayers(it)
+                style = it
+                draw()
+            }
+            pendingCamera?.invoke(ready)
+            pendingCamera = null
+        }
+    }
+
+    /** [outline] : contour de la zone, vide s'il n'y en a pas. [handles] : points que l'on peut glisser. */
+    fun show(outline: List<GeoPoint>, handles: List<GeoPoint> = emptyList()) {
+        val next = Shape(outline, handles)
+        if (next == shape) return
+        shape = next
+        draw()
+    }
+
+    /** Endroit affiché, à garder pour recréer la vue à l'identique. */
+    data class Viewpoint(val center: GeoPoint, val zoom: Double)
+
+    /** null tant que la carte n'est pas prête. */
+    val viewpoint: Viewpoint?
+        get() {
+            val camera = map?.cameraPosition ?: return null
+            val center = camera.target ?: return null
+            return Viewpoint(GeoPoint(center.latitude, center.longitude), camera.zoom)
+        }
+
+    fun restore(viewpoint: Viewpoint) = withMap { map ->
+        val center = LatLng(viewpoint.center.latitude, viewpoint.center.longitude)
+        map.moveCamera(CameraUpdateFactory.newLatLngZoom(center, viewpoint.zoom))
+    }
+
+    /** Cadre [bounds] dans la partie visible : [covered] est ce que l'écran recouvre de chaque côté. */
+    fun frame(bounds: GeoBounds, covered: Rect, animate: Boolean) = withMap { map ->
+        val margin = (FRAME_MARGIN_DP * resources.displayMetrics.density).toInt()
+        val target = LatLngBounds.from(bounds.north, bounds.east, bounds.south, bounds.west)
+        val update = CameraUpdateFactory.newLatLngBounds(
+            target,
+            covered.left + margin,
+            covered.top + margin,
+            covered.right + margin,
+            covered.bottom + margin,
+        )
+        if (animate) map.animateCamera(update) else map.moveCamera(update)
+    }
+
+    private fun withMap(action: (MapLibreMap) -> Unit) {
+        val ready = map
+        if (ready != null && width > 0) action(ready) else pendingCamera = action
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        post {
+            map?.let { pendingCamera?.invoke(it) ?: return@post }
+            if (map != null) pendingCamera = null
+        }
+    }
+
+    private fun dragHandle(event: MotionEvent): Boolean {
+        val listener = onHandleMoved ?: return false
+        val projection = map?.projection ?: return false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                val reach = HANDLE_REACH_DP * resources.displayMetrics.density
+                val (index, distance) = shape.handles.mapIndexed { index, handle ->
+                    val position = projection.toScreenLocation(LatLng(handle.latitude, handle.longitude))
+                    index to hypot(position.x - event.x, position.y - event.y)
+                }.minByOrNull { it.second } ?: return false
+                draggedHandle = index.takeIf { distance <= reach }
+            }
+            MotionEvent.ACTION_MOVE -> draggedHandle?.let { index ->
+                val point = projection.fromScreenLocation(PointF(event.x, event.y))
+                listener(index, GeoPoint(point.latitude, point.longitude))
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                val dragging = draggedHandle != null
+                draggedHandle = null
+                return dragging
+            }
+        }
+        return draggedHandle != null
+    }
+
+    private fun addShapeLayers(style: Style) {
+        val orange = context.getColor(R.color.hunter)
+        style.addSource(GeoJsonSource(ZONE))
+        style.addSource(GeoJsonSource(HANDLES))
+        style.addLayer(
+            FillLayer("zone-fill", ZONE).withProperties(
+                PropertyFactory.fillColor(orange),
+                PropertyFactory.fillOpacity(0.10f),
+            ),
+        )
+        style.addLayer(
+            LineLayer("zone-line", ZONE).withProperties(
+                PropertyFactory.lineColor(orange),
+                PropertyFactory.lineWidth(2.5f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                PropertyFactory.lineDasharray(arrayOf(2f, 3f)),
+            ),
+        )
+        style.addLayer(
+            CircleLayer("handles", HANDLES).withProperties(
+                PropertyFactory.circleColor(orange),
+                PropertyFactory.circleRadius(9f),
+                PropertyFactory.circleStrokeColor(context.getColor(R.color.text_primary)),
+                PropertyFactory.circleStrokeWidth(2.5f),
+            ),
+        )
+    }
+
+    private fun draw() {
+        val style = style ?: return
+        val outline = shape.outline.map { it.toGeoJson() }
+        val geometry = when (outline.size) {
+            0, 1 -> null
+            2 -> LineString.fromLngLats(outline)
+            else -> Polygon.fromLngLats(listOf(outline + outline.first()))
+        }
+        val zone = if (geometry == null) emptyList() else listOf(Feature.fromGeometry(geometry))
+        val handles = shape.handles.map { Feature.fromGeometry(it.toGeoJson()) }
+        style.getSourceAs<GeoJsonSource>(ZONE)?.setGeoJson(FeatureCollection.fromFeatures(zone))
+        style.getSourceAs<GeoJsonSource>(HANDLES)?.setGeoJson(FeatureCollection.fromFeatures(handles))
+    }
+
+    private fun GeoPoint.toGeoJson(): Point = Point.fromLngLat(longitude, latitude)
+
+    private data class Shape(val outline: List<GeoPoint>, val handles: List<GeoPoint>)
+
+    private companion object {
+        const val STYLE = "asset://map/style.json"
+        const val ZONE = "zone"
+        const val HANDLES = "handles"
+        const val MAX_ZOOM = 18.0
+        const val FRAME_MARGIN_DP = 28
+        const val HANDLE_REACH_DP = 26
+    }
+}

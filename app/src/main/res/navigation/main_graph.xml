@@ -76,6 +76,20 @@
             app:popEnterAnim="@anim/screen_fade_in"
             app:popExitAnim="@anim/screen_fade_out" />
         <action
+            android:id="@+id/action_lobby_to_zone"
+            app:destination="@id/zoneFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
+            android:id="@+id/action_lobby_to_zone_editor"
+            app:destination="@id/zoneEditorFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
             android:id="@+id/action_lobby_to_settings"
             app:destination="@id/gameSettingsFragment"
             app:enterAnim="@anim/screen_enter"
@@ -83,6 +97,22 @@
             app:popEnterAnim="@anim/screen_fade_in"
             app:popExitAnim="@anim/screen_fade_out" />
     </fragment>
+
+    <fragment
+        android:id="@+id/zoneFragment"
+        android:name="io.github.glocus26.planque.ui.map.ZoneFragment">
+        <action
+            android:id="@+id/action_zone_to_editor"
+            app:destination="@id/zoneEditorFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/zoneEditorFragment"
+        android:name="io.github.glocus26.planque.ui.map.ZoneEditorFragment" />
 
     <fragment
         android:id="@+id/inviteFragment"

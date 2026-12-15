@@ -20,7 +20,9 @@ import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.ui.nickname
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -28,7 +30,10 @@ class OnlineGameRepositoryTest {
 
     private val server = FakeGameServer()
     private var online = true
-    private val repository = OnlineGameRepository(server) { online }
+    private val repository = OnlineGameRepository(server, object : NetworkStatus {
+        override fun isOnline() = online
+        override fun isMetered() = false
+    })
     private val joined get() = repository.state.value as GameState.Joined
 
     @Test
@@ -73,6 +78,25 @@ class OnlineGameRepositoryTest {
     fun `an unreadable lobby is a server error`() = runTest {
         server.reply = json("""{"id":"g1"}""")
         assertEquals(GameError.SERVER, repository.create(nickname("Lenny")))
+    }
+
+    @Test
+    fun `sends and reads both zone shapes`() = runTest {
+        val center = GeoPoint(48.85, 2.35)
+        val shapes = mapOf(
+            Zone.Circle(center, 500) to """{"type":"circle","center":{"lat":48.85,"lng":2.35},"radius":500}""",
+            Zone.Polygon(listOf(center, GeoPoint(48.86, 2.35), GeoPoint(48.86, 2.37))) to
+                """{"type":"polygon","points":[{"lat":48.85,"lng":2.35},{"lat":48.86,"lng":2.35},{"lat":48.86,"lng":2.37}]}""",
+        )
+        shapes.forEach { (zone, wire) ->
+            server.reply = JsonObject(lobby(version = 1) + ("zone" to json(wire)))
+            assertNull(repository.updateZone(zone))
+            assertEquals("update_zone {\"p_zone\":$wire}", server.calls.last())
+            assertEquals(zone, joined.lobby.zone)
+        }
+        server.reply = lobby(version = 2)
+        repository.resume()
+        assertNull(joined.lobby.zone)
     }
 
     @Test

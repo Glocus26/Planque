@@ -17,6 +17,7 @@ data class LobbyDto(
     @SerialName("host_id") val hostId: String,
     val version: Long,
     val settings: SettingsDto,
+    val zone: ZoneDto? = null,
     val players: List<PlayerDto>,
 ) {
     fun toDomain(): Lobby = Lobby(
@@ -30,6 +31,7 @@ data class LobbyDto(
             headStartMinutes = settings.headStartMinutes,
             revealMinutes = settings.revealMinutes,
         ),
+        zone = zone?.toDomain(),
         players = players.map { Player(it.id, it.nickname, it.role.toDomain(), it.ready) },
     )
 }

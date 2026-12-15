@@ -7,18 +7,24 @@ import androidx.core.content.getSystemService
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-fun interface NetworkStatus {
+interface NetworkStatus {
     fun isOnline(): Boolean
+
+    /** Vrai en données mobiles ou sur un partage de connexion. */
+    fun isMetered(): Boolean
 }
 
 class AndroidNetworkStatus @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) : NetworkStatus {
 
+    private val manager get() = context.getSystemService<ConnectivityManager>()
+
     override fun isOnline(): Boolean {
-        val manager = context.getSystemService<ConnectivityManager>() ?: return false
-        val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+        val capabilities = manager?.run { getNetworkCapabilities(activeNetwork) } ?: return false
         return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
             capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
+
+    override fun isMetered(): Boolean = manager?.isActiveNetworkMetered ?: true
 }

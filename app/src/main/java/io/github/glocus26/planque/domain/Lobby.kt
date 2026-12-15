@@ -25,6 +25,8 @@ data class Lobby(
     /** Augmente à chaque changement côté serveur. */
     val version: Long,
     val settings: GameSettings,
+    /** null tant que l'hôte ne l'a pas choisie. */
+    val zone: Zone?,
     /** Dans l'ordre d'arrivée. */
     val players: List<Player>,
 )

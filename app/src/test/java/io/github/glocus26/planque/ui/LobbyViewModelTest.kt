@@ -2,7 +2,10 @@ package io.github.glocus26.planque.ui
 
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.GeoPoint
+import io.github.glocus26.planque.domain.OfflineMapStatus
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.ui.lobby.LobbyViewModel
 import io.github.glocus26.planque.ui.lobby.playerRows
 import kotlinx.coroutines.CompletableDeferred
@@ -19,10 +22,11 @@ class LobbyViewModelTest {
     val mainDispatcher = MainDispatcherRule()
 
     private val games = FakeGameRepository(joinedGame())
+    private val maps = FakeOfflineMaps()
 
     @Test
     fun `runs one action at a time and shows its error`() {
-        val viewModel = LobbyViewModel(games)
+        val viewModel = LobbyViewModel(games, maps)
         viewModel.toggleReady()
         viewModel.setRole("u2", Role.HUNTER)
         assertEquals(listOf("ready true"), games.requests)
@@ -35,7 +39,7 @@ class LobbyViewModelTest {
 
     @Test
     fun `clears the error once reconnected`() {
-        val viewModel = LobbyViewModel(games)
+        val viewModel = LobbyViewModel(games, maps)
         games.answer.complete(GameError.OFFLINE)
         viewModel.toggleReady()
         games.state.value = joinedGame().copy(connected = true)
@@ -44,7 +48,7 @@ class LobbyViewModelTest {
 
     @Test
     fun `reports saved settings only on success`() {
-        val viewModel = LobbyViewModel(games)
+        val viewModel = LobbyViewModel(games, maps)
         val settings = joinedGame().lobby.settings.copy(durationMinutes = 60)
         games.answer.complete(GameError.SERVER)
         viewModel.saveSettings(settings)
@@ -56,8 +60,25 @@ class LobbyViewModelTest {
     }
 
     @Test
+    fun `prepares the map of each new zone once`() {
+        val viewModel = LobbyViewModel(games, maps)
+        viewModel.downloadMap()
+        assertTrue(maps.requests.isEmpty())
+
+        val game = joinedGame()
+        val zone = Zone.Circle(GeoPoint(48.85, 2.35), 500)
+        games.state.value = game.copy(lobby = game.lobby.copy(zone = zone))
+        games.state.value = game.copy(lobby = game.lobby.copy(zone = zone, version = 2))
+        assertEquals(listOf("prepare"), maps.requests)
+        maps.status.value = OfflineMapStatus.WaitingForWifi
+        assertEquals(OfflineMapStatus.WaitingForWifi, viewModel.state.value.offlineMap)
+        viewModel.downloadMap()
+        assertEquals(listOf("prepare", "download"), maps.requests)
+    }
+
+    @Test
     fun `closes when the game is over`() {
-        val viewModel = LobbyViewModel(games)
+        val viewModel = LobbyViewModel(games, maps)
         assertFalse(viewModel.state.value.closed)
         games.state.value = GameState.None(removed = true)
         assertTrue(viewModel.state.value.closed)
@@ -66,7 +87,7 @@ class LobbyViewModelTest {
     @Test
     fun `closes if the game cannot be resumed`() {
         games.state.value = GameState.Unknown
-        val viewModel = LobbyViewModel(games)
+        val viewModel = LobbyViewModel(games, maps)
         assertEquals(listOf("resume"), games.requests)
         assertFalse(viewModel.state.value.closed)
         games.answer.complete(GameError.OFFLINE)

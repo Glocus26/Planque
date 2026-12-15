@@ -18,6 +18,7 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import io.github.glocus26.planque.domain.GameCode
@@ -28,6 +29,7 @@ import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Lobby
 import io.github.glocus26.planque.domain.Nickname
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.Zone
 
 @Singleton
 class OnlineGameRepository @Inject constructor(
@@ -95,6 +97,10 @@ class OnlineGameRepository @Inject constructor(
         put("p_duration_minutes", settings.durationMinutes)
         put("p_head_start_minutes", settings.headStartMinutes)
         put("p_reveal_minutes", settings.revealMinutes)
+    }
+
+    override suspend fun updateZone(zone: Zone): GameError? = request("update_zone") {
+        put("p_zone", json.encodeToJsonElement(ZoneDto.of(zone)))
     }
 
     override suspend fun keepInSync() {

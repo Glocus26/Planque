@@ -13,12 +13,15 @@ import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentLobbyBinding
 import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.GameSettings
+import io.github.glocus26.planque.domain.OfflineMapStatus
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.navigateFrom
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
+import io.github.glocus26.planque.ui.map.describe
 
 @AndroidEntryPoint
 class LobbyFragment : Fragment(R.layout.fragment_lobby) {
@@ -34,6 +37,13 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         binding.players.itemAnimator = null
         binding.invite.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_invite) }
         binding.settingsRow.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_settings) }
+        binding.zoneRow.setOnClickListener {
+            val chosen = viewModel.state.value.game?.lobby?.zone != null
+            navigateFrom(
+                R.id.lobbyFragment,
+                if (chosen) R.id.action_lobby_to_zone else R.id.action_lobby_to_zone_editor,
+            )
+        }
         binding.shuffle.setOnClickListener { viewModel.shuffleRoles() }
         binding.actions.ready.setOnClickListener { viewModel.toggleReady() }
         binding.actions.leave.setOnClickListener { confirmLeave() }
@@ -60,6 +70,12 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         binding.settingsRow.isEnabled = game.isHost
         binding.settingsRow.isClickable = game.isHost
         binding.settingsChevron.isVisible = game.isHost
+
+        val zoneOpens = lobby.zone != null || game.isHost
+        binding.zoneSummary.text = zoneSummary(lobby.zone, state.offlineMap, game.isHost)
+        binding.zoneRow.isEnabled = zoneOpens
+        binding.zoneRow.isClickable = zoneOpens
+        binding.zoneChevron.isVisible = zoneOpens
 
         binding.playersTitle.text = getString(
             R.string.lobby_players,
@@ -89,6 +105,11 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         settings.headStartMinutes,
         settings.revealMinutes,
     )
+
+    private fun zoneSummary(zone: Zone?, map: OfflineMapStatus, isHost: Boolean): String {
+        if (zone == null) return getString(if (isHost) R.string.zone_to_choose else R.string.zone_not_chosen)
+        return listOfNotNull(requireContext().describe(zone), requireContext().describe(map)).joinToString("\n")
+    }
 
     private fun managePlayer(row: PlayerRow) {
         val player = row.player

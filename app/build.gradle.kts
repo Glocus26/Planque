@@ -35,8 +35,8 @@ android {
         applicationId = "io.github.glocus26.planque"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "0.9.0"
+        versionCode = 12
+        versionName = "0.10.0"
 
         // Les téléphones. Les PC et émulateurs x86 ne servent qu'au développement.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }

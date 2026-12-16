@@ -66,7 +66,7 @@ class GameService : Service() {
 
     /** Une révélation manquée parce que le processeur dort fausserait la partie. */
     private suspend fun keepingAwake(timeline: Timeline?, action: suspend () -> Unit) {
-        val remaining = timeline?.let { it.endAt - clock.now() } ?: 0
+        val remaining = timeline?.let { it.endAt - it.gameTime(clock.now()) } ?: 0
         if (remaining <= 0) return
         val lock = getSystemService<PowerManager>()?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "planque:game")
         lock?.acquire(remaining + AWAKE_MARGIN_MILLIS)

@@ -25,6 +25,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.player.setOnClickListener { open(R.id.action_home_to_nickname) }
         binding.update.setOnClickListener { open(R.id.action_home_to_settings) }
         binding.settings.setOnClickListener { open(R.id.action_home_to_settings) }
+        binding.rules.setOnClickListener { open(R.id.action_home_to_rules) }
         binding.join.setOnClickListener { enter { open(R.id.action_home_to_join) } }
         collectWhileStarted(viewModel.state) { render(binding, it) }
     }
@@ -35,7 +36,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             HomeUiState.Player.Loading -> Unit
             HomeUiState.Player.Unnamed -> open(R.id.action_home_to_nickname)
             is HomeUiState.Player.Named -> {
-                binding.initials.text = player.nickname.initials
+                binding.initials.text = player.avatar?.emoji ?: player.nickname.initials
                 binding.nickname.text = player.nickname.value
                 binding.player.contentDescription =
                     getString(R.string.home_player_description, player.nickname.value)

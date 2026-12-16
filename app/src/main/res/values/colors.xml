@@ -10,6 +10,8 @@
     <color name="fugitive">#35E0C8</color>
     <color name="on_fugitive">#06231F</color>
     <color name="item">#A37BFF</color>
+    <color name="pause_veil">#CC0B0F16</color>
+    <color name="plus">#FFD36B</color>
     <color name="danger">#FF8A80</color>
     <color name="text_selection">#66FF8A1F</color>
 

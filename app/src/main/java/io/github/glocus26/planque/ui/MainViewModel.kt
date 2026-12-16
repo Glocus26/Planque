@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.glocus26.planque.domain.DeviceAccess
 import io.github.glocus26.planque.domain.GameRepository
+import io.github.glocus26.planque.domain.ProfileSync
 import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
 import io.github.glocus26.planque.domain.VoiceChat
@@ -19,6 +20,7 @@ class MainViewModel @Inject constructor(
     private val games: GameRepository,
     private val voice: VoiceChat,
     private val access: DeviceAccess,
+    private val profile: ProfileSync,
 ) : ViewModel() {
 
     /** null tant que les réglages ne sont pas lus. */
@@ -28,6 +30,8 @@ class MainViewModel @Inject constructor(
     suspend fun keepGameInSync() = games.keepInSync()
 
     fun refreshAccess() = access.refresh()
+
+    suspend fun keepProfile() = profile.run()
 
     suspend fun keepLobbyVoice() = voice.followLobby()
 }

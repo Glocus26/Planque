@@ -24,6 +24,7 @@ import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
 import io.github.glocus26.planque.domain.Access
 import io.github.glocus26.planque.domain.DeviceAccess
+import io.github.glocus26.planque.domain.Profile
 import io.github.glocus26.planque.domain.Release
 import io.github.glocus26.planque.domain.ReleaseInstaller
 import io.github.glocus26.planque.domain.ReleaseSource
@@ -108,6 +109,12 @@ class FakeSettingsRepository(nickname: Nickname? = null) : SettingsRepository {
 
     override suspend fun setGlassEnabled(enabled: Boolean) = write { it.copy(glassEnabled = enabled) }
 
+    override suspend fun setSoundsEnabled(enabled: Boolean) = write { it.copy(soundsEnabled = enabled) }
+
+    override suspend fun setProfile(profile: Profile) = write { it.copy(profile = profile) }
+
+    override suspend fun setSafetyRead() = write { it.copy(safetyRead = true) }
+
     private fun write(change: (Settings) -> Settings) {
         if (writesFail) throw IOException("disque plein")
         settings.update(change)
@@ -126,6 +133,9 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun leave() = request("leave")
     override suspend fun setReady(ready: Boolean) = request("ready $ready")
     override suspend fun chooseAgent(agent: Agent?) = request("agent $agent")
+    override suspend fun setProfile(profile: Profile) = request("profile ${profile.avatar} ${profile.plus}")
+    override suspend fun pause() = request("pause")
+    override suspend fun endPause() = request("end pause")
     override suspend fun setRole(playerId: String, role: Role) = request("role $playerId $role")
     override suspend fun shuffleRoles() = request("shuffle")
     override suspend fun kick(playerId: String) = request("kick $playerId")
@@ -193,6 +203,8 @@ object SilentAlerts : GameAlerts {
     override fun alarm() = Unit
     override fun stageReached() = Unit
     override fun locationLost() = Unit
+    override fun paused() = Unit
+    override fun resumed() = Unit
     override fun spotted() = Unit
     override fun captured() = Unit
     override fun gameOver() = Unit

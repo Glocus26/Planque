@@ -25,6 +25,7 @@ data class Player(
     val catches: Int = 0,
     /** null tant qu'il n'a pas choisi : il sera tiré au sort au lancement. */
     val agent: Agent? = null,
+    val profile: Profile = Profile(),
 ) {
     /** Capturé et hors jeu. */
     val isOut: Boolean get() = capturedAt != null && role == Role.FUGITIVE
@@ -58,8 +59,13 @@ data class Lobby(
     val winner: Role? = null,
     /** Change avec la composition des camps. Chaque tour a son canal d'équipe. */
     val teamRound: Int = 0,
+    /** Pause d'urgence en cours, demandée par [pausedBy]. */
+    val pausedAt: Long? = null,
+    val pausedBy: String? = null,
+    /** Le vrai départ : [startedAt] recule à chaque pause. */
+    val launchedAt: Long? = null,
 ) {
-    val timeline: Timeline? get() = startedAt?.let { Timeline(it, settings, endedAt) }
+    val timeline: Timeline? get() = startedAt?.let { Timeline(it, settings, endedAt, pausedAt, launchedAt ?: it) }
 
     /** Le camp gagnant, une fois la partie finie. Au bout du temps, il dépend du mode. */
     val result: Role

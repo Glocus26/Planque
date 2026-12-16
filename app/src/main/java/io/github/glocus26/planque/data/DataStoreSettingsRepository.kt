@@ -6,7 +6,9 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.glocus26.planque.domain.Avatar
 import io.github.glocus26.planque.domain.Nickname
+import io.github.glocus26.planque.domain.Profile
 import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
 import java.io.IOException
@@ -29,6 +31,12 @@ class DataStoreSettingsRepository @Inject constructor(
                     (Nickname.parse(stored) as? Nickname.ParseResult.Valid)?.nickname
                 },
                 glassEnabled = preferences[GLASS_ENABLED] ?: true,
+                soundsEnabled = preferences[SOUNDS_ENABLED] ?: false,
+                profile = Profile(
+                    avatar = preferences[AVATAR]?.let { name -> Avatar.entries.find { it.name == name } },
+                    plus = preferences[PLUS] ?: false,
+                ),
+                safetyRead = preferences[SAFETY_READ] ?: false,
             )
         }
         .distinctUntilChanged()
@@ -41,7 +49,27 @@ class DataStoreSettingsRepository @Inject constructor(
         dataStore.edit { it[GLASS_ENABLED] = enabled }
     }
 
+    override suspend fun setSoundsEnabled(enabled: Boolean) {
+        dataStore.edit { it[SOUNDS_ENABLED] = enabled }
+    }
+
+    override suspend fun setProfile(profile: Profile) {
+        dataStore.edit { preferences ->
+            val avatar = profile.avatar
+            if (avatar == null) preferences.remove(AVATAR) else preferences[AVATAR] = avatar.name
+            preferences[PLUS] = profile.plus
+        }
+    }
+
+    override suspend fun setSafetyRead() {
+        dataStore.edit { it[SAFETY_READ] = true }
+    }
+
     private companion object {
+        val SOUNDS_ENABLED = booleanPreferencesKey("sounds_enabled")
+        val AVATAR = stringPreferencesKey("avatar")
+        val PLUS = booleanPreferencesKey("plus")
+        val SAFETY_READ = booleanPreferencesKey("safety_read")
         val NICKNAME = stringPreferencesKey("nickname")
         val GLASS_ENABLED = booleanPreferencesKey("glass_enabled")
     }

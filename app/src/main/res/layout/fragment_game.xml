@@ -230,15 +230,91 @@
                     android:layout_marginTop="14dp"
                     android:visibility="gone" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/leave"
-                    style="@style/Button.Planque.Glass"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:textColor="@color/danger" />
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/pause"
+                        style="@style/Button.Planque.Glass"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="@string/pause_action" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/leave"
+                        style="@style/Button.Planque.Glass"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:textColor="@color/danger" />
+                </LinearLayout>
 
                 <TextView
                     style="@style/MapCredits"
                     android:layout_marginTop="2dp" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/pause_screen"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/pause_veil"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="@dimen/screen_margin"
+        android:visibility="gone">
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            style="@style/Glass.Card"
+            android:layout_gravity="center">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:text="@string/pause_title"
+                    android:textAppearance="@style/Text.Planque.Title" />
+
+                <TextView
+                    android:id="@+id/pause_detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/Text.Planque" />
+
+                <TextView
+                    android:id="@+id/pause_message"
+                    style="@style/ErrorMessage"
+                    android:layout_marginTop="10dp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/pause_resume"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="16dp"
+                    android:text="@string/pause_resume" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/pause_call"
+                    style="@style/Button.Planque.Glass"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/pause_call" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/pause_leave"
+                    style="@style/Button.Planque.Glass"
+                    android:textColor="@color/danger" />
             </LinearLayout>
         </io.github.glocus26.planque.glass.GlassFrameLayout>
     </FrameLayout>

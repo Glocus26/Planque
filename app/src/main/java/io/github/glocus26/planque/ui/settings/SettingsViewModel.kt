@@ -44,11 +44,15 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setGlassEnabled(enabled: Boolean) {
+    fun setGlassEnabled(enabled: Boolean) = save { repository.setGlassEnabled(enabled) }
+
+    fun setSoundsEnabled(enabled: Boolean) = save { repository.setSoundsEnabled(enabled) }
+
+    private fun save(write: suspend () -> Unit) {
         viewModelScope.launch {
             saveFailed.value = false
             try {
-                repository.setGlassEnabled(enabled)
+                write()
             } catch (_: IOException) {
                 saveFailed.value = true
             }

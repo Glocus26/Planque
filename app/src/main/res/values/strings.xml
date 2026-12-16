@@ -313,10 +313,77 @@
 
     <string name="nickname_error_character">Utilise des lettres, des chiffres, des espaces ou - _ . \'</string>
 
+    <string name="rules_title">Comment jouer</string>
+    <string name="rules_safety_title">Sécurité</string>
+    <string name="rules_safety">Tu joues dans la vraie rue : les voitures, elles, ne jouent pas. Regarde autour de toi avant ton écran, traverse aux passages piétons et ne cours jamais sur la chaussée.\nN\'entre pas chez les gens, sur un chantier ou sur une voie ferrée. Joue à pied, jamais au volant ni à vélo.\nEn cas de problème, n\'importe quel joueur peut mettre la partie en pause pour tout le monde.</string>
+    <string name="rules_goal_title">Le but</string>
+    <string name="rules_goal">Deux camps dans une zone réelle. Les chasseurs veulent capturer tous les fugitifs. Les fugitifs veulent s\'échapper.</string>
+    <string name="rules_course_title">Le déroulé</string>
+    <string name="rules_course">Les fugitifs partent avec une avance, puis les chasseurs sont lâchés. La carte se remplit ensuite peu à peu : objets, missions, puis trois zones d\'extraction. Le téléphone vibre à chaque étape et affiche la suivante.</string>
+    <string name="rules_reveals_title">Les révélations</string>
+    <string name="rules_reveals">À intervalles réguliers, chaque fugitif apparaît aux chasseurs dans un cercle. Il est quelque part dedans, mais jamais au centre exact. Profites-en pour bouger juste après.</string>
+    <string name="rules_items_title">Les objets</string>
+    <string name="rules_items">Passe à moins de 15 m pour les ramasser. Talkie : parle à ton camp. Radar : montre les adversaires proches. Boussole : direction du plus proche. Brouilleur (fugitifs) : décale ton prochain cercle. Balise (chasseurs) : prochaine révélation plus précise.</string>
+    <string name="rules_missions_title">Les missions</string>
+    <string name="rules_missions">Des mini-jeux à réussir sur place. Celles des fugitifs agrandissent leur cercle et écartent une fausse zone d\'extraction. Les publiques vont au premier camp arrivé. Les relais donnent un objet.</string>
+    <string name="rules_captures_title">Les captures</string>
+    <string name="rules_captures">À moins de 40 m, un chasseur appuie sur « Chercher un contact ». Il a alors 60 secondes pour obtenir le code du fugitif : à la main, par QR code ou en collant les deux téléphones. Pas besoin de toucher l\'autre joueur.</string>
+    <string name="rules_extraction_title">L\'extraction (Classique)</string>
+    <string name="rules_extraction">Trois zones apparaissent, une seule est la vraie. À partir de la moitié de la chasse, les fugitifs gagnent en tenant la vraie pendant 2 minutes. Un chasseur sur place bloque la jauge. Aux trois quarts, les fausses disparaissent. Au bout du temps, les chasseurs gagnent.</string>
+    <string name="rules_infected_title">Le mode Infecté</string>
+    <string name="rules_infected">Un seul chasseur au départ. Chaque fugitif capturé rejoint la meute. S\'il reste un fugitif libre à la fin du temps, les fugitifs gagnent.</string>
+    <string name="rules_agents_title">Les agents</string>
+    <string name="rules_agents">Chacun choisit un agent au salon. Il donne une capacité qui se recharge, et un ultime utilisable une fois par partie. Leur effet dépend du camp : lis leur fiche avant de partir.</string>
+    <string name="safety_read">J\'ai compris</string>
+
+    <string name="pause_action">Pause</string>
+    <string name="pause_title">Partie en pause</string>
+    <string name="pause_by">Demandée par %1$s.</string>
+    <string name="pause_yours">Le temps est arrêté pour tout le monde. Reprends quand chacun va bien.</string>
+    <string name="pause_wait">Le temps est arrêté pour tout le monde. L\'hôte ou la personne qui l\'a demandée peut reprendre.</string>
+    <string name="pause_resume">Reprendre la partie</string>
+    <string name="pause_call">Appeler le 112</string>
+    <string name="pause_no_phone">Ce téléphone ne peut pas appeler. Demande à quelqu\'un de composer le 112.</string>
+    <string name="pause_confirm_title">Mettre en pause ?</string>
+    <string name="pause_confirm_detail">À utiliser en cas de problème. Le temps s\'arrête pour tous les joueurs, et leur téléphone vibre.</string>
+
+    <string name="profile_title">Avatar</string>
+    <string name="profile_detail">Les autres le voient au salon. Appuie encore dessus pour revenir à tes initiales.</string>
+    <string name="plus_name">Planque+</string>
+    <string name="plus_detail">Quatre avatars de plus et un badge au salon. C\'est gratuit, pour toujours, et ça ne change rien au jeu.</string>
+    <string name="plus_enable">Activer gratuitement</string>
+    <string name="plus_disable">Désactiver Planque+</string>
+    <string-array name="avatar_names">
+        <item>Renard</item>
+        <item>Loup</item>
+        <item>Hibou</item>
+        <item>Lapin</item>
+        <item>Ours</item>
+        <item>Raton laveur</item>
+        <item>Tigre</item>
+        <item>Grenouille</item>
+        <item>Aigle</item>
+        <item>Serpent</item>
+        <item>Requin</item>
+        <item>Chat</item>
+        <item>Dragon</item>
+        <item>Licorne</item>
+        <item>Fantôme</item>
+        <item>Robot</item>
+    </string-array>
+
     <string name="settings_title">Réglages</string>
     <string name="settings_glass">Liquid Glass</string>
     <string name="settings_glass_detail">Désactive-le pour des surfaces opaques, plus économes.</string>
     <string name="settings_glass_unsupported">Disponible à partir d\'Android 13.</string>
+    <string name="settings_profile_detail">Ton image au salon, et Planque+.</string>
+    <string name="settings_sounds">Sons de partie</string>
+    <string name="settings_sounds_detail">En plus des vibrations. Attention : les autres peuvent t\'entendre.</string>
+    <string name="settings_battery">Écran éteint</string>
+    <string name="settings_battery_detail">Si la partie se coupe téléphone en poche.</string>
+    <string name="battery_help">Certains téléphones endorment les apps pour économiser la batterie.\n\nDans la page qui s\'ouvre, va dans « Batterie » et choisis « Non restreint » ou « Aucune restriction ».\n\nSur Samsung, vérifie aussi que Planque n\'est pas dans les applis en veille prolongée.</string>
+    <string name="battery_allowed">C\'est déjà réglé : Android laisse Planque travailler écran éteint.</string>
+    <string name="battery_open">Ouvrir les réglages</string>
     <string name="update_title">Mise à jour</string>
     <string name="update_home">Planque %1$s est disponible</string>
     <string name="update_development">Version de développement : elle s\'installe depuis un ordinateur.</string>

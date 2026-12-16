@@ -66,7 +66,7 @@ test('crée une partie avec un code lisible, l’hôte en chasseur', async () =>
   assert.match(lobby.code, /^[A-HJKMNP-Z2-9]{4}$/);
   assert.equal(lobby.host_id, users[1]);
   assert.deepEqual(player(lobby, 1), {
-    id: users[1], nickname: 'Lenny', role: 'hunter', ready: false, captured_at: null, catches: 0, agent: null,
+    id: users[1], nickname: 'Lenny', role: 'hunter', ready: false, captured_at: null, catches: 0, agent: null, avatar: null, plus: false,
   });
 });
 
@@ -368,8 +368,8 @@ test('vocal : un salon commun avant le lancement, puis un par camp et par manche
   };
   await start(1000);
   const hunter = (await call(1, 'voice_access')).room;
-  assert.equal(hunter, `team:${lobby.id}:1000000:hunter`);
-  assert.equal((await call(2, 'voice_access')).room, `team:${lobby.id}:1000000:fugitive`);
+  assert.match(hunter, new RegExp(`^team:${lobby.id}:1000000:\\d+:hunter$`));
+  assert.match((await call(2, 'voice_access')).room, new RegExp(`^team:${lobby.id}:1000000:\\d+:fugitive$`));
   await start(2000);
   assert.notEqual((await call(1, 'voice_access')).room, hunter);
 });
@@ -1079,4 +1079,65 @@ test('étapes : objets, missions puis zones apparaissent en cours de partie', as
   assert.equal((await items(2)).zones[0].id, real.id);
   assert.equal((await hold(2, fake)).error, 'unavailable');
   assert.equal((await hold(2, real)).error, undefined);
+});
+
+test('pause : tout joueur arrête la partie, et rien ne se perd à la reprise', async () => {
+  const id = await itemGame(13);
+  const before = await call(2, 'get_lobby');
+  assert.equal(before.launched_at, before.started_at);
+  const paused = await call(2, 'pause_game');
+  assert.equal(paused.paused_by, users[2]);
+  assert.equal((await call(1, 'pause_game')).paused_at, paused.paused_at);
+
+  const [radar] = await stored('radar');
+  assert.equal((await pick(2, radar)).error, 'unavailable');
+  assert.deepEqual(await call(2, 'send_signature', 1, here.lat, here.lng), { error: 'invalid_signature' });
+  assert.deepEqual(await call(2, 'voice_access'), { error: 'not_in_game' });
+  assert.deepEqual(await call(4, 'resume_game'), { error: 'not_host' });
+
+  await db.query("update public.games set paused_at = paused_at - interval '10 minutes' where id = $1", [id]);
+  await db.query("update public.games set started_at = started_at - interval '10 minutes' where id = $1", [id]);
+  const resumed = await call(1, 'resume_game');
+  assert.equal(resumed.paused_at, null);
+  assert.ok(Math.abs(resumed.started_at - before.started_at) < 5000);
+  assert.ok(Math.abs(resumed.launched_at - (before.launched_at - 600000)) < 5);
+  assert.equal((await pick(2, radar)).picked, 'radar');
+
+  await call(1, 'pause_game');
+  await call(1, 'stop_game');
+  assert.equal((await call(1, 'get_lobby')).paused_at, null);
+  assert.deepEqual(await call(5, 'pause_game'), { error: 'not_in_game' });
+  await assert.rejects(call('anon', 'pause_game'), /permission denied/);
+});
+
+test('pause : les recharges et les contacts sont décalés', async () => {
+  const id = await agentGame({ 2: 'phantom' }, 11);
+  await power(2, false);
+  const until = async () => (await db.query('select until_at, used_at from public.powers where game_id = $1', [id])).rows[0];
+  const before = await until();
+  await call(1, 'pause_game');
+  await db.query("update public.games set paused_at = paused_at - interval '3 minutes' where id = $1", [id]);
+  await call(1, 'resume_game');
+  const after = await until();
+  for (const key of ['until_at', 'used_at']) assert.ok(Math.abs(after[key] - before[key] - 180000) < 5000, key);
+});
+
+test('profil : avatar et badge, jamais autre chose', async () => {
+  await readyGame(2);
+  const lobby = await call(2, 'set_profile', 'fox', true);
+  assert.deepEqual([player(lobby, 2).avatar, player(lobby, 2).plus], ['fox', true]);
+  assert.deepEqual([player(lobby, 1).avatar, player(lobby, 1).plus], [null, false]);
+  assert.deepEqual(await call(2, 'set_profile', '<b>', true), { error: 'invalid_settings' });
+  assert.deepEqual(await call(5, 'set_profile', 'fox', true), { error: 'not_in_game' });
+});
+
+test('vocal : le salon change quand un camp change, et un capturé n’en a plus', async () => {
+  await itemGame(13);
+  const room = async (user) => (await call(user, 'voice_access')).room;
+  await pick(4, (await stored('talkie'))[0]);
+  const before = await room(4);
+  assert.ok(before);
+  await db.query('update public.game_players set captured_at = now() where user_id = $1', [users[2]]);
+  assert.notEqual(await room(4), before);
+  assert.deepEqual(await call(2, 'voice_access'), { error: 'not_in_game' });
 });

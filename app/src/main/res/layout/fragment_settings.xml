@@ -85,6 +85,82 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/profile_row"
+                    style="@style/SettingsRow.Clickable">
+
+                    <LinearLayout style="@style/SettingsTexts">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/profile_title"
+                            android:textAppearance="@style/Text.Planque.Label" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_profile_detail"
+                            android:textAppearance="@style/Text.Planque.Detail" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_chevron" />
+                </LinearLayout>
+
+                <LinearLayout style="@style/SettingsRow">
+
+                    <LinearLayout style="@style/SettingsTexts">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_sounds"
+                            android:textAppearance="@style/Text.Planque.Label" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_sounds_detail"
+                            android:textAppearance="@style/Text.Planque.Detail" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/sounds_switch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/settings_sounds" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/battery_row"
+                    style="@style/SettingsRow.Clickable">
+
+                    <LinearLayout style="@style/SettingsTexts">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_battery"
+                            android:textAppearance="@style/Text.Planque.Label" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_battery_detail"
+                            android:textAppearance="@style/Text.Planque.Detail" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_chevron" />
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/update_row"
                     style="@style/SettingsRow.Clickable">
 

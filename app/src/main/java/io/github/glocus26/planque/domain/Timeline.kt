@@ -9,6 +9,9 @@ data class Timeline(
     val settings: GameSettings,
     /** Victoire avant la fin du temps. */
     val endedAt: Long? = null,
+    /** Le temps est arrêté depuis. */
+    val pausedAt: Long? = null,
+    val launchedAt: Long = startedAt,
 ) {
 
     /** Les chasseurs sont lâchés. */
@@ -48,7 +51,11 @@ data class Timeline(
     /** La première révélation porte le numéro 1. */
     fun revealAt(index: Int): Long = releaseAt + index * settings.revealMinutes * MINUTE
 
-    fun phaseAt(now: Long): Phase {
+    /** L'heure du jeu, arrêtée pendant une pause. */
+    fun gameTime(now: Long): Long = pausedAt?.let { minOf(it, now) } ?: now
+
+    fun phaseAt(time: Long): Phase {
+        val now = gameTime(time)
         if (endedAt != null) return Phase.Over
         if (now < releaseAt) return Phase.HeadStart(releaseAt)
         if (now >= endAt) return Phase.Over
@@ -61,7 +68,7 @@ data class Timeline(
     }
 
     /** Une même partie peut être relancée plusieurs fois depuis le salon. */
-    fun trackKey(gameId: String): String = "$gameId-$startedAt"
+    fun trackKey(gameId: String): String = "$gameId-$launchedAt"
 
     sealed interface Phase {
         data class HeadStart(val releaseAt: Long) : Phase

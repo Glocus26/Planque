@@ -7,6 +7,7 @@ import io.github.glocus26.planque.ui.FakeVoiceCues
 import io.github.glocus26.planque.ui.FakeVoiceLink
 import io.github.glocus26.planque.ui.joinedGame
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -68,7 +69,7 @@ class VoiceChatTest {
         val follow = launch { voice.followLobby() }
         voice.setJoined(true)
         runCurrent()
-        val team = launch { voice.followTeam(unlocked) }
+        val team = launch { voice.followTeam(unlocked, flowOf(0)) }
         runCurrent()
         assertEquals(1, link.joins)
 
@@ -88,7 +89,7 @@ class VoiceChatTest {
     @Test
     fun `retries less and less often, then quickly again after a success`() = runTest {
         games.state.value = started()
-        val team = launch { voice.followTeam(unlocked) }
+        val team = launch { voice.followTeam(unlocked, flowOf(0)) }
         runCurrent()
         link.link.close()
         runCurrent()
@@ -111,7 +112,7 @@ class VoiceChatTest {
     @Test
     fun `plays one cue per time on air`() = runTest {
         games.state.value = started()
-        val team = launch { voice.followTeam(unlocked) }
+        val team = launch { voice.followTeam(unlocked, flowOf(0)) }
         runCurrent()
         receive(Event.Connection(true), Event.Speakers(setOf("u2")), Event.Speakers(setOf("u2", "u3")))
         assertEquals(listOf("start"), cues.played)
@@ -129,7 +130,7 @@ class VoiceChatTest {
     fun `a button held before connecting does not open the microphone`() = runTest {
         games.state.value = started()
         voice.talk(true)
-        val team = launch { voice.followTeam(unlocked) }
+        val team = launch { voice.followTeam(unlocked, flowOf(0)) }
         runCurrent()
         assertFalse(link.talking!!.value)
         voice.talk(true)
@@ -141,7 +142,7 @@ class VoiceChatTest {
     fun `the team voice opens once a talkie is found`() = runTest {
         games.state.value = started()
         unlocked.value = null
-        val team = launch { voice.followTeam(unlocked) }
+        val team = launch { voice.followTeam(unlocked, flowOf(0)) }
         runCurrent()
         assertEquals(Status.CONNECTING, status)
         unlocked.value = false

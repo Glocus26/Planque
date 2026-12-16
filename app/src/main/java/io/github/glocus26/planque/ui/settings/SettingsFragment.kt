@@ -1,11 +1,14 @@
 package io.github.glocus26.planque.ui.settings
 
 import android.os.Bundle
+import android.os.PowerManager
 import android.text.format.Formatter
 import android.view.View
+import androidx.core.content.getSystemService
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.BuildConfig
 import io.github.glocus26.planque.R
@@ -14,6 +17,7 @@ import io.github.glocus26.planque.domain.UpdateState
 import io.github.glocus26.planque.glass.GlassSettings
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.navigateFrom
+import io.github.glocus26.planque.ui.common.openAppSettings
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
 
@@ -30,6 +34,11 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.nicknameRow.setOnClickListener {
             navigateFrom(R.id.settingsFragment, R.id.action_settings_to_nickname)
         }
+        binding.profileRow.setOnClickListener {
+            navigateFrom(R.id.settingsFragment, R.id.action_settings_to_profile)
+        }
+        binding.batteryRow.setOnClickListener { explainBattery() }
+        binding.soundsSwitch.setOnClickListener { viewModel.setSoundsEnabled(binding.soundsSwitch.isChecked) }
         binding.licensesRow.setOnClickListener {
             navigateFrom(R.id.settingsFragment, R.id.action_settings_to_licenses)
         }
@@ -46,10 +55,23 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         collectWhileStarted(viewModel.state) { state ->
             if (state != null) {
                 binding.nickname.text = state.settings.nickname?.value
+                binding.soundsSwitch.isChecked = state.settings.soundsEnabled
                 binding.glassSwitch.isChecked = glassSupported && state.settings.glassEnabled
                 binding.message.isVisible = state.saveFailed
             }
         }
+    }
+
+    /** Samsung, Xiaomi ou Oppo peuvent endormir une app écran éteint, malgré son service. */
+    private fun explainBattery() {
+        val context = requireContext()
+        val allowed = context.getSystemService<PowerManager>()?.isIgnoringBatteryOptimizations(context.packageName) == true
+        MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.settings_battery)
+            .setMessage(if (allowed) R.string.battery_allowed else R.string.battery_help)
+            .setNegativeButton(R.string.result_close, null)
+            .setPositiveButton(R.string.battery_open) { _, _ -> openAppSettings() }
+            .show()
     }
 
     private fun showUpdate(binding: FragmentSettingsBinding, state: UpdateState) {

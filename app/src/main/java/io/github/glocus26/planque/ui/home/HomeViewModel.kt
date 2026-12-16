@@ -3,6 +3,7 @@ package io.github.glocus26.planque.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.Avatar
 import io.github.glocus26.planque.domain.DeviceAccess
 import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.domain.GameError
@@ -37,7 +38,7 @@ data class HomeUiState(
     sealed interface Player {
         data object Loading : Player
         data object Unnamed : Player
-        data class Named(val nickname: Nickname) : Player
+        data class Named(val nickname: Nickname, val avatar: Avatar? = null) : Player
     }
 }
 
@@ -56,7 +57,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             settings.settings.collect { current ->
                 val nickname = current.nickname
-                val player = if (nickname == null) HomeUiState.Player.Unnamed else HomeUiState.Player.Named(nickname)
+                val player = if (nickname == null) HomeUiState.Player.Unnamed else HomeUiState.Player.Named(nickname, current.profile.avatar)
                 _state.update { it.copy(player = player) }
             }
         }

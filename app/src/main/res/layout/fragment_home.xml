@@ -142,6 +142,12 @@
                         style="@style/Button.Planque.Glass"
                         android:text="@string/home_join" />
                 </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/rules"
+                    style="@style/Button.Planque.Glass"
+                    android:layout_marginTop="6dp"
+                    android:text="@string/rules_title" />
             </LinearLayout>
         </io.github.glocus26.planque.glass.GlassFrameLayout>
     </LinearLayout>

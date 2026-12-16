@@ -52,7 +52,7 @@ class PlayerAdapter(private val onClick: (PlayerRow) -> Unit) :
         fun bind(row: PlayerRow) {
             val context = binding.root.context
             val hunter = row.role == Role.HUNTER
-            binding.initials.text = Nickname.initialsOf(row.player.nickname)
+            binding.initials.text = row.player.profile.avatar?.emoji ?: Nickname.initialsOf(row.player.nickname)
             binding.initials.setBackgroundResource(if (hunter) R.drawable.bg_avatar_hunter else R.drawable.bg_avatar)
             binding.initials.setTextColor(context.getColor(if (hunter) R.color.on_hunter else R.color.on_fugitive))
             binding.nickname.text =
@@ -62,6 +62,7 @@ class PlayerAdapter(private val onClick: (PlayerRow) -> Unit) :
                 row.role?.let { context.getString(if (hunter) R.string.role_hunter else R.string.role_fugitive) },
                 row.player.agent?.let { context.getString(it.nameRes) },
                 context.getString(R.string.lobby_host).takeIf { row.isHost },
+                context.getString(R.string.plus_name).takeIf { row.player.profile.plus },
                 context.getString(R.string.lobby_player_offline).takeIf { row.offline },
             )
             binding.detail.isVisible = details.isNotEmpty()

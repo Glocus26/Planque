@@ -23,5 +23,9 @@ interface GameAlerts {
     /** Le joueur vient d'être repéré par un pouvoir. */
     fun spotted()
     fun captured()
+
+    /** Pause d'urgence, puis reprise. */
+    fun paused()
+    fun resumed()
     fun gameOver()
 }

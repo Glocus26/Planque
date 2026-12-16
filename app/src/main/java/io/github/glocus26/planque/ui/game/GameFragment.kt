@@ -1,7 +1,10 @@
 package io.github.glocus26.planque.ui.game
 
 import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.text.format.DateUtils
@@ -57,6 +60,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
     private val voicePanel = VoicePanel(this) { voice }
     private var framed = false
     private var serviceRequested = false
+    private var safetyShown = false
 
     /** Sans elle la partie marche aussi, mais son suivi n'apparaît pas dans les notifications. */
     private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -115,6 +119,8 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.panel.isInvisible = game == null
         if (game == null || phase == null) return
         startService(state, phase)
+        showPause(binding, state, game)
+        if (state.safetyUnread && !safetyShown && phase != Phase.Over) showSafety()
         showMap(binding, state, game)
 
         val hunter = game.self?.role == Role.HUNTER
@@ -190,8 +196,59 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         // À la fin, l'hôte a déjà le bouton de retour au salon.
         binding.leave.isVisible = !(over && game.isHost)
         binding.leave.isEnabled = !state.busy
+        binding.pause.isVisible = !over
+        binding.pause.isEnabled = !state.busy
+        binding.pause.setOnClickListener { confirmPause() }
         binding.leave.setText(if (game.isHost) R.string.game_stop else R.string.lobby_leave)
         binding.leave.setOnClickListener { if (game.isHost) confirmStop() else confirmLeave() }
+    }
+
+    private fun showPause(binding: FragmentGameBinding, state: GameUiState, game: GameState.Joined) {
+        val pause = state.pause
+        binding.pauseScreen.isVisible = pause != null
+        // Rien ne doit rester utilisable, ni annoncé, derrière la pause.
+        binding.overlay.isVisible = pause == null
+        if (pause == null) return
+        val by = pause.by?.let { getString(R.string.pause_by, it) }
+        val next = getString(if (pause.canResume) R.string.pause_yours else R.string.pause_wait)
+        binding.pauseDetail.text = listOfNotNull(by, next).joinToString(" ")
+        binding.pauseMessage.isVisible = state.error != null
+        state.error?.let { binding.pauseMessage.setText(it.messageRes) }
+        binding.pauseResume.isVisible = pause.canResume
+        binding.pauseResume.isEnabled = !state.busy
+        binding.pauseResume.setOnClickListener { viewModel.endPause() }
+        binding.pauseCall.setOnClickListener { callForHelp() }
+        binding.pauseLeave.setText(if (game.isHost) R.string.game_stop else R.string.lobby_leave)
+        binding.pauseLeave.setOnClickListener { if (game.isHost) confirmStop() else confirmLeave() }
+    }
+
+    /** Ouvre le clavier d'appel, numéro prêt : c'est le joueur qui appelle. */
+    private fun callForHelp() {
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", EMERGENCY, null)))
+        } catch (_: ActivityNotFoundException) {
+            MaterialAlertDialogBuilder(requireContext()).setMessage(R.string.pause_no_phone)
+                .setPositiveButton(R.string.result_close, null).show()
+        }
+    }
+
+    private fun confirmPause() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.pause_confirm_title)
+            .setMessage(R.string.pause_confirm_detail)
+            .setNegativeButton(R.string.game_continue, null)
+            .setPositiveButton(R.string.pause_action) { _, _ -> viewModel.pause() }
+            .show()
+    }
+
+    private fun showSafety() {
+        safetyShown = true
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.rules_safety_title)
+            .setMessage(R.string.rules_safety)
+            .setCancelable(false)
+            .setPositiveButton(R.string.safety_read) { _, _ -> viewModel.onSafetyRead() }
+            .show()
     }
 
     private fun showEncounter(
@@ -444,5 +501,10 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             .setNegativeButton(R.string.lobby_stay, null)
             .setPositiveButton(R.string.lobby_leave) { _, _ -> viewModel.leave() }
             .show()
+    }
+
+    private companion object {
+        /** Numéro d'urgence européen. */
+        const val EMERGENCY = "112"
     }
 }

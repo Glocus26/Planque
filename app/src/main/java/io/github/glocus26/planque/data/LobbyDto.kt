@@ -2,11 +2,13 @@ package io.github.glocus26.planque.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import io.github.glocus26.planque.domain.Avatar
 import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.Lobby
 import io.github.glocus26.planque.domain.Player
+import io.github.glocus26.planque.domain.Profile
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Signature
 
@@ -26,6 +28,9 @@ data class LobbyDto(
     @SerialName("ended_at") val endedAt: Long? = null,
     val winner: RoleDto? = null,
     @SerialName("team_round") val teamRound: Int = 0,
+    @SerialName("paused_at") val pausedAt: Long? = null,
+    @SerialName("paused_by") val pausedBy: String? = null,
+    @SerialName("launched_at") val launchedAt: Long? = null,
 ) {
     fun toDomain(): Lobby = Lobby(
         id = id,
@@ -47,6 +52,9 @@ data class LobbyDto(
         endedAt = endedAt,
         winner = winner?.toDomain(),
         teamRound = teamRound,
+        pausedAt = pausedAt,
+        pausedBy = pausedBy,
+        launchedAt = launchedAt,
     )
 }
 
@@ -79,8 +87,13 @@ data class PlayerDto(
     @SerialName("captured_at") val capturedAt: Long? = null,
     val catches: Int = 0,
     val agent: String? = null,
+    val avatar: String? = null,
+    val plus: Boolean = false,
 ) {
-    fun toDomain(): Player = Player(id, nickname, role.toDomain(), ready, capturedAt, catches, agentOf(agent))
+    fun toDomain(): Player = Player(id, nickname, role.toDomain(), ready, capturedAt, catches, agentOf(agent), profile())
+
+    /** Un avatar inconnu vient d'une version plus récente : les initiales le remplacent. */
+    private fun profile() = Profile(Avatar.entries.find { it.name.lowercase() == avatar }, plus)
 }
 
 @Serializable

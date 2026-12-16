@@ -101,12 +101,15 @@ class VoiceChat @Inject constructor(
             if (id != null) access.withLock { stayWhile(lobbyJoined.map { it == id }) }
         }
 
-    /** Vocal du camp, pour la durée d'une partie. [unlocked] : le camp a son talkie ; null si on l'ignore. */
-    suspend fun followTeam(unlocked: Flow<Boolean?>) {
+    /**
+     * Vocal du camp, pour la durée d'une partie. [unlocked] : le camp a son talkie ; null si on l'ignore.
+     * Le camp change de salon à chaque [round] : un capturé ne l'entend plus.
+     */
+    suspend fun followTeam(unlocked: Flow<Boolean?>, round: Flow<Int>) {
         teamJoined.value = true
         access.withLock {
             try {
-                combine(teamJoined, unlocked, ::Pair).distinctUntilChanged().collectLatest { (joined, unlocked) ->
+                combine(teamJoined, unlocked, round, ::Triple).distinctUntilChanged().collectLatest { (joined, unlocked) ->
                     when {
                         !joined -> Unit
                         unlocked == null -> _state.value = VoiceState(VoiceState.Status.CONNECTING)

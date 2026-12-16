@@ -30,6 +30,7 @@ import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Lobby
 import io.github.glocus26.planque.domain.Nickname
+import io.github.glocus26.planque.domain.Profile
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.Signature
@@ -90,6 +91,15 @@ class OnlineGameRepository @Inject constructor(
     override suspend fun chooseAgent(agent: Agent?): GameError? = request("set_agent") {
         put("p_agent", agent?.wire)
     }
+
+    override suspend fun setProfile(profile: Profile): GameError? = request("set_profile") {
+        put("p_avatar", profile.avatar?.name?.lowercase())
+        put("p_plus", profile.plus)
+    }
+
+    override suspend fun pause(): GameError? = request("pause_game")
+
+    override suspend fun endPause(): GameError? = request("resume_game")
 
     override suspend fun setRole(playerId: String, role: Role): GameError? = request("set_player_role") {
         put("p_player_id", playerId)

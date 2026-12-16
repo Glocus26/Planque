@@ -15,6 +15,13 @@ interface GameRepository {
 
     /** null pour s'en remettre au hasard. */
     suspend fun chooseAgent(agent: Agent?): GameError?
+    suspend fun setProfile(profile: Profile): GameError?
+
+    /** Arrête le temps pour tout le monde. Ouvert à tous les joueurs. */
+    suspend fun pause(): GameError?
+
+    /** Réservé à l'hôte et à celui qui a demandé la pause. */
+    suspend fun endPause(): GameError?
 
     /** Réservé à l'hôte, comme les actions suivantes. */
     suspend fun setRole(playerId: String, role: Role): GameError?

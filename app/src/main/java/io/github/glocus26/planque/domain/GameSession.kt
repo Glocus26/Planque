@@ -24,6 +24,8 @@ data class SessionState(
     val own: LocationTracker.Event.Moved? = null,
     val teammates: Map<String, Teammate> = emptyMap(),
     val outsideZone: Boolean = false,
+    /** Le service veille, mais plus rien n'est suivi ni envoyé. */
+    val paused: Boolean = false,
 ) {
     /** [seenAt] : heure du serveur. */
     data class Teammate(val point: GeoPoint, val seenAt: Long)
@@ -64,9 +66,29 @@ class GameSession @Inject constructor(
     suspend fun run() {
         while (true) {
             val game = runningGame(games.state.value) ?: return
+            if (game.timeline.pausedAt != null) {
+                waitForResume(game)
+                continue
+            }
             val remaining = game.timeline.endAt - clock.now()
             if (remaining <= 0) return
             follow(game, remaining)
+        }
+    }
+
+    /** Écran éteint, Android ne laisserait pas relancer le service à la reprise : il reste en place. */
+    private suspend fun waitForResume(game: Running) {
+        _state.value = SessionState(running = true, paused = true)
+        alerts.paused()
+        try {
+            coroutineScope {
+                val sync = launch { games.keepInSync() }
+                val next = games.state.first { runningGame(it) != game }
+                sync.cancel()
+                if (runningGame(next) != null) alerts.resumed()
+            }
+        } finally {
+            _state.value = SessionState()
         }
     }
 
@@ -81,7 +103,10 @@ class GameSession @Inject constructor(
                     launch { followTimeline(game) }
                     launch { tracks.record(game.trackKey, game.ownId, game.role, _state) }
                     launch { items.follow(game.role, game.timeline, _state.map { it.own }.distinctUntilChanged()) }
-                    launch { voice.followTeam(items.state.map { it.items?.voiceUnlocked }) }
+                    launch {
+                        val round = games.state.mapNotNull { (it as? GameState.Joined)?.lobby?.teamRound }
+                        voice.followTeam(items.state.map { it.items?.voiceUnlocked }, round)
+                    }
                 }
                 val stopped = withTimeoutOrNull(remaining) { games.state.first { runningGame(it) != game } }
                 work.cancel()

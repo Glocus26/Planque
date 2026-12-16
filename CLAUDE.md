@@ -21,6 +21,8 @@ App Android de chasse à l'homme GPS. Kotlin, vues XML, MVVM, Hilt ; module `gla
 - Mises à jour : `Updates` (domaine, testé) lit la dernière version GitHub ; l'APK doit avoir une empreinte, et Android vérifie sa signature. Inactif en debug.
 - Trajets : `TrackRecorder` note ce que le téléphone sait déjà, jamais envoyé, et seule la dernière partie est gardée.
 - NFC : l'identifiant de `CaptureApdu` et celui de `res/xml/capture_card.xml` doivent rester les mêmes.
+- Pause : le serveur arrête tout (`private.is_out`), puis décale à la reprise `started_at` et chaque heure en cours. Une nouvelle colonne d'heure est à ajouter à `resume_game`. `launched_at` ne bouge pas. Côté app, passer par `Timeline.gameTime`.
+- Les sons sont éteints par défaut : ils trahiraient un fugitif.
 - Étapes de la partie : `Timeline.stages` (app) et `private.stage_at` (serveur) donnent les mêmes heures ; changer l'un oblige à changer l'autre. Le serveur tait ce qui n'est pas encore apparu.
 - Agents : le serveur (`use_power`, `report_position`) décide de tous les effets, l'app les demande et les dessine. Tant qu'un pouvoir concerne un joueur, `get_items` contient `track` et son téléphone envoie sa position à ce rythme, jamais autrement. Un joueur repéré n'apparaît en face que par un cercle brouillé de 40 m de rayon au moins. Une alarme ne dit rien à l'intrus.
 - Écran éteint : tout doit marcher téléphone en poche. `enableLifecycleCallbacks = false` dans `SupabaseGameServer` est indispensable : sinon la session se fige dès que l'app quitte l'écran et les requêtes attendent.

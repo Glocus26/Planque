@@ -20,9 +20,12 @@ import io.github.glocus26.planque.domain.Power
 import io.github.glocus26.planque.domain.Sensor
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.SessionState
+import io.github.glocus26.planque.domain.Settings
+import io.github.glocus26.planque.domain.SettingsRepository
 import io.github.glocus26.planque.domain.Timeline
 import io.github.glocus26.planque.ui.game.PowersState.Status
 import io.github.glocus26.planque.ui.map.GameMapView
+import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -66,7 +69,13 @@ data class GameUiState(
     val closed: Boolean = false,
     /** On ne joue pas sans position : la partie attend derrière l'écran des autorisations. */
     val locationMissing: Boolean = false,
+    val pause: Pause? = null,
+    /** Consignes de sécurité à montrer avant la première partie. */
+    val safetyUnread: Boolean = false,
 )
+
+/** [by] : qui l'a demandée, null s'il est parti. */
+data class Pause(val by: String?, val canResume: Boolean)
 
 data class PowersState(val agent: Agent, val ability: Status, val ultimate: Status) {
     sealed interface Status {
@@ -84,6 +93,7 @@ class GameViewModel @Inject constructor(
     private val items: GameItems,
     private val clock: ServerClock,
     access: DeviceAccess,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
 
     private data class Action(
@@ -94,7 +104,7 @@ class GameViewModel @Inject constructor(
     )
 
     /** Ce que le service de partie tient à jour. */
-    private data class Live(val session: SessionState, val items: ItemsState, val access: Access)
+    private data class Live(val session: SessionState, val items: ItemsState, val access: Access, val settings: Settings)
 
     private val action = MutableStateFlow(Action())
     private val aiming = MutableStateFlow(false)
@@ -107,7 +117,7 @@ class GameViewModel @Inject constructor(
     val state: StateFlow<GameUiState> =
         combine(
             games.state,
-            combine(session.state, items.state, access.state, ::Live),
+            combine(session.state, items.state, access.state, settings.settings, ::Live),
             combine(action, aiming) { action, aiming -> action.copy(aiming = aiming) },
             resumeFailed,
             seconds(),
@@ -127,11 +137,12 @@ class GameViewModel @Inject constructor(
         live: Live,
         action: Action,
         resumeFailed: Boolean,
-        now: Long,
+        time: Long,
     ): GameUiState {
         if (game is GameState.None || (game == GameState.Unknown && resumeFailed)) return GameUiState(closed = true)
         if (game !is GameState.Joined) return GameUiState()
         val timeline = game.lobby.timeline ?: return GameUiState(game, backToLobby = true)
+        val now = timeline.gameTime(time)
         val phase = timeline.phaseAt(now)
         val next = game.self?.takeIf { phase is Timeline.Phase.Hunt && !it.isOut }?.let { self ->
             timeline.stages(self.role).firstOrNull { it.at > now }
@@ -164,6 +175,13 @@ class GameViewModel @Inject constructor(
             error = action.error,
             itemError = action.itemError,
             locationMissing = !live.access.canPlay && phase != Timeline.Phase.Over && game.self?.isOut == false,
+            pause = game.lobby.takeIf { it.pausedAt != null && phase != Timeline.Phase.Over }?.let { lobby ->
+                Pause(
+                    by = lobby.players.find { it.id == lobby.pausedBy }?.nickname,
+                    canResume = game.isHost || lobby.pausedBy == game.ownId,
+                )
+            },
+            safetyUnread = !live.settings.safetyRead,
         )
     }
 
@@ -190,6 +208,20 @@ class GameViewModel @Inject constructor(
     fun stop() = perform { games.stop() }
 
     fun leave() = perform { games.leave() }
+
+    fun pause() = perform { games.pause() }
+
+    fun endPause() = perform { games.endPause() }
+
+    fun onSafetyRead() {
+        viewModelScope.launch {
+            try {
+                settings.setSafetyRead()
+            } catch (_: IOException) {
+                // Elles reviendront à la prochaine partie.
+            }
+        }
+    }
 
     fun use(item: Item) = act { items.use(item) }
 

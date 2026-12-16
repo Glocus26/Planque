@@ -70,6 +70,8 @@ class GameSessionTest {
             override fun alarm() = Unit
             override fun stageReached() = Unit
             override fun locationLost() = Unit
+            override fun paused() { alerts += "paused" }
+            override fun resumed() { alerts += "resumed" }
             override fun spotted() = Unit
             override fun captured() { alerts += "captured" }
             override fun gameOver() { alerts += "over" }
@@ -245,5 +247,26 @@ class GameSessionTest {
         assertFalse(GeoPoint(47.95, 2.05) in square)
         assertTrue(at(499.0).point in Zone.Circle(center, 500))
         assertFalse(at(502.0).point in Zone.Circle(center, 500))
+    }
+
+    @Test
+    fun `a pause keeps the service but sends nothing`() = runTest {
+        val session = session()
+        val run = launch { session.run() }
+        positions.emit(at(0.0))
+        advanceTimeBy(6 * minute + 1)
+        val before = sent.size
+        val playing = games.state.value as GameState.Joined
+        games.state.value = playing.copy(lobby = playing.lobby.copy(pausedAt = currentTime))
+        advanceTimeBy(60 * minute)
+        assertTrue(session.state.value.paused)
+        assertEquals(before, sent.size)
+        assertTrue("over" !in alerts)
+
+        games.state.value = playing.copy(lobby = playing.lobby.copy(startedAt = 60 * minute, launchedAt = 0))
+        runCurrent()
+        assertTrue(session.state.value.running && !session.state.value.paused)
+        assertEquals(listOf("paused", "resumed"), alerts.filter { it.endsWith("ed") && it != "captured" })
+        run.cancel()
     }
 }

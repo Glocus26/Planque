@@ -45,6 +45,7 @@ class GameViewModelTest {
     private val games = FakeGameRepository(started())
     private val itemServer = FakeItemRepository()
     private val access = FakeDeviceAccess()
+    private val settings = FakeSettingsRepository()
 
     private fun started(): GameState.Joined = joinedGame().run { copy(lobby = lobby.copy(startedAt = 0)) }
 
@@ -52,7 +53,7 @@ class GameViewModelTest {
         val clock = ServerClock(elapsed = { 0 }, fallback = { now })
         val items = GameItems(itemServer, clock, SilentAlerts)
         val session = GameSession(games, { emptyFlow() }, { _, _, _, _, _ -> emptyFlow() }, clock, SilentAlerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()), items, noRecord())
-        return GameViewModel(games, session, items, clock, access)
+        return GameViewModel(games, session, items, clock, access, settings)
     }
 
     @Test
@@ -109,7 +110,7 @@ class GameViewModelTest {
         )
         val run = launch { session.run() }
         runCurrent()
-        val viewModel = GameViewModel(games, session, items, clock, access)
+        val viewModel = GameViewModel(games, session, items, clock, access, settings)
         val powers = viewModel.state.first { it.powers != null }.powers
         assertEquals(PowersState(Agent.SCOUT, Status.Recharging(60), Status.Used), powers)
 
@@ -146,5 +147,17 @@ class GameViewModelTest {
         access.state.value = Access()
         now = 50 * 60_000
         assertFalse(viewModel().state.first { it.game != null }.locationMissing)
+    }
+
+    @Test
+    fun `a pause stops the clock and only its author or the host ends it`() = runTest {
+        now = 20 * 60_000
+        val lobby = started().lobby.copy(pausedAt = 6 * 60_000L, pausedBy = "someone")
+        games.state.value = started().copy(lobby = lobby.copy(hostId = "someone"))
+        val state = viewModel().state.first { it.pause != null }
+        assertEquals(44 * 60L, state.remainingSeconds)
+        assertEquals(false, state.pause?.canResume)
+        games.state.value = started().copy(lobby = lobby.copy(hostId = "someone", pausedBy = "u1"))
+        assertEquals(true, viewModel().state.first { it.pause != null }.pause?.canResume)
     }
 }

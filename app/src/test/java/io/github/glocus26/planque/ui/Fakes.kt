@@ -152,6 +152,7 @@ object SilentAlerts : GameAlerts {
     override fun missionNearby() = Unit
     override fun contact() = Unit
     override fun alarm() = Unit
+    override fun stageReached() = Unit
     override fun spotted() = Unit
     override fun captured() = Unit
     override fun gameOver() = Unit

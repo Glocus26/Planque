@@ -195,6 +195,16 @@
     <string name="news_contact_searching">Recherche d\'un fugitif à moins de 40 m…</string>
     <string name="news_no_contact">Personne à moins de 40 m.</string>
     <string name="extraction_zone">Extraction</string>
+    <string name="extraction_zone_closed">Extraction (fermée)</string>
+    <string name="extraction_last">Extraction ouverte : c\'est la vraie zone.</string>
+    <string name="stage_missions">Missions dans %1$s</string>
+    <string name="stage_zones">Zones d\'extraction dans %1$s</string>
+    <string name="stage_last_zone">Vraie zone connue dans %1$s</string>
+    <string name="news_missions">Les missions sont sur la carte.</string>
+    <string name="news_zones_fugitive">Trois zones d\'extraction sont sur la carte, une seule est la vraie. Les missions écartent les fausses.</string>
+    <string name="news_zones_hunter">Trois zones d\'extraction sont sur la carte, une seule est la vraie. Les fugitifs essaieront de la tenir.</string>
+    <string name="news_zones_open">Les zones d\'extraction sont ouvertes.</string>
+    <string name="news_last_zone">Les fausses zones ont disparu. Il ne reste que la vraie.</string>
     <string name="extraction_opens">Extraction possible dans %1$s</string>
     <string name="extraction_open">Extraction ouverte : une seule zone est la vraie.</string>
     <string name="extraction_progress">Extraction en cours : %1$d %%</string>

@@ -19,6 +19,7 @@ class VibratingAlerts @Inject constructor(@param:ApplicationContext private val 
     override fun leftZone() = vibrate(0, 120, 80, 120, 80, 120, 80, 120)
     override fun itemPicked() = vibrate(0, 80, 60, 80)
     override fun missionNearby() = vibrate(0, 60)
+    override fun stageReached() = vibrate(0, 150, 100, 60)
     override fun contact() = vibrate(0, 100, 60, 100, 60, 400)
     override fun alarm() = vibrate(0, 80, 80, 80, 80, 80, 80, 400)
     override fun spotted() = vibrate(0, 300, 100, 300)

@@ -18,6 +18,10 @@ QR code. En Classique, les fugitifs gagnent en tenant la vraie zone d'extraction
 chasseurs en capturant tout le monde ou au bout du temps. En Infecté, chaque capturé devient chasseur.
 La capture par NFC n'existe pas encore.
 
+La carte se remplit peu à peu : les objets au départ des chasseurs, les missions après un sixième de la
+chasse, trois zones d'extraction fermées après un tiers. Elles ouvrent à la moitié, et aux trois quarts il
+ne reste que la vraie.
+
 Chaque joueur choisit un agent au salon, ou s'en remet au hasard : Fantom (détection), Eliott
 (surveillance), Éclaireur (reconnaissance) ou Lapin (diversion). Chacun a une capacité qui se recharge
 et un ultime par partie, différents pour un fugitif et pour un chasseur.

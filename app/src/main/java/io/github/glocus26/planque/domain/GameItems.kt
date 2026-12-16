@@ -60,6 +60,7 @@ data class ItemsState(
         data object NoContact : News
         data class PowerUsed(val agent: Agent, val ultimate: Boolean) : News
         data object AlarmRinging : News
+        data class StageReached(val stage: Timeline.Stage) : News
 
         /** L'autre camp voit le joueur en ce moment. */
         data object SeenByOpponents : News
@@ -113,6 +114,7 @@ class GameItems @Inject constructor(
                 launch { watchEncounters() }
                 launch { forgetOldExtraction() }
                 launch { holdZones(timeline) }
+                launch { followStages(role, timeline) }
                 launch { reportPositions() }
                 launch { watchConfinements() }
                 launch { forgetOldAlarms() }
@@ -194,6 +196,17 @@ class GameItems @Inject constructor(
     private suspend fun reloadAt(time: Long) {
         delay(time - clock.now())
         reloads.send(Unit)
+    }
+
+    /** Le serveur ne prévient pas : chaque téléphone connaît l'heure à laquelle la carte se complète. */
+    private suspend fun followStages(role: Role, timeline: Timeline) {
+        val start = clock.now()
+        if (timeline.releaseAt > start) reloadAt(timeline.releaseAt + SERVER_MARGIN)
+        for ((stage, at) in timeline.stages(role).filter { it.at > start }) {
+            reloadAt(at + SERVER_MARGIN)
+            tell(ItemsState.News.StageReached(stage))
+            alerts.stageReached()
+        }
     }
 
     /** Un appel toutes les 10 s, et seulement sur place. */
@@ -424,6 +437,9 @@ class GameItems @Inject constructor(
         const val HOLD_INTERVAL = 10_000L
         const val HOLD_MEMORY = 25_000L
         const val RETRY_DELAY = 10_000L
+
+        /** Les deux horloges ne sont pas accordées à la milliseconde. */
+        const val SERVER_MARGIN = 1_000L
         const val SEEN_MEMORY = 15_000L
 
         /** Un téléphone dans le cercle se signale toutes les 15 s. */

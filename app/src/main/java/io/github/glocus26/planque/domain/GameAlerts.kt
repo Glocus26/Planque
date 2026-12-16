@@ -8,6 +8,9 @@ interface GameAlerts {
     fun itemPicked()
     fun missionNearby()
 
+    /** Du nouveau sur la carte : missions ou zones d'extraction. */
+    fun stageReached()
+
     /** Un adversaire est à portée : une capture est possible. */
     fun contact()
 

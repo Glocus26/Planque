@@ -254,4 +254,18 @@ class GameItemsTest {
         assertEquals(listOf("answer p2"), server.requests.filter { it.startsWith("answer") })
         follow.cancel()
     }
+
+    @Test
+    fun `reloads the map at each step of the game`() = runTest {
+        val follow = follow()
+        val before = server.requests.count { it == "load" }
+        // Départ des chasseurs à 5 min : les objets apparaissent. Zones à un tiers de la chasse, 20 min.
+        advanceTimeBy(5 * 60_000L + 1_001)
+        assertEquals(before + 1, server.requests.count { it == "load" })
+        assertNull(items.state.value.news)
+        advanceTimeBy(15 * 60_000L)
+        assertEquals(before + 2, server.requests.count { it == "load" })
+        assertEquals(News.StageReached(Timeline.Stage.ZONES), items.state.value.news)
+        follow.cancel()
+    }
 }

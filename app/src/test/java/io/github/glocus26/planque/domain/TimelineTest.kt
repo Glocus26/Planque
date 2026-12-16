@@ -1,6 +1,7 @@
 package io.github.glocus26.planque.domain
 
 import io.github.glocus26.planque.domain.Timeline.Phase
+import io.github.glocus26.planque.domain.Timeline.Stage
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -36,5 +37,19 @@ class TimelineTest {
         clock.observe(4_300) // reçue avec 800 ms de retard
         elapsed = 200
         assertEquals(5_200, clock.now())
+    }
+
+    @Test
+    fun `fills the map step by step`() {
+        val settings = GameSettings(GameMode.CLASSIC, 60, 5, 5, missionCount = 3)
+        fun minutes(role: Role, settings: GameSettings) =
+            Timeline(0, settings).stages(role).map { it.stage to it.at / 60_000 }
+        assertEquals(
+            listOf(Stage.MISSIONS to 15L, Stage.ZONES to 25L, Stage.ZONES_OPEN to 35L, Stage.LAST_ZONE to 50L),
+            minutes(Role.FUGITIVE, settings),
+        )
+        assertEquals(Stage.ZONES to 27L, minutes(Role.HUNTER, settings)[1])
+        assertEquals(listOf(Stage.MISSIONS to 15L), minutes(Role.HUNTER, settings.copy(mode = GameMode.INFECTED)))
+        assertEquals(3, minutes(Role.HUNTER, settings.copy(missionCount = 0)).size)
     }
 }

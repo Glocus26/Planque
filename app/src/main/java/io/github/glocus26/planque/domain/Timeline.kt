@@ -18,6 +18,30 @@ data class Timeline(
     /** Les zones d'extraction ouvrent à la moitié de la chasse. */
     val zonesOpenAt: Long get() = releaseAt + settings.durationMinutes * MINUTE / 2
 
+    /** Ce qui s'ajoute à la carte pendant la chasse, dans l'ordre. Le serveur tait le reste jusque-là. */
+    fun stages(role: Role): List<Moment> = buildList {
+        val hunt = settings.durationMinutes * MINUTE
+        if (settings.missionCount > 0) add(Moment(Stage.MISSIONS, releaseAt + hunt / 6))
+        if (settings.mode == GameMode.CLASSIC) {
+            add(Moment(Stage.ZONES, releaseAt + hunt / 3 + if (role == Role.HUNTER) HUNTERS_DELAY else 0))
+            add(Moment(Stage.ZONES_OPEN, zonesOpenAt))
+            add(Moment(Stage.LAST_ZONE, releaseAt + hunt * 3 / 4))
+        }
+    }.sortedBy { it.at }
+
+    enum class Stage {
+        MISSIONS,
+
+        /** Trois zones d'extraction, encore fermées. Les chasseurs les découvrent plus tard. */
+        ZONES,
+        ZONES_OPEN,
+
+        /** Les fausses zones disparaissent. */
+        LAST_ZONE,
+    }
+
+    data class Moment(val stage: Stage, val at: Long)
+
     /** La dernière révélation précède toujours la fin. */
     val revealCount: Int get() = (settings.durationMinutes - 1) / settings.revealMinutes
 
@@ -46,5 +70,6 @@ data class Timeline(
 
     private companion object {
         const val MINUTE = 60_000L
+        const val HUNTERS_DELAY = 2 * MINUTE
     }
 }

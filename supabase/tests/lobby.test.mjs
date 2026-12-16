@@ -384,13 +384,13 @@ const places = (count) =>
 /** Sans objet ni mission : seulement les trois zones d’extraction. */
 const launch = () => call(1, 'start_game', JSON.stringify(places(3)));
 /** Partie lancée avec 12 objets : 1 et 3 chasseurs, 2 et 4 fugitifs, chasseurs lâchés depuis 1 min. */
-async function itemGame() {
+async function itemGame(minutes = 6) {
   const { id } = await readyGame(2, 3, 4);
   await call(1, 'set_player_role', users[3], 'hunter');
   await call(1, 'update_game_settings', 'classic', 45, 5, 5, 12, 6);
   const lobby = await call(1, 'start_game', JSON.stringify(places(21)));
   assert.ok(lobby.started_at, JSON.stringify(lobby));
-  await ago(6);
+  await ago(minutes);
   return id;
 }
 const stored = async (kind) => (await db.query('select * from public.items where kind = $1 order by id', [kind])).rows;
@@ -453,6 +453,8 @@ test('objets : refuse de loin, trop tôt, trop tard ou pour l’autre camp', asy
   assert.equal((await pick(1, jammer)).error, 'unavailable');
   await ago(4);
   assert.equal((await pick(1, radar)).error, 'unavailable');
+  assert.equal((await pick(2, radar)).error, 'unavailable');
+  await ago(6);
   assert.equal((await pick(2, radar)).picked, 'radar');
   await ago(51);
   assert.equal((await pick(2, jammer)).error, 'unavailable');
@@ -554,7 +556,7 @@ const finish = (user, mission) => call(user, 'finish_mission', mission.id, missi
 const missionIds = async (user) => (await call(user, 'get_items')).missions.map((m) => m.id);
 
 test('missions : réparties, et la discrète cachée aux chasseurs', async () => {
-  await itemGame();
+  await itemGame(13);
   const kinds = async (user) => (await call(user, 'get_items')).missions.map((m) => m.kind).sort();
   assert.deepEqual(await kinds(1), ['public', 'public', 'relay', 'relay']);
   assert.deepEqual(await kinds(2), ['public', 'public', 'quiet', 'quiet', 'relay', 'relay']);
@@ -586,7 +588,7 @@ test('missions : refuse de loin, trop tôt, trop tard ou pour l’autre camp', a
 });
 
 test('mission discrète : agrandit un cercle par réussite, sans prévenir les chasseurs', async () => {
-  const id = await itemGame();
+  const id = await itemGame(13);
   const [first, second] = await missions('quiet');
   await db.exec('delete from realtime.messages');
   assert.equal((await finish(2, first)).reward, 'wide');
@@ -597,17 +599,17 @@ test('mission discrète : agrandit un cercle par réussite, sans prévenir les c
 
   const radius = async (user, index) =>
     (await call(user, 'send_signature', index, here.lat, here.lng)).signatures.find((s) => s.player_id === users[user]).radius;
-  await ago(10.2);
-  assert.equal(await radius(2, 1), 300);
-  assert.equal(await radius(4, 1), 150);
   await ago(15.2);
   assert.equal(await radius(2, 2), 300);
+  assert.equal(await radius(4, 2), 150);
   await ago(20.2);
-  assert.equal(await radius(2, 3), 150);
+  assert.equal(await radius(2, 3), 300);
+  await ago(25.2);
+  assert.equal(await radius(2, 4), 150);
 });
 
 test('mission publique : au premier camp, et les deux l’apprennent', async () => {
-  const id = await itemGame();
+  const id = await itemGame(13);
   const [first, second] = await missions('public');
   assert.equal((await finish(1, first)).reward, 'scan');
   assert.equal((await finish(2, first)).error, 'unavailable');
@@ -627,14 +629,14 @@ test('mission publique : au premier camp, et les deux l’apprennent', async () 
   const [jammer] = await stored('jammer');
   await pick(4, jammer);
   await call(4, 'use_item', jammer.id, null, null, null);
-  await ago(10.2);
-  const { signatures } = await call(4, 'send_signature', 1, here.lat, here.lng);
+  await ago(15.2);
+  const { signatures } = await call(4, 'send_signature', 2, here.lat, here.lng);
   assert.equal(signatures[0].radius, 300);
   assert.ok(meters(signatures[0].center, here) > 590);
 });
 
 test('relais : un objet par camp, secret pour l’autre', async () => {
-  await itemGame();
+  await itemGame(13);
   const [relay] = await missions('relay');
   const won = await finish(1, relay);
   assert.ok(['radar', 'compass'].includes(won.reward));
@@ -797,7 +799,7 @@ test('extraction : fermée avant la moitié de la chasse, gagnée en tenant la v
 });
 
 test('missions : réussir une discrète ou une publique écarte une fausse zone', async () => {
-  await itemGame();
+  await itemGame(21);
   const [first, second] = await missions('quiet');
   const [relay] = await missions('relay');
   const ruledOut = async () => (await db.query('select is_real from public.extraction_zones where ruled_out')).rows;
@@ -1006,7 +1008,7 @@ test('Lapin fugitif : courir efface les cercles, puis le Grand Show', async () =
     }
     return last;
   };
-  const ruledOut = async () => (await items(2)).zones.filter((z) => z.ruled_out).length;
+  const ruledOut = async () => (await db.query('select 1 from public.extraction_zones where ruled_out')).rows.length;
   await report(2, north(0));
   assert.equal((await run(5)).ran, 25);
   assert.equal(await ruledOut(), 0);
@@ -1051,4 +1053,30 @@ test('agents : un capturé perd ses pouvoirs et ne renseigne plus personne', asy
   assert.equal((await items(1)).track, null);
   await assert.rejects(as(1, 'select * from public.powers'), /permission denied/);
   await assert.rejects(as(1, 'select private.is_offline(auth.uid())'), /permission denied/);
+});
+
+test('étapes : objets, missions puis zones apparaissent en cours de partie', async () => {
+  await itemGame();
+  const seen = async (user, minutes) => {
+    await ago(minutes);
+    const { items: objects, missions: tasks, zones } = await items(user);
+    return [objects.length > 0, tasks.length > 0, zones.length];
+  };
+  const [radar] = await stored('radar');
+  assert.deepEqual(await seen(2, 4.9), [false, false, 0]);
+  assert.equal((await pick(2, radar)).error, 'unavailable');
+  assert.deepEqual(await seen(2, 5.1), [true, false, 0]);
+  const [quiet] = await missions('quiet');
+  assert.equal((await finish(2, quiet)).error, 'unavailable');
+  assert.deepEqual(await seen(2, 12.6), [true, true, 0]);
+  assert.deepEqual(await seen(2, 20.1), [true, true, 3]);
+  assert.deepEqual(await seen(1, 20.1), [true, true, 0]); // deux minutes plus tard
+  assert.deepEqual(await seen(1, 22.1), [true, true, 3]);
+
+  // Aux trois quarts, seule la vraie reste, et une fausse ne compte plus.
+  const [real, fake] = await zoneRows();
+  for (const user of [1, 2]) assert.deepEqual(await seen(user, 38.8), [true, true, 1]);
+  assert.equal((await items(2)).zones[0].id, real.id);
+  assert.equal((await hold(2, fake)).error, 'unavailable');
+  assert.equal((await hold(2, real)).error, undefined);
 });

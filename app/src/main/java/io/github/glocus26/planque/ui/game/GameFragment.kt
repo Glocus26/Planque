@@ -27,6 +27,7 @@ import io.github.glocus26.planque.domain.Player
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.SessionState.LocationProblem
 import io.github.glocus26.planque.domain.Timeline.Phase
+import io.github.glocus26.planque.domain.Timeline.Stage
 import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.ui.agent.PowerText
 import io.github.glocus26.planque.ui.agent.powerText
@@ -267,16 +268,26 @@ class GameFragment : Fragment(R.layout.fragment_game) {
     }
 
     private fun showExtraction(binding: FragmentGameBinding, state: GameUiState, phase: Phase) {
-        val opens = state.zonesOpenSeconds
         val progress = state.items.extraction
-        binding.extraction.isVisible = opens != null && phase != Phase.Over
-        binding.extraction.text = when {
-            opens == null -> null
-            opens > 0 -> getString(R.string.extraction_opens, DateUtils.formatElapsedTime(opens))
-            progress == null -> getString(R.string.extraction_open)
+        val now = when {
+            !state.zonesOpen -> null
+            progress == null ->
+                getString(if (state.nextStage == null) R.string.extraction_last else R.string.extraction_open)
             progress.contested -> getString(R.string.extraction_contested, progress.percent)
             else -> getString(R.string.extraction_progress, progress.percent)
         }
+        val next = state.nextStage?.let { stage ->
+            val label = when (stage) {
+                Stage.MISSIONS -> R.string.stage_missions
+                Stage.ZONES -> R.string.stage_zones
+                Stage.ZONES_OPEN -> R.string.extraction_opens
+                Stage.LAST_ZONE -> R.string.stage_last_zone
+            }
+            getString(label, DateUtils.formatElapsedTime(state.nextStageSeconds))
+        }
+        val lines = listOfNotNull(now, next)
+        binding.extraction.isVisible = lines.isNotEmpty() && phase != Phase.Over
+        binding.extraction.text = lines.joinToString("\n")
     }
 
     private fun showResults(game: GameState.Joined) {
@@ -338,7 +349,8 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             } + listOfNotNull(state.items.band?.let { GameMapView.Area(it, "", role) }) +
                 state.items.items?.zones.orEmpty().filterNot { it.ruledOut }.map {
                     val circle = Zone.Circle(it.point, ExtractionZone.RADIUS_METERS)
-                    GameMapView.Area(circle, getString(R.string.extraction_zone), role = null)
+                    val label = if (state.zonesOpen) R.string.extraction_zone else R.string.extraction_zone_closed
+                    GameMapView.Area(circle, getString(label), role = null)
                 },
         )
         binding.backdrop.showItems(

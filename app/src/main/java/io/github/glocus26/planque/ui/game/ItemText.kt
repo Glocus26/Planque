@@ -7,6 +7,7 @@ import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.ItemsState.News
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.Timeline.Stage
 import io.github.glocus26.planque.ui.agent.powerText
 
 @get:StringRes
@@ -59,6 +60,14 @@ fun Context.describe(news: News, role: Role): String = when (news) {
     News.NoContact -> getString(R.string.news_no_contact)
     is News.PowerUsed -> getString(R.string.news_power_used, getString(news.agent.powerText(role, news.ultimate).name))
     News.AlarmRinging -> getString(R.string.news_alarm)
+    is News.StageReached -> getString(
+        when (news.stage) {
+            Stage.MISSIONS -> R.string.news_missions
+            Stage.ZONES -> if (role == Role.HUNTER) R.string.news_zones_hunter else R.string.news_zones_fugitive
+            Stage.ZONES_OPEN -> R.string.news_zones_open
+            Stage.LAST_ZONE -> R.string.news_last_zone
+        },
+    )
     News.SeenByOpponents -> getString(if (role == Role.HUNTER) R.string.news_seen_by_fugitives else R.string.news_seen_by_hunters)
     is News.Heading -> getString(R.string.news_heading, resources.getStringArray(R.array.directions)[directionOf(news.bearing)])
 }

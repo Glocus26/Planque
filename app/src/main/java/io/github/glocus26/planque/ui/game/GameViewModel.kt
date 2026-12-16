@@ -40,8 +40,10 @@ data class GameUiState(
     val remainingSeconds: Long = 0,
     /** null s'il n'y a plus de révélation à venir. */
     val nextRevealSeconds: Long? = null,
-    /** Avant l'ouverture des zones d'extraction. 0 une fois ouvertes, null s'il n'y en a pas. */
-    val zonesOpenSeconds: Long? = null,
+    /** Ce qui va s'ajouter à la carte, et dans combien de temps. null quand tout y est. */
+    val nextStage: Timeline.Stage? = null,
+    val nextStageSeconds: Long = 0,
+    val zonesOpen: Boolean = false,
     /** Captures possibles en ce moment. */
     val encounters: List<Encounter> = emptyList(),
     val encounterSeconds: Long = 0,
@@ -126,6 +128,9 @@ class GameViewModel @Inject constructor(
         if (game !is GameState.Joined) return GameUiState()
         val timeline = game.lobby.timeline ?: return GameUiState(game, backToLobby = true)
         val phase = timeline.phaseAt(now)
+        val next = game.self?.takeIf { phase is Timeline.Phase.Hunt && !it.isOut }?.let { self ->
+            timeline.stages(self.role).firstOrNull { it.at > now }
+        }
         val encounters = live.items.items?.encounters.orEmpty().filter { it.expiresAt > now }
         return GameUiState(
             game = game,
@@ -136,8 +141,9 @@ class GameViewModel @Inject constructor(
                 Timeline.Phase.Over -> 0
             },
             nextRevealSeconds = (phase as? Timeline.Phase.Hunt)?.nextRevealAt?.let { secondsUntil(it, now) },
-            zonesOpenSeconds = secondsUntil(timeline.zonesOpenAt, now).coerceAtLeast(0)
-                .takeIf { live.items.items?.zones.orEmpty().isNotEmpty() },
+            nextStage = next?.stage,
+            nextStageSeconds = next?.let { secondsUntil(it.at, now) } ?: 0,
+            zonesOpen = now >= timeline.zonesOpenAt && live.items.items?.zones.orEmpty().isNotEmpty(),
             encounters = encounters,
             encounterSeconds = encounters.maxOfOrNull { secondsUntil(it.expiresAt, now) } ?: 0,
             powers = live.items.items?.power?.takeIf { phase is Timeline.Phase.Hunt && live.session.running }?.let { describe(it, now) },

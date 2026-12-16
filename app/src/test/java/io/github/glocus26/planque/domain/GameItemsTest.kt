@@ -201,6 +201,51 @@ class GameItemsTest {
     }
 
     @Test
+    fun `looks for a contact, and says when there is nobody`() = runTest {
+        val follow = follow(Role.HUNTER)
+        assertEquals(ItemError.NO_POSITION, items.contact())
+        moveTo(200.0)
+        assertNull(items.contact())
+        assertEquals(News.SearchingContact, items.state.value.news)
+        advanceTimeBy(8_001)
+        assertEquals(News.NoContact, items.state.value.news)
+
+        items.contact()
+        server.answer = ItemAnswer(
+            TeamItems(false, emptyList(), emptyList(), encounters = listOf(Encounter("u2", currentTime + 60_000, null))),
+        )
+        items.on(TeamEvent.Touch)
+        runCurrent()
+        assertNull(items.state.value.news)
+        assertEquals("u2", items.state.value.items?.encounters?.single()?.playerId)
+        server.answer = ItemAnswer(TeamItems(false, emptyList(), emptyList()))
+        advanceTimeBy(60_001)
+        assertTrue(items.state.value.items?.encounters.orEmpty().isEmpty())
+        follow.cancel()
+    }
+
+    @Test
+    fun `holds an open zone while standing in it`() = runTest {
+        val zones = listOf(ExtractionZone("real", center, false))
+        server.answer = ItemAnswer(TeamItems(false, emptyList(), emptyList(), zones = zones))
+        val follow = follow()
+        moveTo(20.0)
+        assertEquals(0, server.requests.count { it.startsWith("hold") })
+        advanceTimeBy(27 * 60_000L + 30_001)
+        assertEquals(1, server.requests.count { it == "hold real" })
+        advanceTimeBy(20_000)
+        assertEquals(3, server.requests.count { it == "hold real" })
+        items.on(TeamEvent.Extraction(25, contested = false, zoneId = "real"))
+        runCurrent()
+        assertEquals(25, items.state.value.extraction?.percent)
+        moveTo(60.0)
+        advanceTimeBy(25_001)
+        assertNull(items.state.value.extraction)
+        assertEquals(3, server.requests.count { it == "hold real" })
+        follow.cancel()
+    }
+
+    @Test
     fun `answers a probe only with a known position`() = runTest {
         val follow = follow()
         items.on(TeamEvent.Probe("p1"))

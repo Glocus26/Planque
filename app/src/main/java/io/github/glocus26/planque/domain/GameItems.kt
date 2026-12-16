@@ -26,10 +26,14 @@ data class ItemsState(
     val contacts: List<Contact> = emptyList(),
     /** Mission que le joueur peut commencer là où il est. */
     val nearby: Mission? = null,
+    val extraction: Extraction? = null,
     val news: News? = null,
 ) {
     /** [seenAt] : heure du serveur. */
     data class Contact(val area: Zone.Circle, val seenAt: Long)
+
+    /** Jauge de la zone tenue en ce moment, d'après les fugitifs sur place. */
+    data class Extraction(val percent: Int, val contested: Boolean, val seenAt: Long)
 
     /** Dernier événement à montrer au joueur, pour un moment. */
     sealed interface News {
@@ -41,6 +45,8 @@ data class ItemsState(
         data class Searching(val kind: ItemKind) : News
         data class NothingFound(val kind: ItemKind) : News
         data class Spotted(val count: Int) : News
+        data object SearchingContact : News
+        data object NoContact : News
 
         /** Une mission publique a été réussie, par son camp ou par l'autre. */
         data class PublicMission(val ours: Boolean) : News
@@ -52,7 +58,7 @@ data class ItemsState(
 
 /**
  * Les objets et les missions pendant une partie : ramassage automatique en passant à côté, utilisation,
- * radar et boussole, missions à portée.
+ * radar et boussole, missions à portée, contacts et zones d'extraction.
  */
 @Singleton
 class GameItems @Inject constructor(
@@ -86,6 +92,9 @@ class GameItems @Inject constructor(
                 launch { forgetOldNews() }
                 launch { forgetOldContacts() }
                 launch { watchMissions(role, timeline, positions) }
+                launch { watchEncounters() }
+                launch { forgetOldExtraction() }
+                launch { holdZones(timeline) }
                 positions.filterNotNull().collect { moved ->
                     position = moved.point
                     pickNearby(role, timeline, moved)
@@ -144,6 +153,52 @@ class GameItems @Inject constructor(
             }
     }
 
+    private suspend fun watchEncounters() {
+        var known = emptySet<String>()
+        _state.map { it.items?.encounters.orEmpty() }.distinctUntilChanged().collect { encounters ->
+            val current = encounters.map { it.playerId }.toSet()
+            if ((current - known).isNotEmpty()) {
+                alerts.contact()
+                _state.update { if (it.news == ItemsState.News.SearchingContact) it.copy(news = null) else it }
+            }
+            known = current
+            // Le serveur les oublie sans prévenir.
+            val next = encounters.minOfOrNull { it.expiresAt } ?: return@collect
+            reloadAt(next)
+        }
+    }
+
+    private suspend fun reloadAt(time: Long) {
+        delay(time - clock.now())
+        reloads.send(Unit)
+    }
+
+    /** Un appel toutes les 10 s, et seulement sur place. */
+    private suspend fun holdZones(timeline: Timeline) {
+        delay(timeline.zonesOpenAt - clock.now())
+        while (true) {
+            val here = position
+            val zone = _state.value.items?.zones.orEmpty().find {
+                here != null && !it.ruledOut && it.point.distanceTo(here) <= ExtractionZone.RADIUS_METERS
+            }
+            if (here != null && zone != null) show(repository.holdZone(zone.id, here))
+            delay(HOLD_INTERVAL)
+        }
+    }
+
+    /** null si la recherche est partie. La réponse, s'il y en a une, arrive dans les rencontres. */
+    suspend fun contact(): ItemError? {
+        val from = position ?: return ItemError.NO_POSITION
+        tell(ItemsState.News.SearchingContact)
+        val answer = repository.startContact(UUID.randomUUID().toString(), from)
+        show(answer)
+        if (answer.error != null) _state.update { it.copy(news = null) }
+        return answer.error
+    }
+
+    /** null si le fugitif est capturé. */
+    suspend fun capture(code: CaptureCode): ItemError? = repository.capture(code).also(::show).error
+
     /** Celle en cours tient un peu plus loin : le GPS bouge même quand le joueur ne bouge pas. */
     private fun nearestMission(open: List<Mission>, moved: LocationTracker.Event.Moved): Mission? {
         val current = _state.value.nearby?.let { old -> open.find { it.id == old.id } }
@@ -192,7 +247,10 @@ class GameItems @Inject constructor(
     suspend fun on(event: TeamEvent) {
         when (event) {
             // À la connexion aussi : un ramassage a pu passer pendant une coupure.
-            TeamEvent.Joined, TeamEvent.ItemsChanged -> reloads.send(Unit)
+            TeamEvent.Joined, TeamEvent.ItemsChanged, TeamEvent.Touch -> reloads.send(Unit)
+            is TeamEvent.Extraction -> _state.update {
+                it.copy(extraction = ItemsState.Extraction(event.percent, event.contested, clock.now()))
+            }
             is TeamEvent.Probe -> position?.let { repository.answerProbe(event.id, it) }
             is TeamEvent.RadarContact -> {
                 _state.update { it.copy(contacts = it.contacts + ItemsState.Contact(event.area, clock.now())) }
@@ -219,10 +277,21 @@ class GameItems @Inject constructor(
             if (news is ItemsState.News.Searching) {
                 delay(ANSWER_TIME)
                 tell(ItemsState.News.NothingFound(news.kind))
+            } else if (news == ItemsState.News.SearchingContact) {
+                delay(ANSWER_TIME)
+                tell(ItemsState.News.NoContact)
             } else if (news != null) {
                 delay(SHOWN_FOR)
                 _state.update { it.copy(news = null) }
             }
+        }
+
+    /** Sans nouvelle, plus personne ne tient la zone. */
+    private suspend fun forgetOldExtraction() = 
+        _state.map { it.extraction }.distinctUntilChanged().collectLatest { extraction ->
+            if (extraction == null) return@collectLatest
+            delay(HOLD_MEMORY)
+            _state.update { it.copy(extraction = null) }
         }
 
     private suspend fun forgetOldContacts() =
@@ -241,6 +310,8 @@ class GameItems @Inject constructor(
         /** Au-delà, le GPS ne dit pas si le joueur est vraiment à côté. */
         const val MAX_ERROR_METERS = 30f
         const val MISSION_MARGIN_METERS = 10f
+        const val HOLD_INTERVAL = 10_000L
+        const val HOLD_MEMORY = 25_000L
         const val RETRY_DELAY = 10_000L
         const val RETRY_MISSION_DELAY = 15_000L
         const val ANSWER_TIME = 8_000L

@@ -23,6 +23,8 @@ data class LobbyDto(
     @SerialName("started_at") val startedAt: Long? = null,
     @SerialName("server_time") val serverTime: Long? = null,
     val signatures: List<SignatureDto> = emptyList(),
+    @SerialName("ended_at") val endedAt: Long? = null,
+    val winner: RoleDto? = null,
 ) {
     fun toDomain(): Lobby = Lobby(
         id = id,
@@ -38,9 +40,11 @@ data class LobbyDto(
             missionCount = settings.missions,
         ),
         zone = zone?.toDomain(),
-        players = players.map { Player(it.id, it.nickname, it.role.toDomain(), it.ready) },
+        players = players.map { it.toDomain() },
         startedAt = startedAt,
         signatures = signatures.map { it.toDomain() },
+        endedAt = endedAt,
+        winner = winner?.toDomain(),
     )
 }
 
@@ -70,7 +74,11 @@ data class PlayerDto(
     val nickname: String,
     val role: RoleDto,
     val ready: Boolean,
-)
+    @SerialName("captured_at") val capturedAt: Long? = null,
+    val catches: Int = 0,
+) {
+    fun toDomain(): Player = Player(id, nickname, role.toDomain(), ready, capturedAt, catches)
+}
 
 @Serializable
 enum class ModeDto(val wire: String) {

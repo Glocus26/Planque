@@ -63,6 +63,8 @@ class GameSessionTest {
             override fun leftZone() { alerts += "zone" }
             override fun itemPicked() = Unit
             override fun missionNearby() = Unit
+            override fun contact() = Unit
+            override fun captured() { alerts += "captured" }
             override fun gameOver() { alerts += "over" }
         },
         voice = VoiceChat(games, voice, FakeVoiceCues()),
@@ -169,6 +171,36 @@ class GameSessionTest {
         runCurrent()
         assertFalse(session.state.value.outsideZone)
         run.cancel()
+    }
+
+    private fun captured(role: Role, endedAt: Long? = null): GameState.Joined {
+        val game = running(role)
+        return game.copy(
+            lobby = game.lobby.copy(endedAt = endedAt, players = game.lobby.players.map { it.copy(capturedAt = 1) }),
+        )
+    }
+
+    @Test
+    fun `a captured fugitive is out, an infected one hunts`() = runTest {
+        val session = session()
+        val out = launch { session.run() }
+        runCurrent()
+        games.state.value = captured(Role.FUGITIVE)
+        runCurrent()
+        assertTrue(out.isCompleted)
+        assertEquals(listOf("captured"), alerts)
+
+        games.state.value = running(Role.FUGITIVE)
+        val infected = launch { session.run() }
+        runCurrent()
+        games.state.value = captured(Role.HUNTER)
+        runCurrent()
+        assertTrue(infected.isActive)
+        assertTrue(session.state.value.running)
+        games.state.value = captured(Role.HUNTER, endedAt = 5)
+        runCurrent()
+        assertTrue(infected.isCompleted)
+        assertEquals("over", alerts.last())
     }
 
     @Test

@@ -131,8 +131,9 @@ class LobbyViewModelTest {
         assertEquals(GameError.PLACES_MISSING, viewModel.state.value.error)
         assertTrue(games.requests.isEmpty())
 
-        found = listOf(GeoPoint(48.85, 2.35), GeoPoint(48.851, 2.35))
+        // Deux objets et les trois zones d'extraction.
+        found = List(5) { GeoPoint(48.85 + it * 0.0005, 2.35) }
         viewModel.start()
-        assertEquals(listOf("start 2"), games.requests)
+        assertEquals(listOf("start 5"), games.requests)
     }
 }

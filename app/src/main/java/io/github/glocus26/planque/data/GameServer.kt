@@ -43,6 +43,8 @@ sealed interface TeamMessage {
     data object ItemsChanged : TeamMessage
     data class Position(val content: JsonObject) : TeamMessage
     data class MissionWon(val content: JsonObject) : TeamMessage
+    data object Touch : TeamMessage
+    data class Extraction(val content: JsonObject) : TeamMessage
     data class Probe(val content: JsonObject) : TeamMessage
     data class Contact(val content: JsonObject) : TeamMessage
     data class Heading(val content: JsonObject) : TeamMessage

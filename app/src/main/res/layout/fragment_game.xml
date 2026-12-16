@@ -110,6 +110,53 @@
                     android:visibility="gone" />
 
                 <TextView
+                    android:id="@+id/extraction"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFeatureSettings="tnum"
+                    android:textAppearance="@style/Text.Planque.Label"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/capture_code"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <io.github.glocus26.planque.ui.common.QrCodeView
+                        android:id="@+id/capture_qr"
+                        android:layout_width="132dp"
+                        android:layout_height="132dp"
+                        android:background="@drawable/bg_qr"
+                        android:contentDescription="@string/capture_qr" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/capture_digits"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/Text.Planque.Title.Code" />
+
+                        <TextView
+                            android:id="@+id/capture_detail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/Text.Planque.Detail" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
                     android:id="@+id/hint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -122,6 +169,19 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/contact"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="12dp"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/results"
+                    style="@style/Button.Planque.Glass"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/result_show"
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton

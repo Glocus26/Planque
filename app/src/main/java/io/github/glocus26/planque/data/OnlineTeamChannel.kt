@@ -36,6 +36,11 @@ class OnlineTeamChannel @Inject constructor(private val server: GameServer) : Te
             is TeamMessage.Position -> json.decodeFromJsonElement<PositionDto>(message.content).toDomain()
             is TeamMessage.MissionWon ->
                 TeamEvent.MissionWon(json.decodeFromJsonElement<MissionWonDto>(message.content).by.toDomain())
+            TeamMessage.Touch -> TeamEvent.Touch
+            is TeamMessage.Extraction ->
+                json.decodeFromJsonElement<ExtractionDto>(message.content).let {
+                    TeamEvent.Extraction(it.percent.coerceIn(0, 100), it.contested, it.zoneId)
+                }
             is TeamMessage.Probe -> TeamEvent.Probe(json.decodeFromJsonElement<ProbeDto>(message.content).id)
             is TeamMessage.Contact -> json.decodeFromJsonElement<ContactDto>(message.content).toDomain()
             is TeamMessage.Heading ->
@@ -66,6 +71,13 @@ private data class PositionDto(
 
 @Serializable
 private data class MissionWonDto(@SerialName("won_by") val by: RoleDto)
+
+@Serializable
+private data class ExtractionDto(
+    val percent: Int,
+    val contested: Boolean,
+    @SerialName("zone_id") val zoneId: String? = null,
+)
 
 @Serializable
 private data class ProbeDto(val id: String)

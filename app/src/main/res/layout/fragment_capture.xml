@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_margin">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_header" />
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            style="@style/Glass.Card"
+            android:layout_marginTop="28dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:id="@+id/detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:textAppearance="@style/Text.Planque" />
+
+                <EditText
+                    android:id="@+id/code"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:autofillHints=""
+                    android:digits="0123456789"
+                    android:gravity="center"
+                    android:hint="@string/capture_code"
+                    android:imeOptions="actionGo"
+                    android:inputType="number"
+                    android:maxLength="4"
+                    android:textAppearance="@style/Text.Planque.Title.Code"
+                    android:textColorHint="@color/text_secondary" />
+
+                <TextView
+                    android:id="@+id/message"
+                    style="@style/ErrorMessage"
+                    android:layout_marginTop="8dp"
+                    android:visibility="invisible" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/scan"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/capture_scan" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/capture"
+                    style="@style/Button.Planque.Glass"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/capture_confirm" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

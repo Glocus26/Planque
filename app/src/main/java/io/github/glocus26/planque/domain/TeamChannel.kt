@@ -19,6 +19,12 @@ sealed interface TeamEvent {
     /** Une mission publique vient d'être réussie par ce camp. */
     data class MissionWon(val by: Role) : TeamEvent
 
+    /** Un chasseur est à portée d'un fugitif. */
+    data object Touch : TeamEvent
+
+    /** Une zone est tenue. [zoneId] reste inconnu des chasseurs. */
+    data class Extraction(val percent: Int, val contested: Boolean, val zoneId: String?) : TeamEvent
+
     /** Le radar ou la boussole d'un adversaire demande où est ce téléphone. */
     data class Probe(val id: String) : TeamEvent
 

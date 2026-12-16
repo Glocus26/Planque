@@ -173,6 +173,45 @@
     <string name="news_mission_ours">Ton camp a réussi une mission publique.</string>
     <string name="news_mission_theirs">L\'autre camp a réussi une mission publique.</string>
 
+    <string name="lobby_infected_hint">En mode Infecté, le premier chasseur est tiré au sort au lancement.</string>
+    <string name="game_hunters_win">Victoire des chasseurs</string>
+    <string name="game_fugitives_win">Victoire des fugitifs</string>
+    <string name="game_hint_captured">Tu es capturé. Attends ici la fin de la partie.</string>
+    <string name="capture_title">Capture</string>
+    <string name="capture_search">Chercher un contact</string>
+    <string name="capture_open">Capturer (%1$d s)</string>
+    <string name="capture_detail">%1$s est à portée. Demande son code dans les %2$d s.</string>
+    <string name="capture_lost">Contact perdu. Reviens à la carte et rapproche-toi pour en chercher un autre.</string>
+    <string name="capture_code">Code</string>
+    <string name="capture_scan">Scanner le QR code</string>
+    <string name="capture_scan_hint">Vise le QR code affiché par le fugitif.</string>
+    <string name="capture_wrong_qr">Ce QR code n\'est pas celui d\'une capture.</string>
+    <string name="capture_confirm">Valider le code</string>
+    <string name="capture_incomplete">Le code comporte %1$d chiffres.</string>
+    <string name="capture_wrong_code">Ce n\'est pas le bon code.</string>
+    <string name="capture_no_contact">Contact perdu, ou trop de codes faux.</string>
+    <string name="capture_qr">QR code de ta capture</string>
+    <string name="capture_caught_by">Contact avec %1$s ! Montre ce code dans les %2$d s.</string>
+    <string name="news_contact_searching">Recherche d\'un fugitif à moins de 40 m…</string>
+    <string name="news_no_contact">Personne à moins de 40 m.</string>
+    <string name="extraction_zone">Extraction</string>
+    <string name="extraction_opens">Extraction possible dans %1$s</string>
+    <string name="extraction_open">Extraction ouverte : une seule zone est la vraie.</string>
+    <string name="extraction_progress">Extraction en cours : %1$d %%</string>
+    <string name="extraction_contested">Extraction bloquée à %1$d %% : un chasseur est sur place.</string>
+    <string name="reward_with_clue">%1$s Une fausse zone d\'extraction est aussi écartée.</string>
+    <string name="result_show">Voir le bilan</string>
+    <string name="result_title">Bilan</string>
+    <string name="result_close">Fermer</string>
+    <string name="result_line">%1$s : %2$s</string>
+    <string name="result_captured">capturé après %1$s</string>
+    <string name="result_free">jamais capturé</string>
+    <plurals name="result_catches">
+        <item quantity="one">%1$d capture</item>
+        <item quantity="many">%1$d captures</item>
+        <item quantity="other">%1$d captures</item>
+    </plurals>
+
     <string name="mission_title">Mission</string>
     <string name="mission_quiet">Mission discrète</string>
     <string name="mission_public">Mission publique</string>
@@ -256,6 +295,6 @@
     <string name="error_already_started">Cette partie a déjà commencé.</string>
     <string name="error_zone_missing">Choisis la zone de jeu avant de lancer la partie.</string>
     <string name="error_roles_missing">Il faut au moins un chasseur et un fugitif.</string>
-    <string name="error_places_missing">Impossible de placer les objets et les missions. Télécharge la carte de la zone, ou choisis-en moins dans les réglages.</string>
+    <string name="error_places_missing">Pas assez de rues pour placer les zones d\'extraction, les objets et les missions. Télécharge la carte, agrandis la zone ou réduis leur nombre.</string>
     <string name="error_save">Enregistrement impossible. Vérifie l\'espace libre, puis réessaie.</string>
 </resources>

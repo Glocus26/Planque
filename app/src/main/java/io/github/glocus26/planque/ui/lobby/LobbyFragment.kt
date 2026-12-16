@@ -95,9 +95,11 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
             lobby.players.size,
             state.readyCount,
         )
-        binding.shuffle.isVisible = game.isHost && lobby.players.size > 1
+        binding.shuffle.isVisible = game.isHost && lobby.players.size > 1 && lobby.settings.mode == GameMode.CLASSIC
         binding.shuffle.isEnabled = !state.busy
-        binding.playersHint.isVisible = game.isHost
+        val infected = lobby.settings.mode == GameMode.INFECTED
+        binding.playersHint.isVisible = game.isHost || infected
+        binding.playersHint.setText(if (infected) R.string.lobby_infected_hint else R.string.lobby_players_hint)
         players.submitList(game.playerRows())
 
         val ready = game.self?.ready == true

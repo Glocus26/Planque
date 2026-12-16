@@ -55,11 +55,20 @@ class GameSession @Inject constructor(
         val zone: Zone?,
     )
 
-    /** Accompagne la partie lancée. Rend la main quand elle finit, est arrêtée ou que le joueur la quitte. */
+    /**
+     * Accompagne la partie lancée. Rend la main quand elle finit, est arrêtée, ou que le joueur la quitte
+     * ou est capturé. En Infecté, un fugitif capturé continue comme chasseur.
+     */
     suspend fun run() {
-        val game = runningGame(games.state.value) ?: return
-        val remaining = game.timeline.endAt - clock.now()
-        if (remaining <= 0) return
+        while (true) {
+            val game = runningGame(games.state.value) ?: return
+            val remaining = game.timeline.endAt - clock.now()
+            if (remaining <= 0) return
+            follow(game, remaining)
+        }
+    }
+
+    private suspend fun follow(game: Running, remaining: Long) {
         _state.value = SessionState(running = true)
         try {
             coroutineScope {
@@ -73,7 +82,11 @@ class GameSession @Inject constructor(
                 }
                 val stopped = withTimeoutOrNull(remaining) { games.state.first { runningGame(it) != game } }
                 work.cancel()
-                if (stopped == null) alerts.gameOver()
+                val now = stopped as? GameState.Joined
+                when {
+                    stopped == null || now?.lobby?.endedAt != null -> alerts.gameOver()
+                    now?.self?.capturedAt != null -> alerts.captured()
+                }
             }
         } finally {
             _state.value = SessionState()
@@ -83,7 +96,8 @@ class GameSession @Inject constructor(
     private fun runningGame(state: GameState): Running? {
         val joined = state as? GameState.Joined ?: return null
         val timeline = joined.lobby.timeline ?: return null
-        val self = joined.self ?: return null
+        val self = joined.self?.takeUnless { it.isOut } ?: return null
+        if (timeline.endedAt != null) return null
         return Running(joined.lobby.id, joined.ownId, self.role, timeline, joined.lobby.zone)
     }
 

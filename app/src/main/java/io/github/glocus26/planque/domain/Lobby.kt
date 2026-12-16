@@ -19,7 +19,14 @@ data class Player(
     val nickname: String,
     val role: Role,
     val ready: Boolean,
-)
+    /** Heure du serveur. En Infecté, le joueur capturé est devenu chasseur. */
+    val capturedAt: Long? = null,
+    /** Captures réussies. */
+    val catches: Int = 0,
+) {
+    /** Capturé et hors jeu. */
+    val isOut: Boolean get() = capturedAt != null && role == Role.FUGITIVE
+}
 
 /** Cercle qui contient un fugitif au moment de la révélation [index]. Le serveur ne donne rien de plus précis. */
 data class Signature(
@@ -44,6 +51,25 @@ data class Lobby(
     val startedAt: Long? = null,
     /** La dernière révélation de chaque fugitif. */
     val signatures: List<Signature> = emptyList(),
+    /** Victoire avant la fin du temps. */
+    val endedAt: Long? = null,
+    val winner: Role? = null,
 ) {
-    val timeline: Timeline? get() = startedAt?.let { Timeline(it, settings) }
+    val timeline: Timeline? get() = startedAt?.let { Timeline(it, settings, endedAt) }
+
+    /** Le camp gagnant, une fois la partie finie. Au bout du temps, il dépend du mode. */
+    val result: Role
+        get() = winner ?: when (settings.mode) {
+            GameMode.CLASSIC -> Role.HUNTER
+            GameMode.INFECTED -> Role.FUGITIVE
+        }
+
+    /** Endroits à trouver dans la carte avant de lancer. */
+    val placesNeeded: Int
+        get() = settings.itemCount + settings.missionCount +
+            if (settings.mode == GameMode.CLASSIC) EXTRACTION_ZONES else 0
+
+    private companion object {
+        const val EXTRACTION_ZONES = 3
+    }
 }

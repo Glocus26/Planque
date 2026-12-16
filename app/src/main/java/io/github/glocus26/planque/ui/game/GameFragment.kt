@@ -19,8 +19,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentGameBinding
+import io.github.glocus26.planque.domain.ExtractionZone
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Item
+import io.github.glocus26.planque.domain.Player
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.SessionState.LocationProblem
 import io.github.glocus26.planque.domain.Timeline.Phase
@@ -121,7 +123,8 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             when (phase) {
                 is Phase.HeadStart -> R.string.game_release
                 is Phase.Hunt -> R.string.game_end
-                Phase.Over -> R.string.game_over
+                Phase.Over ->
+                    if (game.lobby.result == Role.HUNTER) R.string.game_hunters_win else R.string.game_fugitives_win
             },
         )
         binding.mainTimer.isVisible = phase != Phase.Over
@@ -129,7 +132,12 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.reveal.isVisible = state.nextRevealSeconds != null
         binding.revealTimer.text = DateUtils.formatElapsedTime(state.nextRevealSeconds ?: 0)
 
-        binding.hint.setText(hint(phase, hunter, game.isHost))
+        val out = game.self?.isOut == true && phase != Phase.Over
+        binding.hint.setText(if (out) R.string.game_hint_captured else hint(phase, hunter, game.isHost))
+        showEncounter(binding, state, game, hunter, phase)
+        showExtraction(binding, state, phase)
+        binding.results.isVisible = phase == Phase.Over
+        binding.results.setOnClickListener { showResults(game) }
         val warning = warning(state, game, phase)
         binding.warning.isVisible = warning != null
         warning?.let { binding.warning.setText(it) }
@@ -160,7 +168,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.voice.root.isVisible = state.session.running
 
         val over = phase == Phase.Over
-        val denied = !over && !isLocationAllowed()
+        val denied = !over && !out && !isLocationAllowed()
         binding.action.isVisible = denied || (over && game.isHost)
         binding.action.isEnabled = !state.busy
         binding.action.setText(if (denied) R.string.game_allow_location else R.string.game_back_to_lobby)
@@ -176,8 +184,75 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.leave.setOnClickListener { if (game.isHost) confirmStop() else confirmLeave() }
     }
 
+    private fun showEncounter(
+        binding: FragmentGameBinding,
+        state: GameUiState,
+        game: GameState.Joined,
+        hunter: Boolean,
+        phase: Phase,
+    ) {
+        val near = state.encounters
+        val hunting = phase is Phase.Hunt && state.session.running
+        binding.contact.isVisible = hunter && hunting
+        binding.contact.isEnabled = near.isNotEmpty() || !state.busy
+        binding.contact.text = if (near.isEmpty()) {
+            getString(R.string.capture_search)
+        } else {
+            getString(R.string.capture_open, state.encounterSeconds)
+        }
+        binding.contact.setOnClickListener {
+            if (near.isEmpty()) viewModel.contact() else navigateFrom(R.id.gameFragment, R.id.action_game_to_capture)
+        }
+
+        val code = near.firstNotNullOfOrNull { it.code }.takeIf { !hunter && hunting }
+        binding.captureCode.isVisible = code != null
+        if (code == null) return
+        val names = near.mapNotNull { encounter -> game.lobby.players.find { it.id == encounter.playerId }?.nickname }
+        binding.captureQr.content = code.qrContent
+        binding.captureDigits.text = code.value
+        binding.captureDetail.text = getString(R.string.capture_caught_by, names.joinToString(), state.encounterSeconds)
+    }
+
+    private fun showExtraction(binding: FragmentGameBinding, state: GameUiState, phase: Phase) {
+        val opens = state.zonesOpenSeconds
+        val progress = state.items.extraction
+        binding.extraction.isVisible = opens != null && phase != Phase.Over
+        binding.extraction.text = when {
+            opens == null -> null
+            opens > 0 -> getString(R.string.extraction_opens, DateUtils.formatElapsedTime(opens))
+            progress == null -> getString(R.string.extraction_open)
+            progress.contested -> getString(R.string.extraction_contested, progress.percent)
+            else -> getString(R.string.extraction_progress, progress.percent)
+        }
+    }
+
+    private fun showResults(game: GameState.Joined) {
+        val lobby = game.lobby
+        val release = lobby.timeline?.releaseAt ?: return
+        // Les meilleurs chasseurs, puis les fugitifs restés libres le plus longtemps.
+        val lines = lobby.players
+            .sortedWith(compareByDescending<Player> { it.catches }.thenByDescending { it.capturedAt ?: Long.MAX_VALUE })
+            .map { player ->
+                val captured = player.capturedAt?.let {
+                    getString(R.string.result_captured, DateUtils.formatElapsedTime(((it - release) / 1000).coerceAtLeast(0)))
+                }
+                val free = getString(R.string.result_free).takeIf { player.role == Role.FUGITIVE && captured == null }
+                val catches = if (player.catches > 0 || (captured == null && free == null)) {
+                    resources.getQuantityString(R.plurals.result_catches, player.catches, player.catches)
+                } else {
+                    null
+                }
+                getString(R.string.result_line, player.nickname, listOfNotNull(captured, free, catches).joinToString())
+            }
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.result_title)
+            .setMessage(lines.joinToString("\n"))
+            .setPositiveButton(R.string.result_close, null)
+            .show()
+    }
+
     private fun startService(state: GameUiState, phase: Phase) {
-        if (phase == Phase.Over || state.session.running || serviceRequested || !isLocationAllowed()) return
+        if (state.game?.self?.isOut != false || phase == Phase.Over || state.session.running || serviceRequested || !isLocationAllowed()) return
         serviceRequested = true
         GameService.start(requireContext())
     }
@@ -193,7 +268,11 @@ class GameFragment : Fragment(R.layout.fragment_game) {
                 names[signature.playerId]?.let { name ->
                     GameMapView.Area(Zone.Circle(signature.center, signature.radiusMeters), name, Role.FUGITIVE)
                 }
-            } + state.items.contacts.map { GameMapView.Area(it.area, getString(R.string.radar_contact), opponent) },
+            } + state.items.contacts.map { GameMapView.Area(it.area, getString(R.string.radar_contact), opponent) } +
+                state.items.items?.zones.orEmpty().filterNot { it.ruledOut }.map {
+                    val circle = Zone.Circle(it.point, ExtractionZone.RADIUS_METERS)
+                    GameMapView.Area(circle, getString(R.string.extraction_zone), role = null)
+                },
         )
         binding.backdrop.showItems(
             state.items.items?.onMap.orEmpty().map { GameMapView.Spot(it.point, getString(it.kind.nameRes)) } +

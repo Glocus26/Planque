@@ -18,25 +18,28 @@ import com.journeyapps.barcodescanner.BarcodeCallback
 import com.journeyapps.barcodescanner.DefaultDecoderFactory
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentScanBinding
+import io.github.glocus26.planque.domain.CaptureCode
 import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
 
-/** Lit le QR code d'une partie et renvoie son code à l'écran Rejoindre. */
+/** Lit le QR code d'une partie, ou d'une capture avec l'argument [CAPTURE], et renvoie son code. */
 class ScanFragment : Fragment(R.layout.fragment_scan) {
 
     private var binding: FragmentScanBinding? = null
     private var asked = false
+    private val capture get() = arguments?.getBoolean(CAPTURE) == true
 
     private val requestCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { showCamera() }
 
     private val onScan = BarcodeCallback { result ->
-        val code = GameCode.fromQr(result.text.orEmpty())
+        val text = result.text.orEmpty()
+        val code = if (capture) CaptureCode.fromQr(text)?.value else GameCode.fromQr(text)?.value
         if (code == null) {
-            binding?.hint?.setText(R.string.scan_wrong_qr)
+            binding?.hint?.setText(if (capture) R.string.capture_wrong_qr else R.string.scan_wrong_qr)
         } else {
             binding?.camera?.stopDecoding()
-            setFragmentResult(RESULT, Bundle().apply { putString(CODE, code.value) })
+            setFragmentResult(RESULT, Bundle().apply { putString(CODE, code) })
             findNavController().popBackStack(R.id.scanFragment, true)
         }
     }
@@ -46,6 +49,7 @@ class ScanFragment : Fragment(R.layout.fragment_scan) {
         asked = savedInstanceState?.getBoolean(ASKED) ?: false
         binding.content.padForSystemBars()
         setUpHeader(binding.header, R.string.scan_title)
+        if (capture) binding.hint.setText(R.string.capture_scan_hint)
         binding.camera.decoderFactory = DefaultDecoderFactory(listOf(BarcodeFormat.QR_CODE))
         binding.camera.cameraSettings.isContinuousFocusEnabled = true
         binding.cameraFrame.clipToOutline = true
@@ -107,6 +111,7 @@ class ScanFragment : Fragment(R.layout.fragment_scan) {
     companion object {
         const val RESULT = "scan"
         const val CODE = "code"
+        const val CAPTURE = "capture"
         private const val ASKED = "asked"
     }
 }

@@ -62,6 +62,9 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
                 Stage.Taken -> R.string.mission_taken
             },
         )
+        if (stage is Stage.Won && stage.clue) {
+            binding.message.text = getString(R.string.reward_with_clue, binding.message.text)
+        }
         showGame(binding, state, (stage as? Stage.Playing)?.game)
         showAction(binding, state)
     }

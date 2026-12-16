@@ -7,5 +7,9 @@ interface GameAlerts {
     fun leftZone()
     fun itemPicked()
     fun missionNearby()
+
+    /** Un adversaire est à portée : une capture est possible. */
+    fun contact()
+    fun captured()
     fun gameOver()
 }

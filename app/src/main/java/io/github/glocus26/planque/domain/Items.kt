@@ -27,6 +27,8 @@ data class TeamItems(
     val owned: List<Item>,
     /** Celles que son camp peut encore réussir. */
     val missions: List<Mission> = emptyList(),
+    val zones: List<ExtractionZone> = emptyList(),
+    val encounters: List<Encounter> = emptyList(),
 )
 
 enum class ItemError {
@@ -38,6 +40,10 @@ enum class ItemError {
     /** Le même effet attend déjà la prochaine révélation. */
     ALREADY_ACTIVE,
     UNAVAILABLE,
+
+    /** Le contact est rompu, ou trop de codes faux. */
+    NO_CONTACT,
+    WRONG_CODE,
 }
 
 data class ItemAnswer(
@@ -47,6 +53,8 @@ data class ItemAnswer(
     /** L'autre camp était passé avant. */
     val gone: ItemKind? = null,
     val reward: MissionReward? = null,
+    /** La mission a aussi écarté une fausse zone d'extraction. */
+    val clue: Boolean = false,
     val error: ItemError? = null,
 )
 
@@ -58,6 +66,13 @@ interface ItemRepository {
     suspend fun use(itemId: String, probeId: String, position: GeoPoint?): ItemAnswer
 
     suspend fun finishMission(missionId: String, position: GeoPoint): ItemAnswer
+
+    /** Pour un chasseur : cherche un fugitif à portée de main. [probeId] est choisi par le téléphone. */
+    suspend fun startContact(probeId: String, position: GeoPoint): ItemAnswer
+    suspend fun capture(code: CaptureCode): ItemAnswer
+
+    /** Signale au serveur que le joueur est dans une zone d'extraction, pour la tenir ou la contester. */
+    suspend fun holdZone(zoneId: String, position: GeoPoint): ItemAnswer
 
     /** Répond à une recherche adverse. Le serveur brouille [position] avant d'en dire quoi que ce soit. */
     suspend fun answerProbe(probeId: String, position: GeoPoint)

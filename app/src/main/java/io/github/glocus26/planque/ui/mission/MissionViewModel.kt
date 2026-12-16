@@ -42,7 +42,9 @@ data class MissionUiState(
 
         /** Réussie, mais le serveur ne l'a pas enregistrée. */
         data class Refused(val error: ItemError) : Stage
-        data class Won(val reward: MissionReward) : Stage
+
+        /** [clue] : une fausse zone d'extraction est aussi écartée. */
+        data class Won(val reward: MissionReward, val clue: Boolean = false) : Stage
 
         /** L'autre camp ou un équipier l'a réussie avant. */
         data object Taken : Stage
@@ -141,7 +143,7 @@ class MissionViewModel @Inject constructor(
         stage.value = Stage.Sending
         viewModelScope.launch {
             val answer = items.finish(mission)
-            stage.value = answer.reward?.let { Stage.Won(it) } ?: Stage.Refused(answer.error ?: ItemError.NETWORK)
+            stage.value = answer.reward?.let { Stage.Won(it, answer.clue) } ?: Stage.Refused(answer.error ?: ItemError.NETWORK)
         }
     }
 

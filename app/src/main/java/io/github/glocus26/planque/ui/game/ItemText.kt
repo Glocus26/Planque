@@ -35,6 +35,8 @@ val ItemError.messageRes: Int
         ItemError.NO_REVEAL_LEFT -> R.string.item_error_no_reveal
         ItemError.ALREADY_ACTIVE -> R.string.item_error_active
         ItemError.UNAVAILABLE -> R.string.item_error_unavailable
+        ItemError.NO_CONTACT -> R.string.capture_no_contact
+        ItemError.WRONG_CODE -> R.string.capture_wrong_code
     }
 
 fun Context.describe(news: News): String = when (news) {
@@ -49,6 +51,8 @@ fun Context.describe(news: News): String = when (news) {
     )
     is News.Spotted -> resources.getQuantityString(R.plurals.news_spotted, news.count, news.count)
     is News.PublicMission -> getString(if (news.ours) R.string.news_mission_ours else R.string.news_mission_theirs)
+    News.SearchingContact -> getString(R.string.news_contact_searching)
+    News.NoContact -> getString(R.string.news_no_contact)
     is News.Heading -> getString(R.string.news_heading, resources.getStringArray(R.array.directions)[directionOf(news.bearing)])
 }
 

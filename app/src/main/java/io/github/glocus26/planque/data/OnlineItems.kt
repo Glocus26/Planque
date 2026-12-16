@@ -1,5 +1,8 @@
 package io.github.glocus26.planque.data
 
+import io.github.glocus26.planque.domain.CaptureCode
+import io.github.glocus26.planque.domain.Encounter
+import io.github.glocus26.planque.domain.ExtractionZone
 import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Item
 import io.github.glocus26.planque.domain.ItemAnswer
@@ -11,6 +14,7 @@ import io.github.glocus26.planque.domain.MissionReward
 import io.github.glocus26.planque.domain.TeamItems
 import java.io.IOException
 import javax.inject.Inject
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -38,6 +42,18 @@ class OnlineItems @Inject constructor(private val server: GameServer) : ItemRepo
 
     override suspend fun finishMission(missionId: String, position: GeoPoint): ItemAnswer = ask("finish_mission") {
         put("p_id", missionId)
+        putPosition(position)
+    }
+
+    override suspend fun startContact(probeId: String, position: GeoPoint): ItemAnswer = ask("start_contact") {
+        put("p_probe", probeId)
+        putPosition(position)
+    }
+
+    override suspend fun capture(code: CaptureCode): ItemAnswer = ask("capture") { put("p_code", code.value) }
+
+    override suspend fun holdZone(zoneId: String, position: GeoPoint): ItemAnswer = ask("hold_zone") {
+        put("p_id", zoneId)
         putPosition(position)
     }
 
@@ -83,9 +99,12 @@ private data class ItemsDto(
     val voice: Boolean? = null,
     val items: List<ItemDto>? = null,
     val missions: List<MissionDto> = emptyList(),
+    val zones: List<ZonePointDto> = emptyList(),
+    val contacts: List<EncounterDto> = emptyList(),
     val picked: String? = null,
     val gone: String? = null,
     val reward: String? = null,
+    val clue: Boolean = false,
     val error: String? = null,
 ) {
     fun toDomain(): ItemAnswer = ItemAnswer(
@@ -98,15 +117,20 @@ private data class ItemsDto(
                 onMap = onMap.mapNotNull { it.toDomain() },
                 owned = owned.mapNotNull { it.toDomain() },
                 missions = missions.mapNotNull { it.toDomain() },
+                zones = zones.map { ExtractionZone(it.id, it.center.toDomain(), it.ruledOut) },
+                encounters = contacts.map { Encounter(it.playerId, it.expiresAt, it.code?.let(CaptureCode::parse)) },
             )
         },
         picked = picked?.let(KINDS::get),
         gone = gone?.let(KINDS::get),
         reward = reward?.let(REWARDS::get),
+        clue = clue,
         error = when (error) {
             null -> null
             "no_reveal_left" -> ItemError.NO_REVEAL_LEFT
             "already_active" -> ItemError.ALREADY_ACTIVE
+            "no_contact" -> ItemError.NO_CONTACT
+            "wrong_code" -> ItemError.WRONG_CODE
             else -> ItemError.UNAVAILABLE
         },
     )
@@ -130,6 +154,20 @@ private data class MissionDto(val id: String, val kind: String, val challenge: S
         )
     }
 }
+
+@Serializable
+private data class ZonePointDto(
+    val id: String,
+    val center: PointDto,
+    @SerialName("ruled_out") val ruledOut: Boolean,
+)
+
+@Serializable
+private data class EncounterDto(
+    @SerialName("player_id") val playerId: String,
+    @SerialName("expires_at") val expiresAt: Long,
+    val code: String? = null,
+)
 
 private val MISSION_KINDS = mapOf(
     "quiet" to Mission.Kind.QUIET,

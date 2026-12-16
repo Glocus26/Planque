@@ -1,5 +1,6 @@
 package io.github.glocus26.planque.ui
 
+import io.github.glocus26.planque.domain.CaptureCode
 import io.github.glocus26.planque.domain.GameAlerts
 import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.domain.GameError
@@ -116,6 +117,9 @@ class FakeItemRepository : ItemRepository {
         return answer
     }
     override suspend fun finishMission(missionId: String, position: GeoPoint) = answer.also { requests += "finish $missionId" }
+    override suspend fun startContact(probeId: String, position: GeoPoint) = answer.also { requests += "contact" }
+    override suspend fun capture(code: CaptureCode) = answer.also { requests += "capture ${code.value}" }
+    override suspend fun holdZone(zoneId: String, position: GeoPoint) = answer.also { requests += "hold $zoneId" }
     override suspend fun answerProbe(probeId: String, position: GeoPoint) {
         requests += "answer $probeId"
     }
@@ -127,6 +131,8 @@ object SilentAlerts : GameAlerts {
     override fun leftZone() = Unit
     override fun itemPicked() = Unit
     override fun missionNearby() = Unit
+    override fun contact() = Unit
+    override fun captured() = Unit
     override fun gameOver() = Unit
 }
 

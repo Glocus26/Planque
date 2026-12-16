@@ -3,6 +3,7 @@ package io.github.glocus26.planque.ui.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.Encounter
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameItems
 import io.github.glocus26.planque.domain.GameRepository
@@ -34,6 +35,11 @@ data class GameUiState(
     val remainingSeconds: Long = 0,
     /** null s'il n'y a plus de révélation à venir. */
     val nextRevealSeconds: Long? = null,
+    /** Avant l'ouverture des zones d'extraction. 0 une fois ouvertes, null s'il n'y en a pas. */
+    val zonesOpenSeconds: Long? = null,
+    /** Captures possibles en ce moment. */
+    val encounters: List<Encounter> = emptyList(),
+    val encounterSeconds: Long = 0,
     val session: SessionState = SessionState(),
     val items: ItemsState = ItemsState(),
     val busy: Boolean = false,
@@ -90,6 +96,7 @@ class GameViewModel @Inject constructor(
         if (game !is GameState.Joined) return GameUiState()
         val timeline = game.lobby.timeline ?: return GameUiState(game, backToLobby = true)
         val phase = timeline.phaseAt(now)
+        val encounters = live.items.items?.encounters.orEmpty().filter { it.expiresAt > now }
         return GameUiState(
             game = game,
             phase = phase,
@@ -99,6 +106,10 @@ class GameViewModel @Inject constructor(
                 Timeline.Phase.Over -> 0
             },
             nextRevealSeconds = (phase as? Timeline.Phase.Hunt)?.nextRevealAt?.let { secondsUntil(it, now) },
+            zonesOpenSeconds = secondsUntil(timeline.zonesOpenAt, now).coerceAtLeast(0)
+                .takeIf { live.items.items?.zones.orEmpty().isNotEmpty() },
+            encounters = encounters,
+            encounterSeconds = encounters.maxOfOrNull { secondsUntil(it.expiresAt, now) } ?: 0,
             session = live.session,
             items = live.items,
             busy = action.busy,
@@ -121,11 +132,15 @@ class GameViewModel @Inject constructor(
 
     fun leave() = perform { games.leave() }
 
-    fun use(item: Item) {
+    fun use(item: Item) = act { items.use(item) }
+
+    fun contact() = act { items.contact() }
+
+    private fun act(request: suspend () -> ItemError?) {
         if (action.value.busy) return
         action.value = Action(busy = true)
         viewModelScope.launch {
-            val result = Action(itemError = items.use(item))
+            val result = Action(itemError = request())
             action.value = result
             // Il prend la place des avertissements sur le GPS et la zone.
             delay(ITEM_ERROR_SHOWN_FOR)

@@ -18,6 +18,7 @@ class VibratingAlerts @Inject constructor(@param:ApplicationContext private val 
     override fun revealed() = vibrate(0, 200, 150, 200)
     override fun leftZone() = vibrate(0, 120, 80, 120, 80, 120, 80, 120)
     override fun itemPicked() = vibrate(0, 80, 60, 80)
+    override fun missionNearby() = vibrate(0, 60)
     override fun gameOver() = vibrate(0, 500, 200, 500, 200, 800)
 
     private fun vibrate(vararg timings: Long) {

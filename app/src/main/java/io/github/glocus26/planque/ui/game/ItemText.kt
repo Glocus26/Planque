@@ -48,6 +48,7 @@ fun Context.describe(news: News): String = when (news) {
         if (news.kind == ItemKind.RADAR) R.string.news_radar_nothing else R.string.news_compass_nothing,
     )
     is News.Spotted -> resources.getQuantityString(R.plurals.news_spotted, news.count, news.count)
+    is News.PublicMission -> getString(if (news.ours) R.string.news_mission_ours else R.string.news_mission_theirs)
     is News.Heading -> getString(R.string.news_heading, resources.getStringArray(R.array.directions)[directionOf(news.bearing)])
 }
 

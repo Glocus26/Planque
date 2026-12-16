@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.PointF
 import android.graphics.Rect
 import android.util.AttributeSet
+import androidx.annotation.ColorRes
 import android.view.MotionEvent
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -122,7 +123,8 @@ class GameMapView @JvmOverloads constructor(
     /** [role] : le camp du joueur qui s'y trouve. */
     data class Area(val circle: Zone.Circle, val label: String, val role: Role)
 
-    data class Spot(val point: GeoPoint, val label: String)
+    /** Un objet (point plein) ou une mission (anneau). */
+    data class Spot(val point: GeoPoint, val label: String, val ring: Boolean = false)
 
     data class Marker(val point: GeoPoint, val label: String, val role: Role, val own: Boolean)
 
@@ -285,10 +287,10 @@ class GameMapView @JvmOverloads constructor(
         )
         style.addLayer(
             CircleLayer("items", ITEMS).withProperties(
-                PropertyFactory.circleColor(violet),
+                PropertyFactory.circleColor(areaColor),
                 PropertyFactory.circleRadius(6f),
-                PropertyFactory.circleStrokeColor(context.getColor(R.color.map_ground)),
-                PropertyFactory.circleStrokeWidth(2f),
+                PropertyFactory.circleStrokeColor(Expression.toColor(Expression.get(STROKE))),
+                PropertyFactory.circleStrokeWidth(3f),
             ),
         )
         style.addLayer(
@@ -360,15 +362,21 @@ class GameMapView @JvmOverloads constructor(
 
     private fun drawItems() {
         val features = items.map { item ->
-            Feature.fromGeometry(item.point.toGeoJson()).apply { addStringProperty(LABEL, item.label) }
+            val violet = hexColor(R.color.item)
+            val ground = hexColor(R.color.map_ground)
+            Feature.fromGeometry(item.point.toGeoJson()).apply {
+                addStringProperty(LABEL, item.label)
+                addStringProperty(COLOR, if (item.ring) ground else violet)
+                addStringProperty(STROKE, if (item.ring) violet else ground)
+            }
         }
         style?.getSourceAs<GeoJsonSource>(ITEMS)?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
-    private fun hexColor(role: Role): String {
-        val color = context.getColor(if (role == Role.HUNTER) R.color.hunter else R.color.fugitive)
-        return "#%06X".format(color and 0xFFFFFF)
-    }
+    private fun hexColor(role: Role): String =
+        hexColor(if (role == Role.HUNTER) R.color.hunter else R.color.fugitive)
+
+    private fun hexColor(@ColorRes color: Int): String = "#%06X".format(context.getColor(color) and 0xFFFFFF)
 
     private fun GeoPoint.toGeoJson(): Point = Point.fromLngLat(longitude, latitude)
 
@@ -381,6 +389,7 @@ class GameMapView @JvmOverloads constructor(
         const val SIGNATURES = "signatures"
         const val MARKERS = "markers"
         const val ITEMS = "items"
+        const val STROKE = "stroke"
         const val LABEL = "label"
         const val COLOR = "color"
         const val OWN = "own"

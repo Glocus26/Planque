@@ -232,7 +232,7 @@ async function readyGame(...fugitives) {
   const { id, code } = await call(1, 'create_game', 'Lenny');
   for (const user of fugitives) await call(user, 'join_game', code, `Joueur ${user}`);
   await call(1, 'update_zone', circle);
-  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 0);
+  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 0, 0);
   return { id, code };
 }
 const ago = (minutes) => db.query(`update public.games set started_at = now() - make_interval(secs => $1)`, [minutes * 60]);
@@ -247,7 +247,7 @@ test('ne lance la partie qu’avec une zone et deux camps', async () => {
   await call(2, 'join_game', code, 'Zoé');
   assert.deepEqual(await call(2, 'start_game'), { error: 'not_host' });
   assert.deepEqual(await call(1, 'start_game'), { error: 'places_missing' });
-  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 0);
+  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 0, 0);
   const lobby = await call(1, 'start_game');
   assert.ok(Math.abs(lobby.server_time - lobby.started_at) < 5000);
   assert.ok(Math.abs(lobby.server_time - Date.now()) < 5000);
@@ -361,7 +361,7 @@ const places = (count) => Array.from({ length: count }, (_, i) => point(48.848 +
 async function itemGame() {
   const { id } = await readyGame(2, 3, 4);
   await call(1, 'set_player_role', users[3], 'hunter');
-  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 12);
+  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 12, 6);
   const lobby = await call(1, 'start_game', JSON.stringify(places(20)));
   assert.ok(lobby.started_at, JSON.stringify(lobby));
   await ago(6);
@@ -376,9 +376,9 @@ const events = async (event) =>
 
 test('objets : le serveur tire leur contenu, dans la zone seulement', async () => {
   await readyGame(2);
-  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 12);
+  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 12, 6);
   const missing = { error: 'places_missing' };
-  for (const wrong of [places(11), places(101), 'x', [...places(12), point(48.9, 2.35)], [...places(12), { lat: 'a' }]]) {
+  for (const wrong of [places(17), places(101), 'x', [...places(20), point(48.9, 2.35)], [...places(20), { lat: 'a' }]]) {
     assert.deepEqual(await call(1, 'start_game', JSON.stringify(wrong)), missing);
   }
   assert.equal((await call(1, 'start_game', JSON.stringify(places(30)))).settings.items, 12);
@@ -521,4 +521,101 @@ test('balise et brouilleur : ne changent que la prochaine révélation', async (
 
   await ago(47);
   assert.equal((await call(3, 'use_item', spare.id, null, null, null)).error, 'no_reveal_left');
+});
+
+const missions = async (kind) => (await db.query('select * from public.missions where kind = $1 order by id', [kind])).rows;
+const finish = (user, mission) => call(user, 'finish_mission', mission.id, mission.lat, mission.lng);
+const missionIds = async (user) => (await call(user, 'get_items')).missions.map((m) => m.id);
+
+test('missions : réparties, et la discrète cachée aux chasseurs', async () => {
+  await itemGame();
+  const kinds = async (user) => (await call(user, 'get_items')).missions.map((m) => m.kind).sort();
+  assert.deepEqual(await kinds(1), ['public', 'public', 'relay', 'relay']);
+  assert.deepEqual(await kinds(2), ['public', 'public', 'quiet', 'quiet', 'relay', 'relay']);
+  for (const { challenge } of await missions('relay')) assert.equal(challenge, 'signal');
+  // Jamais au même endroit qu'un objet.
+  const { rows } = await db.query('select 1 from public.items i join public.missions m using (lat, lng)');
+  assert.equal(rows.length, 0);
+  for (const table of ['missions', 'mission_wins']) {
+    await assert.rejects(as(1, `select * from public.${table}`), /permission denied/);
+  }
+  await call(1, 'stop_game');
+  assert.equal((await db.query('select 1 from public.missions')).rows.length, 0);
+});
+
+test('missions : refuse de loin, trop tôt, trop tard ou pour l’autre camp', async () => {
+  await itemGame();
+  const [quiet, other] = await missions('quiet');
+  const [relay] = await missions('relay');
+  assert.equal((await finish(1, quiet)).error, 'unavailable');
+  assert.equal((await call(2, 'finish_mission', quiet.id, quiet.lat + 0.001, quiet.lng)).error, 'unavailable');
+  assert.deepEqual(await finish(5, relay), { error: 'not_in_game' });
+  await ago(4);
+  assert.equal((await finish(1, relay)).error, 'unavailable');
+  await ago(46);
+  assert.equal((await finish(2, quiet)).error, 'no_reveal_left');
+  assert.ok((await missionIds(2)).includes(quiet.id));
+  await ago(51);
+  assert.equal((await finish(2, other)).error, 'unavailable');
+});
+
+test('mission discrète : agrandit un cercle par réussite, sans prévenir les chasseurs', async () => {
+  const id = await itemGame();
+  const [first, second] = await missions('quiet');
+  await db.exec('delete from realtime.messages');
+  assert.equal((await finish(2, first)).reward, 'wide');
+  assert.equal((await finish(2, second)).reward, 'wide');
+  assert.equal((await finish(4, first)).error, 'unavailable');
+  const { rows } = await db.query('select distinct topic from realtime.messages');
+  assert.deepEqual(rows.map((r) => r.topic), [`team:${id}:fugitive`]);
+
+  const radius = async (user, index) =>
+    (await call(user, 'send_signature', index, here.lat, here.lng)).signatures.find((s) => s.player_id === users[user]).radius;
+  await ago(10.2);
+  assert.equal(await radius(2, 1), 300);
+  assert.equal(await radius(4, 1), 150);
+  await ago(15.2);
+  assert.equal(await radius(2, 2), 300);
+  await ago(20.2);
+  assert.equal(await radius(2, 3), 150);
+});
+
+test('mission publique : au premier camp, et les deux l’apprennent', async () => {
+  const id = await itemGame();
+  const [first, second] = await missions('public');
+  assert.equal((await finish(1, first)).reward, 'scan');
+  assert.equal((await finish(2, first)).error, 'unavailable');
+  assert.deepEqual((await events('mission')).map((m) => m.topic).sort(), [`team:${id}:fugitive`, `team:${id}:hunter`]);
+  assert.ok(!(await missionIds(2)).includes(first.id));
+
+  const [{ payload }] = await events('probe');
+  const far = point(48.86, 2.35);
+  await call(2, 'answer_probe', payload.id, far.lat, far.lng);
+  const [contact] = await events('contact');
+  assert.equal(contact.topic, `team:${id}:hunter`);
+  assert.equal(contact.payload.radius, 150);
+  assert.ok(meters(contact.payload.center, far) < 150);
+
+  // Côté fugitif, tout le camp est protégé, et un brouilleur reste loin du grand cercle.
+  assert.equal((await finish(2, second)).reward, 'team_wide');
+  const [jammer] = await stored('jammer');
+  await pick(4, jammer);
+  await call(4, 'use_item', jammer.id, null, null, null);
+  await ago(10.2);
+  const { signatures } = await call(4, 'send_signature', 1, here.lat, here.lng);
+  assert.equal(signatures[0].radius, 300);
+  assert.ok(meters(signatures[0].center, here) > 590);
+});
+
+test('relais : un objet par camp, secret pour l’autre', async () => {
+  await itemGame();
+  const [relay] = await missions('relay');
+  const won = await finish(1, relay);
+  assert.ok(['radar', 'compass'].includes(won.reward));
+  assert.deepEqual(won.items.filter((i) => i.mine).map((i) => i.kind), [won.reward]);
+  assert.equal((await finish(3, relay)).error, 'unavailable');
+  const prize = won.items.find((i) => i.mine).id;
+  for (const user of [2, 3]) assert.ok(!ids(await call(user, 'get_items')).includes(prize));
+  assert.ok((await missionIds(2)).includes(relay.id));
+  assert.ok((await finish(2, relay)).reward);
 });

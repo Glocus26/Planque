@@ -94,7 +94,7 @@ class LobbyViewModel @Inject constructor(
     fun start() = perform {
         val lobby = _state.value.game?.lobby
         val zone = lobby?.zone
-        val count = lobby?.settings?.itemCount ?: 0
+        val count = lobby?.settings?.let { it.itemCount + it.missionCount } ?: 0
         val found = if (zone == null || count == 0) emptyList() else places.find(zone, count)
         // Sans zone, c'est le serveur qui explique le refus.
         if (zone != null && found.size < count) GameError.PLACES_MISSING else games.start(found)

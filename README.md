@@ -11,7 +11,8 @@ ses équipiers en direct, et les fugitifs sont révélés à intervalles réguli
 Le vocal relie tout le salon avant le lancement, puis chaque camp séparément : on maintient un bouton
 pour parler. Des objets posés dans les rues se ramassent en passant à côté : le talkie ouvre le vocal
 à son camp, le radar et la boussole cherchent les adversaires, le brouilleur et la balise modifient la
-prochaine révélation. Captures et missions n'existent pas encore : le résultat se décide entre joueurs.
+prochaine révélation. Les missions sont des mini-jeux à réussir sur place pour avantager son camp. Les
+captures n'existent pas encore : le résultat se décide entre joueurs.
 
 ## Compiler
 

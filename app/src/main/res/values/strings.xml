@@ -27,7 +27,7 @@
 
     <string name="lobby_title">Salon</string>
     <string name="lobby_connecting">Connexion au salon…</string>
-    <string name="lobby_settings_summary">%1$s, %2$d min. Avance de %3$d min, révélation toutes les %4$d min. Objets : %5$d.</string>
+    <string name="lobby_settings_summary">%1$s, %2$d min. Avance de %3$d min, révélation toutes les %4$d min. Objets : %5$d, missions : %6$d.</string>
     <string name="lobby_players">Joueurs : %1$d, prêts : %2$d</string>
     <string name="lobby_players_hint">Touche un joueur pour le gérer.</string>
     <string name="lobby_shuffle">Tirer les rôles</string>
@@ -154,9 +154,9 @@
     <string name="news_radar_nothing">Radar : personne repéré à moins de 300 m.</string>
     <string name="news_compass_nothing">Boussole : aucun adversaire détecté.</string>
     <plurals name="news_spotted">
-        <item quantity="one">Radar : %1$d adversaire repéré.</item>
-        <item quantity="many">Radar : %1$d adversaires repérés.</item>
-        <item quantity="other">Radar : %1$d adversaires repérés.</item>
+        <item quantity="one">%1$d adversaire repéré.</item>
+        <item quantity="many">%1$d adversaires repérés.</item>
+        <item quantity="other">%1$d adversaires repérés.</item>
     </plurals>
     <string name="news_heading">Boussole : l\'adversaire le plus proche est vers %1$s.</string>
     <string-array name="directions">
@@ -169,7 +169,44 @@
         <item>l\'ouest</item>
         <item>le nord-ouest</item>
     </string-array>
-    <string name="radar_contact">Radar</string>
+    <string name="radar_contact">Repéré</string>
+    <string name="news_mission_ours">Ton camp a réussi une mission publique.</string>
+    <string name="news_mission_theirs">L\'autre camp a réussi une mission publique.</string>
+
+    <string name="mission_title">Mission</string>
+    <string name="mission_quiet">Mission discrète</string>
+    <string name="mission_public">Mission publique</string>
+    <string name="mission_relay">Relais</string>
+    <string name="mission_nearby">%1$s : commencer</string>
+    <string name="mission_quiet_purpose">Réussis-la et ton cercle sera deux fois plus grand à la prochaine révélation. Les chasseurs n\'en sauront rien.</string>
+    <string name="mission_public_hunter">Le premier camp qui la réussit la gagne. Pour vous : un scan immédiat des fugitifs.</string>
+    <string name="mission_public_fugitive">Le premier camp qui la réussit la gagne. Pour vous : des cercles deux fois plus grands à la prochaine révélation. Les chasseurs sauront que tu étais ici.</string>
+    <string name="mission_relay_purpose">Capte le signal pour gagner un radar ou une boussole.</string>
+    <string name="mission_sync_rules">Touche le cadran quand l\'aiguille passe dans le secteur violet.</string>
+    <string name="mission_sequence_rules">Regarde les touches s\'allumer, puis répète la suite dans le même ordre.</string>
+    <string name="mission_signal_rules">Garde le doigt sur la cible pendant 20 secondes. Si tu la lâches, la jauge recule.</string>
+    <string name="mission_sync_score">Réussis : %1$d sur %2$d. Erreurs permises : %3$d.</string>
+    <string name="mission_sequence_watch">Suite %1$d sur %2$d. Regarde bien…</string>
+    <string name="mission_sequence_repeat">Suite %1$d sur %2$d. À toi.</string>
+    <string name="mission_signal_score">Signal capté à %1$d %%. Temps restant : %2$d s.</string>
+    <string name="mission_sync_stop">Arrêter l\'aiguille</string>
+    <string name="mission_signal_target">Cible à suivre du doigt</string>
+    <string name="mission_pad">Touche %1$d</string>
+    <string name="mission_start">Commencer</string>
+    <string name="mission_retry">Recommencer</string>
+    <string name="mission_retry_in">Recommencer dans %1$d s</string>
+    <string name="mission_too_far">Rapproche-toi pour jouer</string>
+    <string name="mission_send_again">Renvoyer</string>
+    <string name="mission_back">Retour à la carte</string>
+    <string name="mission_lost">Raté. Tu peux retenter ta chance.</string>
+    <string name="mission_sending">Réussi ! Envoi au serveur…</string>
+    <string name="mission_taken">Cette mission vient d\'être réussie par quelqu\'un d\'autre.</string>
+    <string name="mission_unavailable">Réussi, mais le serveur l\'a refusée : tu t\'es trop éloigné, ou la mission n\'est plus disponible.</string>
+    <string name="reward_wide">Mission réussie. À la prochaine révélation, ton cercle sera deux fois plus grand.</string>
+    <string name="reward_team_wide">Mission réussie. À la prochaine révélation, les cercles de ton camp seront deux fois plus grands.</string>
+    <string name="reward_scan">Mission réussie. Les fugitifs apparaissent sur la carte pendant 30 secondes.</string>
+    <string name="reward_radar">Mission réussie. Tu gagnes un radar de poche.</string>
+    <string name="reward_compass">Mission réussie. Tu gagnes une boussole.</string>
 
     <string name="invite_title">Inviter</string>
     <string name="invite_detail">Fais scanner ce QR code, ou donne le code à tes amis.</string>
@@ -185,6 +222,9 @@
     <string name="game_settings_items">Objets à trouver</string>
     <string name="game_settings_items_detail">Avec des objets, chaque camp doit trouver un talkie pour se parler.</string>
     <string name="game_settings_no_items">Aucun</string>
+    <string name="game_settings_missions">Missions</string>
+    <string name="game_settings_missions_detail">Des mini-jeux à réussir sur place pour avantager son camp.</string>
+    <string name="game_settings_no_missions">Aucune</string>
     <string name="minutes">%1$d min</string>
 
     <string name="nickname_title_first">Comment on t\'appelle ?</string>
@@ -216,6 +256,6 @@
     <string name="error_already_started">Cette partie a déjà commencé.</string>
     <string name="error_zone_missing">Choisis la zone de jeu avant de lancer la partie.</string>
     <string name="error_roles_missing">Il faut au moins un chasseur et un fugitif.</string>
-    <string name="error_places_missing">Impossible de placer les objets. Télécharge la carte de la zone, ou choisis moins d\'objets dans les réglages.</string>
+    <string name="error_places_missing">Impossible de placer les objets et les missions. Télécharge la carte de la zone, ou choisis-en moins dans les réglages.</string>
     <string name="error_save">Enregistrement impossible. Vérifie l\'espace libre, puis réessaie.</string>
 </resources>

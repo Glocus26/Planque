@@ -87,6 +87,6 @@ class StreetPlaces(
 
         /** Environ 20 m sous nos latitudes. */
         const val STEP = 1.0 / 80
-        const val MIN_SPACING_METERS = 40.0
+        const val MIN_SPACING_METERS = 30.0
     }
 }

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_margin">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_header" />
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            style="@style/Glass.Card"
+            android:layout_marginTop="28dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:id="@+id/purpose"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:textAppearance="@style/Text.Planque"
+                    android:textColor="@color/item" />
+
+                <TextView
+                    android:id="@+id/message"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/Text.Planque" />
+
+                <TextView
+                    android:id="@+id/score"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:fontFeatureSettings="tnum"
+                    android:textAppearance="@style/Text.Planque.Label"
+                    android:visibility="gone" />
+
+                <io.github.glocus26.planque.ui.mission.SyncView
+                    android:id="@+id/sync"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="14dp"
+                    android:contentDescription="@string/mission_sync_stop"
+                    android:visibility="gone" />
+
+                <io.github.glocus26.planque.ui.mission.SignalView
+                    android:id="@+id/signal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="14dp"
+                    android:contentDescription="@string/mission_signal_target"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/sequence"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false">
+
+                        <View
+                            android:id="@+id/pad_1"
+                            android:layout_width="0dp"
+                            android:layout_height="110dp"
+                            android:layout_margin="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/mission_pad"
+                            android:backgroundTint="@color/hunter"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground" />
+
+                        <View
+                            android:id="@+id/pad_2"
+                            android:layout_width="0dp"
+                            android:layout_height="110dp"
+                            android:layout_margin="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/mission_pad"
+                            android:backgroundTint="@color/fugitive"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="false">
+
+                        <View
+                            android:id="@+id/pad_3"
+                            android:layout_width="0dp"
+                            android:layout_height="110dp"
+                            android:layout_margin="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/mission_pad"
+                            android:backgroundTint="@color/item"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground" />
+
+                        <View
+                            android:id="@+id/pad_4"
+                            android:layout_width="0dp"
+                            android:layout_height="110dp"
+                            android:layout_margin="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/mission_pad"
+                            android:backgroundTint="@color/text_primary"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/action"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="20dp" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

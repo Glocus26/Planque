@@ -35,6 +35,7 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
         binding.headStart.offerMinutes(2, 5, 10)
         binding.reveal.offerMinutes(3, 5, 10)
         binding.items.offer(0, 6, 12, 20) { if (it == 0) getString(R.string.game_settings_no_items) else it.toString() }
+        binding.missions.offer(0, 3, 6, 9) { if (it == 0) getString(R.string.game_settings_no_missions) else it.toString() }
         collectWhileStarted(viewModel.state) { render(binding, it) }
     }
 
@@ -59,6 +60,7 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
             binding.headStart.select(current.headStartMinutes)
             binding.reveal.select(current.revealMinutes)
             binding.items.select(current.itemCount)
+            binding.missions.select(current.missionCount)
         }
         binding.message.isVisible = state.error != null
         state.error?.let { binding.message.setText(it.messageRes) }
@@ -75,6 +77,7 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
                     headStartMinutes = binding.headStart.selected() ?: current.headStartMinutes,
                     revealMinutes = binding.reveal.selected() ?: current.revealMinutes,
                     itemCount = binding.items.selected() ?: current.itemCount,
+                    missionCount = binding.missions.selected() ?: current.missionCount,
                 ),
             )
         }

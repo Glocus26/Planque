@@ -6,6 +6,8 @@ import io.github.glocus26.planque.domain.ItemAnswer
 import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.ItemRepository
+import io.github.glocus26.planque.domain.Mission
+import io.github.glocus26.planque.domain.MissionReward
 import io.github.glocus26.planque.domain.TeamItems
 import java.io.IOException
 import javax.inject.Inject
@@ -31,6 +33,11 @@ class OnlineItems @Inject constructor(private val server: GameServer) : ItemRepo
     override suspend fun use(itemId: String, probeId: String, position: GeoPoint?): ItemAnswer = ask("use_item") {
         put("p_id", itemId)
         put("p_probe", probeId)
+        putPosition(position)
+    }
+
+    override suspend fun finishMission(missionId: String, position: GeoPoint): ItemAnswer = ask("finish_mission") {
+        put("p_id", missionId)
         putPosition(position)
     }
 
@@ -75,8 +82,10 @@ class OnlineItems @Inject constructor(private val server: GameServer) : ItemRepo
 private data class ItemsDto(
     val voice: Boolean? = null,
     val items: List<ItemDto>? = null,
+    val missions: List<MissionDto> = emptyList(),
     val picked: String? = null,
     val gone: String? = null,
+    val reward: String? = null,
     val error: String? = null,
 ) {
     fun toDomain(): ItemAnswer = ItemAnswer(
@@ -84,10 +93,16 @@ private data class ItemsDto(
             null
         } else {
             val (owned, onMap) = items.partition { it.mine }
-            TeamItems(voice, onMap.mapNotNull { it.toDomain() }, owned.mapNotNull { it.toDomain() })
+            TeamItems(
+                voiceUnlocked = voice,
+                onMap = onMap.mapNotNull { it.toDomain() },
+                owned = owned.mapNotNull { it.toDomain() },
+                missions = missions.mapNotNull { it.toDomain() },
+            )
         },
         picked = picked?.let(KINDS::get),
         gone = gone?.let(KINDS::get),
+        reward = reward?.let(REWARDS::get),
         error = when (error) {
             null -> null
             "no_reveal_left" -> ItemError.NO_REVEAL_LEFT
@@ -102,6 +117,39 @@ private data class ItemDto(val id: String, val kind: String, val mine: Boolean, 
     /** null pour un objet que cette version de l'app ne connaît pas. */
     fun toDomain(): Item? = KINDS[kind]?.let { Item(id, it, center.toDomain()) }
 }
+
+@Serializable
+private data class MissionDto(val id: String, val kind: String, val challenge: String, val center: PointDto) {
+    /** null pour une mission que cette version de l'app ne connaît pas. */
+    fun toDomain(): Mission? {
+        return Mission(
+            id = id,
+            kind = MISSION_KINDS[kind] ?: return null,
+            challenge = CHALLENGES[challenge] ?: return null,
+            point = center.toDomain(),
+        )
+    }
+}
+
+private val MISSION_KINDS = mapOf(
+    "quiet" to Mission.Kind.QUIET,
+    "public" to Mission.Kind.PUBLIC,
+    "relay" to Mission.Kind.RELAY,
+)
+
+private val CHALLENGES = mapOf(
+    "sync" to Mission.Challenge.SYNC,
+    "sequence" to Mission.Challenge.SEQUENCE,
+    "signal" to Mission.Challenge.SIGNAL,
+)
+
+private val REWARDS = mapOf(
+    "wide" to MissionReward.WIDE_CIRCLE,
+    "team_wide" to MissionReward.TEAM_WIDE_CIRCLE,
+    "scan" to MissionReward.SCAN,
+    "radar" to MissionReward.RADAR,
+    "compass" to MissionReward.COMPASS,
+)
 
 private val KINDS = mapOf(
     "talkie" to ItemKind.TALKIE,

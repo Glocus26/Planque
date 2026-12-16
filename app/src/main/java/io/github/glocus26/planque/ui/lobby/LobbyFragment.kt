@@ -131,6 +131,7 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         settings.headStartMinutes,
         settings.revealMinutes,
         settings.itemCount,
+        settings.missionCount,
     )
 
     private fun zoneSummary(zone: Zone?, map: OfflineMapStatus, isHost: Boolean): String {

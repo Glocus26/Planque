@@ -6,5 +6,6 @@ interface GameAlerts {
     fun revealed()
     fun leftZone()
     fun itemPicked()
+    fun missionNearby()
     fun gameOver()
 }

@@ -62,6 +62,7 @@ class GameSessionTest {
             override fun revealed() { alerts += "reveal" }
             override fun leftZone() { alerts += "zone" }
             override fun itemPicked() = Unit
+            override fun missionNearby() = Unit
             override fun gameOver() { alerts += "over" }
         },
         voice = VoiceChat(games, voice, FakeVoiceCues()),

@@ -125,6 +125,14 @@
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/mission"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="@color/item"
+                    android:textColor="@color/night"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/items"
                     style="@style/Button.Planque.Glass"
                     android:layout_marginTop="4dp"

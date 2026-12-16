@@ -103,6 +103,7 @@ class OnlineGameRepository @Inject constructor(
         put("p_head_start_minutes", settings.headStartMinutes)
         put("p_reveal_minutes", settings.revealMinutes)
         put("p_items", settings.itemCount)
+        put("p_missions", settings.missionCount)
     }
 
     override suspend fun updateZone(zone: Zone): GameError? = request("update_zone") {

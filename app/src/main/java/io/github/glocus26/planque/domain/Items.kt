@@ -25,6 +25,8 @@ data class TeamItems(
     val onMap: List<Item>,
     /** Ceux que le joueur porte et peut utiliser. */
     val owned: List<Item>,
+    /** Celles que son camp peut encore réussir. */
+    val missions: List<Mission> = emptyList(),
 )
 
 enum class ItemError {
@@ -44,6 +46,7 @@ data class ItemAnswer(
     val picked: ItemKind? = null,
     /** L'autre camp était passé avant. */
     val gone: ItemKind? = null,
+    val reward: MissionReward? = null,
     val error: ItemError? = null,
 )
 
@@ -53,6 +56,8 @@ interface ItemRepository {
 
     /** [probeId] identifie les réponses des adversaires, pour un radar ou une boussole. */
     suspend fun use(itemId: String, probeId: String, position: GeoPoint?): ItemAnswer
+
+    suspend fun finishMission(missionId: String, position: GeoPoint): ItemAnswer
 
     /** Répond à une recherche adverse. Le serveur brouille [position] avant d'en dire quoi que ce soit. */
     suspend fun answerProbe(probeId: String, position: GeoPoint)

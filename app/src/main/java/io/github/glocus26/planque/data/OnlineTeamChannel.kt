@@ -34,6 +34,8 @@ class OnlineTeamChannel @Inject constructor(private val server: GameServer) : Te
             TeamMessage.Joined -> TeamEvent.Joined
             TeamMessage.ItemsChanged -> TeamEvent.ItemsChanged
             is TeamMessage.Position -> json.decodeFromJsonElement<PositionDto>(message.content).toDomain()
+            is TeamMessage.MissionWon ->
+                TeamEvent.MissionWon(json.decodeFromJsonElement<MissionWonDto>(message.content).by.toDomain())
             is TeamMessage.Probe -> TeamEvent.Probe(json.decodeFromJsonElement<ProbeDto>(message.content).id)
             is TeamMessage.Contact -> json.decodeFromJsonElement<ContactDto>(message.content).toDomain()
             is TeamMessage.Heading ->
@@ -61,6 +63,9 @@ private data class PositionDto(
             null
         }
 }
+
+@Serializable
+private data class MissionWonDto(@SerialName("won_by") val by: RoleDto)
 
 @Serializable
 private data class ProbeDto(val id: String)

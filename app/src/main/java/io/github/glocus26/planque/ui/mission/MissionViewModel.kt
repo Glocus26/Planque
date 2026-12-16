@@ -1,0 +1,167 @@
+package io.github.glocus26.planque.ui.mission
+
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.GameItems
+import io.github.glocus26.planque.domain.ItemError
+import io.github.glocus26.planque.domain.ItemsState
+import io.github.glocus26.planque.domain.MiniGame
+import io.github.glocus26.planque.domain.Mission
+import io.github.glocus26.planque.domain.MissionReward
+import io.github.glocus26.planque.domain.SequenceGame
+import io.github.glocus26.planque.domain.ServerClock
+import io.github.glocus26.planque.ui.mission.MissionUiState.Stage
+import javax.inject.Inject
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class MissionUiState(
+    /** null si l'écran n'a plus de raison d'être : partie finie, ou écran restauré sans elle. */
+    val mission: Mission? = null,
+    val stage: Stage = Stage.Briefing,
+    val nearby: Boolean = false,
+    /** Attente après un échec. */
+    val retrySeconds: Int = 0,
+    /** Touche de la séquence allumée. */
+    val litPad: Int? = null,
+    /** La séquence est en cours de démonstration. */
+    val showing: Boolean = false,
+) {
+    sealed interface Stage {
+        data object Briefing : Stage
+        data class Playing(val game: MiniGame) : Stage
+        data object Lost : Stage
+        data object Sending : Stage
+
+        /** Réussie, mais le serveur ne l'a pas enregistrée. */
+        data class Refused(val error: ItemError) : Stage
+        data class Won(val reward: MissionReward) : Stage
+
+        /** L'autre camp ou un équipier l'a réussie avant. */
+        data object Taken : Stage
+    }
+}
+
+@HiltViewModel
+class MissionViewModel @Inject constructor(
+    handle: SavedStateHandle,
+    private val items: GameItems,
+    private val clock: ServerClock,
+) : ViewModel() {
+
+    private data class Demo(val pad: Int? = null, val running: Boolean = false)
+
+    private val mission: Mission? = handle.get<String>(MISSION_ID)?.let { id ->
+        items.state.value.items?.missions?.find { it.id == id }
+    }
+    private val stage = MutableStateFlow<Stage>(Stage.Briefing)
+    private val demo = MutableStateFlow(Demo())
+    private val retrySeconds = MutableStateFlow(0)
+
+    val state: StateFlow<MissionUiState> = combine(stage, demo, retrySeconds, items.state, ::describe)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            describe(stage.value, demo.value, retrySeconds.value, items.state.value),
+        )
+
+    init {
+        waitForRetry()
+    }
+
+    private fun describe(stage: Stage, demo: Demo, retry: Int, items: ItemsState): MissionUiState {
+        val known = items.items?.missions
+        val gone = known != null && known.none { it.id == mission?.id }
+        val unfinished = stage is Stage.Briefing || stage is Stage.Playing || stage is Stage.Lost
+        return MissionUiState(
+            mission = mission.takeIf { known != null },
+            stage = if (gone && unfinished) Stage.Taken else stage,
+            nearby = items.nearby != null && items.nearby.id == mission?.id,
+            retrySeconds = retry,
+            litPad = demo.pad,
+            showing = demo.running,
+        )
+    }
+
+    fun start() {
+        val mission = mission ?: return
+        val ready = stage.value is Stage.Briefing || stage.value is Stage.Lost
+        if (!ready || !state.value.nearby || retrySeconds.value > 0) return
+        val game = MiniGame.of(mission.challenge)
+        if (game is SequenceGame) demonstrate(game)
+        stage.value = Stage.Playing(game)
+    }
+
+    /** À appeler après chaque coup. */
+    fun check() {
+        val game = (stage.value as? Stage.Playing)?.game ?: return
+        when (game.outcome) {
+            MiniGame.Outcome.PLAYING -> Unit
+            MiniGame.Outcome.WON -> send()
+            MiniGame.Outcome.LOST -> {
+                items.missionFailed()
+                waitForRetry()
+                stage.value = Stage.Lost
+            }
+        }
+    }
+
+    fun press(pad: Int) {
+        val game = (stage.value as? Stage.Playing)?.game as? SequenceGame ?: return
+        if (demo.value.running) return
+        val roundDone = game.press(pad)
+        check()
+        if (roundDone && game.outcome == MiniGame.Outcome.PLAYING) demonstrate(game)
+    }
+
+    private fun demonstrate(game: SequenceGame) {
+        demo.value = Demo(running = true)
+        viewModelScope.launch {
+            delay(PAUSE)
+            for (pad in game.steps) {
+                demo.value = Demo(pad, running = true)
+                delay(LIT)
+                demo.value = Demo(running = true)
+                delay(UNLIT)
+            }
+            demo.value = Demo()
+        }
+    }
+
+    /** Envoie la réussite. Après un refus, le joueur peut la renvoyer sans rejouer. */
+    fun send() {
+        val mission = mission ?: return
+        stage.value = Stage.Sending
+        viewModelScope.launch {
+            val answer = items.finish(mission)
+            stage.value = answer.reward?.let { Stage.Won(it) } ?: Stage.Refused(answer.error ?: ItemError.NETWORK)
+        }
+    }
+
+    private fun waitForRetry() {
+        retrySeconds.value = secondsBeforeRetry()
+        viewModelScope.launch {
+            while (retrySeconds.value > 0) {
+                delay(1000)
+                retrySeconds.value = secondsBeforeRetry()
+            }
+        }
+    }
+
+    private fun secondsBeforeRetry(): Int =
+        ((items.missionRetryAt - clock.now() + 999) / 1000).toInt().coerceAtLeast(0)
+
+    companion object {
+        const val MISSION_ID = "missionId"
+        private const val PAUSE = 700L
+        private const val LIT = 450L
+        private const val UNLIT = 200L
+    }
+}

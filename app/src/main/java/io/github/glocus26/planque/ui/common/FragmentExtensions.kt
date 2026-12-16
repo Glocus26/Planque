@@ -2,6 +2,7 @@ package io.github.glocus26.planque.ui.common
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.view.inputmethod.InputMethodManager
@@ -30,9 +31,9 @@ fun <T> Fragment.collectWhileStarted(flow: Flow<T>, action: (T) -> Unit) {
 }
 
 /** Navigue seulement si [from] est encore l'écran courant : un double appui est sans effet. */
-fun Fragment.navigateFrom(@IdRes from: Int, @IdRes action: Int) {
+fun Fragment.navigateFrom(@IdRes from: Int, @IdRes action: Int, arguments: Bundle? = null) {
     val controller = findNavController()
-    if (controller.currentDestination?.id == from) controller.navigate(action)
+    if (controller.currentDestination?.id == from) controller.navigate(action, arguments)
 }
 
 fun Fragment.setUpHeader(header: ViewHeaderBinding, @StringRes title: Int) {

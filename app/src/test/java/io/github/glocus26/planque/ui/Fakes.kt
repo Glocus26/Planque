@@ -115,6 +115,7 @@ class FakeItemRepository : ItemRepository {
         lastProbe = probeId
         return answer
     }
+    override suspend fun finishMission(missionId: String, position: GeoPoint) = answer.also { requests += "finish $missionId" }
     override suspend fun answerProbe(probeId: String, position: GeoPoint) {
         requests += "answer $probeId"
     }
@@ -125,6 +126,7 @@ object SilentAlerts : GameAlerts {
     override fun revealed() = Unit
     override fun leftZone() = Unit
     override fun itemPicked() = Unit
+    override fun missionNearby() = Unit
     override fun gameOver() = Unit
 }
 

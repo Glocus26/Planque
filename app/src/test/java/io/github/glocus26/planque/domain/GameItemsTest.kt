@@ -146,6 +146,60 @@ class GameItemsTest {
         follow.cancel()
     }
 
+    private fun mission(kind: Mission.Kind) = Mission("m1", kind, Mission.Challenge.SIGNAL, center)
+
+    private fun offer(mission: Mission) {
+        server.answer = ItemAnswer(TeamItems(false, emptyList(), emptyList(), listOf(mission)))
+    }
+
+    @Test
+    fun `a mission opens nearby and holds a little further`() = runTest {
+        offer(mission(Mission.Kind.PUBLIC))
+        val follow = follow()
+        moveTo(25.0)
+        assertNull(items.state.value.nearby)
+        moveTo(10.0)
+        assertEquals("m1", items.state.value.nearby?.id)
+        moveTo(28.0)
+        assertEquals("m1", items.state.value.nearby?.id)
+        moveTo(35.0)
+        assertNull(items.state.value.nearby)
+        follow.cancel()
+    }
+
+    @Test
+    fun `a hunter waiting next to a mission can start it once released`() = runTest {
+        offer(mission(Mission.Kind.RELAY))
+        val follow = follow(Role.HUNTER)
+        moveTo(0.0)
+        assertNull(items.state.value.nearby)
+        advanceTimeBy(5 * 60_000L + 1)
+        assertEquals("m1", items.state.value.nearby?.id)
+        follow.cancel()
+    }
+
+    @Test
+    fun `a quiet mission closes after the last reveal`() = runTest {
+        offer(mission(Mission.Kind.QUIET))
+        val follow = follow()
+        moveTo(0.0)
+        assertEquals("m1", items.state.value.nearby?.id)
+        advanceTimeBy(46 * 60_000L)
+        moveTo(1.0)
+        assertNull(items.state.value.nearby)
+        follow.cancel()
+    }
+
+    @Test
+    fun `tells which side won a public mission`() = runTest {
+        val follow = follow()
+        items.on(TeamEvent.MissionWon(Role.HUNTER))
+        assertEquals(News.PublicMission(ours = false), items.state.value.news)
+        items.on(TeamEvent.MissionWon(Role.FUGITIVE))
+        assertEquals(News.PublicMission(ours = true), items.state.value.news)
+        follow.cancel()
+    }
+
     @Test
     fun `answers a probe only with a known position`() = runTest {
         val follow = follow()

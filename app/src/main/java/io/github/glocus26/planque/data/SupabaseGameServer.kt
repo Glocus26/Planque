@@ -137,6 +137,7 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
             }
             receive(POSITION_EVENT, TeamMessage::Position)
             receive(ITEMS_EVENT) { TeamMessage.ItemsChanged }
+            receive(MISSION_EVENT, TeamMessage::MissionWon)
             receive(PROBE_EVENT, TeamMessage::Probe)
             receive(CONTACT_EVENT, TeamMessage::Contact)
             receive(HEADING_EVENT, TeamMessage::Heading)
@@ -161,6 +162,7 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
     private companion object {
         const val POSITION_EVENT = "position"
         const val ITEMS_EVENT = "items"
+        const val MISSION_EVENT = "mission"
         const val PROBE_EVENT = "probe"
         const val CONTACT_EVENT = "contact"
         const val HEADING_EVENT = "heading"

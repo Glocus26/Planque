@@ -11,8 +11,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -22,6 +24,8 @@ data class ItemsState(
     val items: TeamItems? = null,
     /** Cercles du radar, chacun autour d'un adversaire. */
     val contacts: List<Contact> = emptyList(),
+    /** Mission que le joueur peut commencer là où il est. */
+    val nearby: Mission? = null,
     val news: News? = null,
 ) {
     /** [seenAt] : heure du serveur. */
@@ -38,12 +42,18 @@ data class ItemsState(
         data class NothingFound(val kind: ItemKind) : News
         data class Spotted(val count: Int) : News
 
+        /** Une mission publique a été réussie, par son camp ou par l'autre. */
+        data class PublicMission(val ours: Boolean) : News
+
         /** En degrés depuis le nord, dans le sens des aiguilles d'une montre. */
         data class Heading(val bearing: Int) : News
     }
 }
 
-/** Les objets pendant une partie : ramassage automatique en passant à côté, utilisation, radar et boussole. */
+/**
+ * Les objets et les missions pendant une partie : ramassage automatique en passant à côté, utilisation,
+ * radar et boussole, missions à portée.
+ */
 @Singleton
 class GameItems @Inject constructor(
     private val repository: ItemRepository,
@@ -55,19 +65,27 @@ class GameItems @Inject constructor(
 
     private val reloads = Channel<Unit>(Channel.CONFLATED)
     private var position: GeoPoint? = null
+    private var role: Role? = null
 
     /** La boussole ne répond qu'à celui qui l'utilise ; le radar, à tout le camp. */
     private var ownProbe: String? = null
+
+    /** Heure du serveur avant laquelle le joueur ne peut pas recommencer une mission ratée. */
+    var missionRetryAt = 0L
+        private set
 
     /** Accompagne une partie, tant que l'appel dure. */
     suspend fun follow(role: Role, timeline: Timeline, positions: Flow<LocationTracker.Event.Moved?>) {
         position = null
         ownProbe = null
+        missionRetryAt = 0
+        this.role = role
         try {
             coroutineScope {
                 launch { keepLoaded() }
                 launch { forgetOldNews() }
                 launch { forgetOldContacts() }
+                launch { watchMissions(role, timeline, positions) }
                 positions.filterNotNull().collect { moved ->
                     position = moved.point
                     pickNearby(role, timeline, moved)
@@ -109,6 +127,49 @@ class GameItems @Inject constructor(
         answer.gone?.let { tell(ItemsState.News.Gone(it)) }
     }
 
+    private suspend fun watchMissions(role: Role, timeline: Timeline, positions: Flow<LocationTracker.Event.Moved?>) {
+        // Un chasseur peut attendre son départ à côté d'une mission, sans bouger ensuite.
+        val release = flow {
+            emit(Unit)
+            delay(timeline.releaseAt - clock.now())
+            emit(Unit)
+        }
+        val announced = mutableSetOf<String>()
+        val missions = _state.map { it.items?.missions.orEmpty() }.distinctUntilChanged()
+        combine(positions.filterNotNull(), missions, release) { moved, known, _ -> moved to known }
+            .collect { (moved, known) ->
+                val next = nearestMission(known.filter { it.isOpen(role, timeline) }, moved)
+                _state.update { it.copy(nearby = next) }
+                if (next != null && announced.add(next.id)) alerts.missionNearby()
+            }
+    }
+
+    /** Celle en cours tient un peu plus loin : le GPS bouge même quand le joueur ne bouge pas. */
+    private fun nearestMission(open: List<Mission>, moved: LocationTracker.Event.Moved): Mission? {
+        val current = _state.value.nearby?.let { old -> open.find { it.id == old.id } }
+        val reach = REACH_METERS + minOf(moved.accuracyMeters, MAX_TOLERANCE_METERS)
+        if (current != null && current.point.distanceTo(moved.point) <= reach + MISSION_MARGIN_METERS) return current
+        if (moved.accuracyMeters > MAX_ERROR_METERS) return null
+        return open.filter { it.point.distanceTo(moved.point) <= reach }.minByOrNull { it.point.distanceTo(moved.point) }
+    }
+
+    private fun Mission.isOpen(role: Role, timeline: Timeline): Boolean = when (val phase = timeline.phaseAt(clock.now())) {
+        is Timeline.Phase.HeadStart -> role == Role.FUGITIVE
+        // La mission discrète ne change que la prochaine révélation.
+        is Timeline.Phase.Hunt -> kind != Mission.Kind.QUIET || phase.nextRevealAt != null
+        Timeline.Phase.Over -> false
+    }
+
+    /** Le mini-jeu est réussi : le serveur vérifie que le joueur est sur place et donne la récompense. */
+    suspend fun finish(mission: Mission): ItemAnswer {
+        val from = position ?: return ItemAnswer(items = null, error = ItemError.NO_POSITION)
+        return repository.finishMission(mission.id, from).also(::show)
+    }
+
+    fun missionFailed() {
+        missionRetryAt = clock.now() + RETRY_MISSION_DELAY
+    }
+
     /** null si l'objet a servi. */
     suspend fun use(item: Item): ItemError? {
         val from = position
@@ -139,6 +200,10 @@ class GameItems @Inject constructor(
             }
             is TeamEvent.CompassHeading ->
                 if (event.probeId == ownProbe) tell(ItemsState.News.Heading(event.bearing))
+            is TeamEvent.MissionWon -> {
+                reloads.send(Unit)
+                tell(ItemsState.News.PublicMission(ours = event.by == role))
+            }
             is TeamPosition -> Unit
         }
     }
@@ -175,7 +240,9 @@ class GameItems @Inject constructor(
 
         /** Au-delà, le GPS ne dit pas si le joueur est vraiment à côté. */
         const val MAX_ERROR_METERS = 30f
+        const val MISSION_MARGIN_METERS = 10f
         const val RETRY_DELAY = 10_000L
+        const val RETRY_MISSION_DELAY = 15_000L
         const val ANSWER_TIME = 8_000L
         const val SHOWN_FOR = 30_000L
     }

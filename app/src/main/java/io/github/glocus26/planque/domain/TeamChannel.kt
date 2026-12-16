@@ -16,6 +16,9 @@ sealed interface TeamEvent {
     /** Un objet a été ramassé par le camp. */
     data object ItemsChanged : TeamEvent
 
+    /** Une mission publique vient d'être réussie par ce camp. */
+    data class MissionWon(val by: Role) : TeamEvent
+
     /** Le radar ou la boussole d'un adversaire demande où est ce téléphone. */
     data class Probe(val id: String) : TeamEvent
 

@@ -8,6 +8,7 @@ import android.text.format.DateUtils
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.core.view.doOnLayout
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
@@ -34,6 +35,9 @@ import io.github.glocus26.planque.ui.map.FRANCE
 import io.github.glocus26.planque.ui.map.GameMapView
 import io.github.glocus26.planque.ui.map.MapEngine
 import io.github.glocus26.planque.ui.map.coveredArea
+import io.github.glocus26.planque.ui.mission.MissionFragment
+import io.github.glocus26.planque.ui.mission.MissionViewModel
+import io.github.glocus26.planque.ui.mission.nameRes
 import io.github.glocus26.planque.ui.voice.VoicePanel
 import io.github.glocus26.planque.ui.voice.VoiceViewModel
 import javax.inject.Inject
@@ -139,6 +143,19 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.items.text = getString(R.string.items_owned, owned.size)
         binding.items.setOnClickListener { chooseItem(owned) }
 
+        val mission = state.items.nearby
+        binding.mission.isVisible = mission != null && phase != Phase.Over
+        if (mission != null) {
+            binding.mission.text = getString(R.string.mission_nearby, getString(mission.kind.nameRes))
+            binding.mission.setOnClickListener {
+                navigateFrom(
+                    R.id.gameFragment,
+                    R.id.action_game_to_mission,
+                    bundleOf(MissionViewModel.MISSION_ID to mission.id, MissionFragment.HUNTER to hunter),
+                )
+            }
+        }
+
         // Le vocal vit avec le service de partie.
         binding.voice.root.isVisible = state.session.running
 
@@ -179,7 +196,9 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             } + state.items.contacts.map { GameMapView.Area(it.area, getString(R.string.radar_contact), opponent) },
         )
         binding.backdrop.showItems(
-            state.items.items?.onMap.orEmpty().map { GameMapView.Spot(it.point, getString(it.kind.nameRes)) },
+            state.items.items?.onMap.orEmpty().map { GameMapView.Spot(it.point, getString(it.kind.nameRes)) } +
+                state.items.items?.missions.orEmpty()
+                    .map { GameMapView.Spot(it.point, getString(it.kind.nameRes), ring = true) },
         )
         val teammates = state.session.teammates.mapNotNull { (id, teammate) ->
             names[id]?.let { GameMapView.Marker(teammate.point, it, role, own = false) }

@@ -1,0 +1,136 @@
+package io.github.glocus26.planque.ui.mission
+
+import android.os.Bundle
+import android.view.View
+import androidx.core.view.isVisible
+import androidx.fragment.app.Fragment
+import androidx.fragment.app.viewModels
+import androidx.navigation.fragment.findNavController
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.glocus26.planque.R
+import io.github.glocus26.planque.databinding.FragmentMissionBinding
+import io.github.glocus26.planque.domain.MiniGame
+import io.github.glocus26.planque.domain.SequenceGame
+import io.github.glocus26.planque.domain.SignalGame
+import io.github.glocus26.planque.domain.SyncGame
+import io.github.glocus26.planque.ui.common.collectWhileStarted
+import io.github.glocus26.planque.ui.common.padForSystemBars
+import io.github.glocus26.planque.ui.common.setUpHeader
+import io.github.glocus26.planque.ui.mission.MissionUiState.Stage
+
+@AndroidEntryPoint
+class MissionFragment : Fragment(R.layout.fragment_mission) {
+
+    private val viewModel: MissionViewModel by viewModels()
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val binding = FragmentMissionBinding.bind(view)
+        binding.content.padForSystemBars()
+        setUpHeader(binding.header, R.string.mission_title)
+        pads(binding).forEachIndexed { index, pad ->
+            pad.contentDescription = getString(R.string.mission_pad, index + 1)
+            pad.setOnClickListener { viewModel.press(index) }
+        }
+        binding.sync.onChanged = {
+            binding.sync.game?.let { showScore(binding, it) }
+            viewModel.check()
+        }
+        // Pendant le dessin, l'écran ne doit pas changer : la suite attend la fin de l'image.
+        binding.signal.onAdvanced = { binding.signal.post { followSignal(binding) } }
+        collectWhileStarted(viewModel.state) { render(binding, it) }
+    }
+
+    private fun pads(binding: FragmentMissionBinding) = listOf(binding.pad1, binding.pad2, binding.pad3, binding.pad4)
+
+    private fun render(binding: FragmentMissionBinding, state: MissionUiState) {
+        val mission = state.mission
+        if (mission == null) {
+            leave()
+            return
+        }
+        val stage = state.stage
+        binding.header.title.setText(mission.kind.nameRes)
+        binding.purpose.setText(mission.kind.purposeRes(hunter = arguments?.getBoolean(HUNTER) == true))
+        binding.purpose.isVisible = stage is Stage.Briefing
+        binding.message.setText(
+            when (stage) {
+                Stage.Briefing, is Stage.Playing -> mission.challenge.rulesRes
+                Stage.Lost -> R.string.mission_lost
+                Stage.Sending -> R.string.mission_sending
+                is Stage.Refused -> stage.error.missionRes
+                is Stage.Won -> stage.reward.messageRes
+                Stage.Taken -> R.string.mission_taken
+            },
+        )
+        showGame(binding, state, (stage as? Stage.Playing)?.game)
+        showAction(binding, state)
+    }
+
+    private fun showGame(binding: FragmentMissionBinding, state: MissionUiState, game: MiniGame?) {
+        binding.content.keepScreenOn = game != null
+        binding.score.isVisible = game != null
+        binding.sync.isVisible = game is SyncGame
+        binding.sync.game = game as? SyncGame
+        binding.signal.isVisible = game is SignalGame
+        binding.signal.game = game as? SignalGame
+        binding.sequence.isVisible = game is SequenceGame
+        when (game) {
+            is SyncGame -> showScore(binding, game)
+            is SequenceGame -> {
+                binding.score.text = getString(
+                    if (state.showing) R.string.mission_sequence_watch else R.string.mission_sequence_repeat,
+                    game.round,
+                    SequenceGame.ROUNDS,
+                )
+                pads(binding).forEachIndexed { index, pad ->
+                    pad.isEnabled = !state.showing
+                    pad.alpha = if (!state.showing || state.litPad == index) 1f else UNLIT
+                }
+            }
+            is SignalGame, null -> Unit
+        }
+    }
+
+    private fun showScore(binding: FragmentMissionBinding, game: SyncGame) {
+        val missesLeft = (SyncGame.MISSES_ALLOWED - game.misses).coerceAtLeast(0)
+        binding.score.text = getString(R.string.mission_sync_score, game.hits, SyncGame.HITS, missesLeft)
+    }
+
+    private fun followSignal(binding: FragmentMissionBinding) {
+        val game = binding.signal.game ?: return
+        val score = getString(R.string.mission_signal_score, (game.progress * 100).toInt(), game.secondsLeft)
+        if (binding.score.text.toString() != score) binding.score.text = score
+        viewModel.check()
+    }
+
+    private fun showAction(binding: FragmentMissionBinding, state: MissionUiState) {
+        val stage = state.stage
+        val starting = stage is Stage.Briefing || stage is Stage.Lost
+        binding.action.isVisible = stage !is Stage.Playing && stage !is Stage.Sending
+        binding.action.isEnabled = !starting || (state.nearby && state.retrySeconds == 0)
+        binding.action.text = when {
+            starting && !state.nearby -> getString(R.string.mission_too_far)
+            starting && state.retrySeconds > 0 -> getString(R.string.mission_retry_in, state.retrySeconds)
+            stage is Stage.Lost -> getString(R.string.mission_retry)
+            starting -> getString(R.string.mission_start)
+            stage is Stage.Refused -> getString(R.string.mission_send_again)
+            else -> getString(R.string.mission_back)
+        }
+        binding.action.setOnClickListener {
+            when {
+                starting -> viewModel.start()
+                stage is Stage.Refused -> viewModel.send()
+                else -> leave()
+            }
+        }
+    }
+
+    private fun leave() {
+        findNavController().popBackStack(R.id.missionFragment, true)
+    }
+
+    companion object {
+        const val HUNTER = "hunter"
+        private const val UNLIT = 0.25f
+    }
+}

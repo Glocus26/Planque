@@ -23,11 +23,13 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentGameBinding
+import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.ExtractionZone
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Item
 import io.github.glocus26.planque.domain.Player
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.Sensor
 import io.github.glocus26.planque.domain.Timeline.Phase
 import io.github.glocus26.planque.domain.Timeline.Stage
 import io.github.glocus26.planque.domain.Zone
@@ -146,7 +148,8 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.hint.setText(
             when {
                 out -> R.string.game_hint_captured
-                state.aiming -> R.string.power_aim
+                state.aim == Aim.Power -> R.string.power_aim
+                state.aim is Aim.Camera -> R.string.camera_aim
                 else -> hint(phase, hunter, game.isHost)
             },
         )
@@ -165,8 +168,13 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         val owned = state.items.items?.owned.orEmpty()
         binding.items.isVisible = owned.isNotEmpty() && phase != Phase.Over
         binding.items.isEnabled = !state.busy
-        binding.items.text = getString(R.string.items_owned, owned.size)
-        binding.items.setOnClickListener { chooseItem(owned) }
+        if (state.aim is Aim.Camera) {
+            binding.items.setText(R.string.power_aim_cancel)
+            binding.items.setOnClickListener { viewModel.stopAiming() }
+        } else {
+            binding.items.text = getString(R.string.items_owned, owned.size)
+            binding.items.setOnClickListener { chooseItem(owned) }
+        }
 
         val mission = state.items.nearby
         binding.mission.isVisible = mission != null && phase != Phase.Over
@@ -290,7 +298,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             val detail = when (status) {
                 Status.Ready -> getString(if (ultimate) R.string.power_ultimate_ready else R.string.power_ready)
                 is Status.Active -> if (ran != null) {
-                    getString(if (role == Role.HUNTER) R.string.power_ran_meters else R.string.power_ran_seconds, ran)
+                    getString(if (role == Role.HUNTER && powers.agent == Agent.RABBIT) R.string.power_ran_meters else R.string.power_ran_seconds, ran)
                 } else {
                     getString(R.string.power_active, DateUtils.formatElapsedTime(status.seconds))
                 }
@@ -303,7 +311,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         }
         show(binding.ability, ultimate = false, powers.ability)
         show(binding.ultimate, ultimate = true, powers.ultimate)
-        if (state.aiming) {
+        if (state.aim == Aim.Power) {
             binding.ability.setText(R.string.power_aim_cancel)
             binding.ability.isEnabled = true
             binding.ability.setOnClickListener { viewModel.stopAiming() }
@@ -380,6 +388,9 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         val names = lobby.players.associate { it.id to it.nickname }
         val role = game.self?.role ?: Role.FUGITIVE
         val opponent = if (role == Role.HUNTER) Role.FUGITIVE else Role.HUNTER
+        val traps = state.items.items?.traps.orEmpty()
+        binding.backdrop.showTrails(traps.map { GameMapView.Trail(it.path, if (it.ours) role else opponent) })
+        binding.hack.isVisible = state.hackedSeconds != null
         binding.backdrop.showSignatures(
             lobby.signatures.mapNotNull { signature ->
                 names[signature.playerId]?.let { name ->
@@ -392,14 +403,19 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             } + state.sensors.map { sensor ->
                 val ringing = sensor.id in state.items.ringing
                 val label = when {
-                    sensor.closesAt != null -> R.string.power_confine
+                    sensor.kind == Sensor.Kind.CONFINEMENT -> R.string.power_confine
+                    sensor.kind == Sensor.Kind.BLAST -> R.string.trap_blast
+                    sensor.kind == Sensor.Kind.RETREAT -> R.string.trap_retreat
                     ringing -> R.string.sensor_ringing
                     role == Role.HUNTER == sensor.ours -> R.string.power_camera
                     else -> R.string.power_alarm
                 }
                 // Une alarme qui sonne prend la couleur de l'intrus.
                 GameMapView.Area(sensor.area, getString(label), if (sensor.ours == ringing) opponent else role)
-            } + listOfNotNull(state.items.band?.let { GameMapView.Area(it, "", role) }) +
+            } + traps.filter { it.path.size == 1 }.map { trap ->
+                val area = Zone.Circle(trap.path.single(), CHARGE_RADIUS)
+                GameMapView.Area(area, getString(R.string.trap_charge), if (trap.ours) role else opponent)
+            } + listOfNotNull(state.items.observed?.let { GameMapView.Area(it, "", role) }) +
                 state.items.items?.zones.orEmpty().filterNot { it.ruledOut }.map {
                     val circle = Zone.Circle(it.point, ExtractionZone.RADIUS_METERS)
                     val label = if (state.zonesOpen) R.string.extraction_zone else R.string.extraction_zone_closed
@@ -446,8 +462,14 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         val problem = problem(state, game, phase)
         return when {
             problem != null -> getString(problem)
-            state.confinementSeconds != null && phase != Phase.Over ->
-                getString(R.string.power_confined, DateUtils.formatElapsedTime(state.confinementSeconds))
+            phase == Phase.Over -> null
+            state.escape != null -> getString(
+                if (state.escape.kind == Sensor.Kind.BLAST) R.string.power_blast_warning else R.string.power_confined,
+                DateUtils.formatElapsedTime(state.escape.seconds),
+            )
+            state.retreating -> getString(R.string.power_retreat)
+            state.hackedSeconds != null ->
+                getString(R.string.power_hacked_warning, DateUtils.formatElapsedTime(state.hackedSeconds))
             else -> null
         }
     }
@@ -506,5 +528,6 @@ class GameFragment : Fragment(R.layout.fragment_game) {
     private companion object {
         /** Numéro d'urgence européen. */
         const val EMERGENCY = "112"
+        const val CHARGE_RADIUS = 20
     }
 }

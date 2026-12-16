@@ -15,6 +15,12 @@ enum class ItemKind {
 
     /** Pour les chasseurs : des cercles deux fois plus petits à la prochaine révélation. */
     BEACON,
+
+    /** Pour les chasseurs : dit si un fugitif se trouve dans un secteur choisi sur la carte. */
+    CAMERA,
+
+    /** Pour les chasseurs : montre un fugitif au hasard pendant un moment. */
+    WANTED,
 }
 
 data class Item(val id: String, val kind: ItemKind, val point: GeoPoint)
@@ -32,6 +38,9 @@ data class TeamItems(
     val power: Power? = null,
     val sensors: List<Sensor> = emptyList(),
     val tracking: Tracking? = null,
+    val traps: List<Trap> = emptyList(),
+    /** L'autre camp brouille l'écran jusque-là. */
+    val hackedUntil: Long? = null,
 )
 
 enum class ItemError {
@@ -47,6 +56,12 @@ enum class ItemError {
     /** La capacité se recharge, ou l'ultime a déjà servi. */
     NOT_READY,
     POWER_UNAVAILABLE,
+
+    /** Rien à faire exploser. */
+    NO_TRAP,
+
+    /** Le chasseur doit d'abord s'éloigner d'une explosion. */
+    RETREAT,
 
     /** Le contact est rompu, ou trop de codes faux. */
     NO_CONTACT,
@@ -69,7 +84,10 @@ interface ItemRepository {
     suspend fun load(): ItemAnswer
     suspend fun pick(itemId: String, position: GeoPoint): ItemAnswer
 
-    /** [probeId] identifie les réponses des adversaires, pour un radar ou une boussole. */
+    /**
+     * [probeId] identifie les réponses des adversaires. [position] : d'où part la recherche, ou l'endroit
+     * que regarde une caméra.
+     */
     suspend fun use(itemId: String, probeId: String, position: GeoPoint?): ItemAnswer
 
     suspend fun finishMission(missionId: String, position: GeoPoint): ItemAnswer

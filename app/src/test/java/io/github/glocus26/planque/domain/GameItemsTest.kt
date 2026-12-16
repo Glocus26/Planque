@@ -268,4 +268,31 @@ class GameItemsTest {
         assertEquals(News.StageReached(Timeline.Stage.ZONES), items.state.value.news)
         follow.cancel()
     }
+
+    @Test
+    fun `a camera watches the chosen place and only answers its owner`() = runTest {
+        val follow = follow(Role.HUNTER)
+        moveTo(100.0)
+        val camera = Item("i2", ItemKind.CAMERA, center)
+        assertNull(items.use(camera, at = center))
+        assertEquals(Zone.Circle(center, 150), items.state.value.observed)
+        assertEquals(News.Searching(ItemKind.CAMERA), items.state.value.news)
+        items.on(TeamEvent.Watched("other"))
+        assertEquals(News.Searching(ItemKind.CAMERA), items.state.value.news)
+        items.on(TeamEvent.Watched(server.lastProbe))
+        assertEquals(News.Watched, items.state.value.news)
+        follow.cancel()
+    }
+
+    @Test
+    fun `a decoy leaves the map once found`() = runTest {
+        val follow = follow(Role.HUNTER)
+        val area = Zone.Circle(center, 40)
+        items.on(TeamEvent.RadarContact(area, playerId = "u2"))
+        items.on(TeamEvent.RadarContact(area, playerId = "u3"))
+        items.on(TeamEvent.DecoyFound("u2"))
+        assertEquals(listOf("u3"), items.state.value.contacts.map { it.playerId })
+        assertEquals(News.DecoyFound, items.state.value.news)
+        follow.cancel()
+    }
 }

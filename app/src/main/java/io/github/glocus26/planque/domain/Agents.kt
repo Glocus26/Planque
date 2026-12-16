@@ -8,7 +8,7 @@ import kotlin.math.sin
  * pour un fugitif et pour un chasseur. Le serveur décide de leurs effets.
  */
 enum class Agent {
-    PHANTOM, WATCHER, SCOUT, RABBIT;
+    PHANTOM, WATCHER, SCOUT, RABBIT, BOMBER, PRANK;
 
     /** Le joueur doit d'abord montrer une direction. */
     fun needsDirection(ultimate: Boolean): Boolean = this == SCOUT && !ultimate
@@ -27,15 +27,29 @@ data class Power(
     val ultimateUntil: Long? = null,
 )
 
-/** Cercle posé par un pouvoir : alarme ou caméra, ou zone de confinement. */
+/** Cercle posé par un pouvoir. */
 data class Sensor(
     val id: String,
     val area: Zone.Circle,
     val ours: Boolean,
     val until: Long,
-    /** Pour un confinement : l'heure à laquelle il faut en être sorti. null pour une alarme. */
+    /** Pour un confinement ou une explosion : l'heure à laquelle il faut en être sorti. */
     val closesAt: Long? = null,
-)
+    val kind: Kind = Kind.ALARM,
+) {
+    enum class Kind {
+        /** Alarme d'un fugitif ou caméra d'un chasseur. */
+        ALARM,
+        CONFINEMENT,
+        BLAST,
+
+        /** Le joueur, soufflé par une explosion, doit s'en éloigner avant de chercher un contact. */
+        RETREAT,
+    }
+}
+
+/** Fil tendu par un Artificier, ou la charge qu'il laisse une fois franchi ([path] n'a alors qu'un point). */
+data class Trap(val id: String, val path: List<GeoPoint>, val ours: Boolean)
 
 /** Le serveur attend la position du joueur, parce qu'un pouvoir le concerne. */
 data class Tracking(

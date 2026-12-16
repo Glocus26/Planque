@@ -49,6 +49,8 @@ sealed interface TeamMessage {
     data class Contact(val content: JsonObject) : TeamMessage
     data class Heading(val content: JsonObject) : TeamMessage
     data class Alarm(val content: JsonObject) : TeamMessage
+    data class Watched(val content: JsonObject) : TeamMessage
+    data class Decoy(val content: JsonObject) : TeamMessage
 }
 
 class GameServerException(cause: Throwable) : Exception(cause)

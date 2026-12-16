@@ -65,12 +65,12 @@ class GamePowersTest {
         assertEquals(ItemError.POWER_UNAVAILABLE, items.usePower(ultimate = false))
         assertNull(items.usePower(ultimate = false, towards = center.moved(0.0, -300.0)))
         assertTrue("ability 270" in server.requests)
-        val band = checkNotNull(items.state.value.band)
+        val band = checkNotNull(items.state.value.observed)
         assertTrue(center.moved(40.0, -500.0) in band)
         assertFalse(center.moved(60.0, -500.0) in band)
         assertFalse(center.moved(0.0, 50.0) in band)
         advanceTimeBy(12_001)
-        assertNull(items.state.value.band)
+        assertNull(items.state.value.observed)
         follow.cancel()
     }
 

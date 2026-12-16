@@ -383,12 +383,12 @@ const places = (count) =>
   Array.from({ length: count }, (_, i) => point(48.848 + (i % 20) * 0.0002, 2.35 + Math.floor(i / 20) * 0.0004));
 /** Sans objet ni mission : seulement les trois zones d’extraction. */
 const launch = () => call(1, 'start_game', JSON.stringify(places(3)));
-/** Partie lancée avec 12 objets : 1 et 3 chasseurs, 2 et 4 fugitifs, chasseurs lâchés depuis 1 min. */
+/** Partie lancée avec 18 objets : 1 et 3 chasseurs, 2 et 4 fugitifs, chasseurs lâchés depuis 1 min. */
 async function itemGame(minutes = 6) {
   const { id } = await readyGame(2, 3, 4);
   await call(1, 'set_player_role', users[3], 'hunter');
-  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 12, 6);
-  const lobby = await call(1, 'start_game', JSON.stringify(places(21)));
+  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 18, 6);
+  const lobby = await call(1, 'start_game', JSON.stringify(places(27)));
   assert.ok(lobby.started_at, JSON.stringify(lobby));
   await ago(minutes);
   return id;
@@ -412,7 +412,7 @@ test('objets : le serveur tire leur contenu, dans la zone seulement', async () =
   const counts = Object.fromEntries(rows.map((r) => [r.kind, r.n]));
   assert.equal(counts.talkie, 2);
   assert.equal(Object.values(counts).reduce((a, b) => a + b), 12);
-  for (const kind of ['radar', 'compass', 'jammer', 'beacon']) assert.ok(counts[kind] >= 2, kind);
+  for (const kind of ['radar', 'compass', 'jammer', 'beacon', 'camera', 'wanted']) assert.ok(counts[kind] >= 1, kind);
   await call(1, 'stop_game');
   assert.equal((await db.query('select 1 from public.items')).rows.length, 0);
 });
@@ -420,7 +420,7 @@ test('objets : le serveur tire leur contenu, dans la zone seulement', async () =
 test('objets : chaque camp ne voit que les siens', async () => {
   await itemGame();
   const kinds = async (user) => [...new Set((await call(user, 'get_items')).items.map((i) => i.kind))].sort();
-  assert.deepEqual(await kinds(1), ['beacon', 'compass', 'radar', 'talkie']);
+  assert.deepEqual(await kinds(1), ['beacon', 'camera', 'compass', 'radar', 'talkie', 'wanted']);
   assert.deepEqual(await kinds(2), ['compass', 'jammer', 'radar', 'talkie']);
   assert.deepEqual(await call(5, 'get_items'), { error: 'not_in_game' });
   await assert.rejects(as(1, 'select * from public.items'), /permission denied/);
@@ -558,8 +558,8 @@ const missionIds = async (user) => (await call(user, 'get_items')).missions.map(
 test('missions : réparties, et la discrète cachée aux chasseurs', async () => {
   await itemGame(13);
   const kinds = async (user) => (await call(user, 'get_items')).missions.map((m) => m.kind).sort();
-  assert.deepEqual(await kinds(1), ['public', 'public', 'relay', 'relay']);
-  assert.deepEqual(await kinds(2), ['public', 'public', 'quiet', 'quiet', 'relay', 'relay']);
+  assert.deepEqual(await kinds(1), ['public', 'public', 'relay', 'vault']);
+  assert.deepEqual(await kinds(2), ['public', 'public', 'quiet', 'quiet', 'relay', 'vault']);
   for (const { challenge } of await missions('relay')) assert.equal(challenge, 'signal');
   // Jamais au même endroit qu'un objet.
   const { rows } = await db.query('select 1 from public.items i join public.missions m using (lat, lng)');
@@ -844,7 +844,7 @@ const report = (user, at = here, trail = null) =>
 const powersAgo = (seconds) => db.query(`
   update public.powers set used_at = used_at - make_interval(secs => $1), until_at = until_at - make_interval(secs => $1),
     state = (select coalesce(jsonb_object_agg(key, case
-      when jsonb_typeof(value) = 'object' then value || jsonb_build_object('at', (value ->> 'at')::float8 - $1::float8)
+      when value ? 'at' then value || jsonb_build_object('at', (value ->> 'at')::float8 - $1::float8)
       when key = 'running_at' then to_jsonb((value #>> '{}')::float8 - $1::float8) else value end), '{}') from jsonb_each(state))`, [seconds]);
 const north = (m) => point(here.lat + m / 111320, here.lng);
 const told = async (event) => (await events(event)).map((m) => m.payload);
@@ -856,7 +856,7 @@ test('agents : choisis au salon, tirés au sort sinon, figés en partie', async 
   assert.equal(player(await call(2, 'set_agent', 'rabbit'), 2).agent, 'rabbit');
   const lobby = await launch();
   assert.equal(player(lobby, 2).agent, 'rabbit');
-  assert.ok(lobby.players.every((p) => ['phantom', 'watcher', 'scout', 'rabbit'].includes(p.agent)));
+  assert.ok(lobby.players.every((p) => ['phantom', 'watcher', 'scout', 'rabbit', 'bomber', 'prank'].includes(p.agent)));
   assert.equal((await call(2, 'set_agent', 'scout')).error, 'already_started');
   assert.equal((await power(2)).error, 'unavailable'); // avant le départ
 });
@@ -1140,4 +1140,163 @@ test('vocal : le salon change quand un camp change, et un capturé n’en a plus
   await db.query('update public.game_players set captured_at = now() where user_id = $1', [users[2]]);
   assert.notEqual(await room(4), before);
   assert.deepEqual(await call(2, 'voice_access'), { error: 'not_in_game' });
+});
+
+// Pièges, illusions, coffre-fort -------------------------------------------------------------------
+
+const east = (n, e) => point(here.lat + n / 111320, here.lng + e / (111320 * Math.cos((here.lat * Math.PI) / 180)));
+// Recule aussi les positions retenues par les pièges.
+const trapsAgo = async (seconds) => {
+  await powersAgo(seconds);
+  await db.query(`update public.powers set state = jsonb_set(state, '{last}', (
+    select jsonb_object_agg(key, value || jsonb_build_object('at', (value ->> 'at')::float8 - $1::float8))
+    from jsonb_each(state -> 'last'))) where state ? 'last'`, [seconds]);
+};
+/** Le joueur court 100 m vers le nord et laisse un fil derrière lui. */
+async function layWire(user) {
+  assert.equal((await power(user)).error, undefined);
+  let last;
+  for (let i = 0; i <= 5; i++) {
+    last = await report(user, north(i * 20));
+    await trapsAgo(5);
+  }
+  return last;
+}
+
+test('artificier : 20 s de course tendent un fil, que seul son camp voit', async () => {
+  await agentGame({ 2: 'bomber' });
+  const last = await layWire(2);
+  assert.ok(last.ran === null || last.ran >= 20);
+  const [wire] = (await items(4)).traps;
+  assert.equal(wire.kind, 'wire');
+  assert.equal(wire.ours, true);
+  assert.ok(wire.path.length >= 5);
+  assert.deepEqual((await items(1)).traps, []);
+
+  // Passer à côté ne déclenche rien ; le franchir repère le chasseur et laisse une charge.
+  await report(1, east(50, -100));
+  await trapsAgo(5);
+  assert.equal((await report(1, east(50, -60))).spotted, false);
+  await trapsAgo(5);
+  await forget();
+  assert.equal((await report(1, east(50, 20))).spotted, true);
+  const [contact] = await told('contact');
+  assert.equal(contact.player_id, users[1]);
+  assert.deepEqual((await items(2)).traps.map((t) => t.kind), ['charge']);
+  assert.equal((await report(1, east(50, 40))).spotted, true); // encore repéré quelques secondes
+  await trapsAgo(11);
+  assert.equal((await report(1, east(50, 60))).spotted, false);
+});
+
+test('artificier : marcher ne tend pas de fil', async () => {
+  await agentGame({ 2: 'bomber' });
+  await power(2);
+  for (let i = 0; i <= 6; i++) {
+    await report(2, north(i * 6));
+    await trapsAgo(5);
+  }
+  assert.deepEqual((await items(2)).traps, []);
+});
+
+test('réaction en chaîne : un chasseur soufflé doit s’éloigner avant de chercher un contact', async () => {
+  await agentGame({ 2: 'bomber' });
+  assert.equal((await power(2, true)).error, 'no_trap');
+  await layWire(2);
+  assert.equal((await power(2, true)).error, undefined);
+  assert.deepEqual((await items(2)).traps, []);
+  const [blast] = (await items(1)).sensors;
+  assert.equal(blast.kind, 'blast');
+  assert.ok(blast.closes_at < blast.until);
+  await report(1, north(50));
+  assert.equal((await touch(1, 2, 901)).error, undefined);
+  await trapsAgo(16);
+  await report(1, north(50));
+  await report(3, north(500));
+  await noPause();
+  assert.equal((await call(1, 'start_contact', probe(902), here.lat, here.lng)).error, 'retreat');
+  assert.equal((await call(3, 'start_contact', probe(903), here.lat, here.lng)).error, undefined);
+  assert.deepEqual((await items(1)).sensors.map((s) => s.kind).filter((k) => k === 'retreat'), ['retreat']);
+  assert.ok(!(await items(3)).sensors.some((s) => s.kind === 'retreat'));
+  await report(1, north(300));
+  assert.equal((await call(1, 'start_contact', probe(904), here.lat, here.lng)).error, undefined);
+});
+
+test('cordon : visible des fugitifs, et son explosion les repère', async () => {
+  await agentGame({ 1: 'bomber' });
+  await layWire(1);
+  assert.deepEqual((await items(2)).traps.map((t) => [t.kind, t.ours]), [['wire', false]]);
+  await power(1, true);
+  await trapsAgo(16);
+  assert.equal((await report(2, north(60))).spotted, true);
+  assert.equal((await report(4, north(400))).spotted, false);
+});
+
+test('leurre : un faux joueur identique à un vrai, jusqu’à ce qu’on l’approche', async () => {
+  await agentGame({ 2: 'prank' });
+  await forget();
+  await power(2);
+  const [fake] = await told('contact');
+  assert.equal(fake.player_id, users[2]);
+  assert.equal(fake.radius, 40);
+  assert.ok(meters(fake.center, here) < 90);
+  await report(2, here);
+  assert.equal((await told('contact')).length, 2);
+  await report(1, north(400));
+  assert.deepEqual(await told('decoy'), []);
+  await report(1, fake.center);
+  await report(1, (await db.query("select lat, lng from public.powers where effect = 'decoy'")).rows[0]);
+  assert.deepEqual((await told('decoy'))[0], { player_id: users[2] });
+  assert.equal((await items(1)).track, null);
+});
+
+test('piratage : seulement les écrans d’en face', async () => {
+  await agentGame({ 1: 'prank' });
+  await power(1, true);
+  assert.ok((await items(2)).hacked_until);
+  assert.equal((await items(3)).hacked_until, null);
+  await powersAgo(46);
+  assert.equal((await items(2)).hacked_until, null);
+});
+
+test('caméra urbaine : dit qu’un fugitif est là, jamais où ni qui', async () => {
+  const id = await itemGame();
+  const [camera] = await stored('camera');
+  assert.equal((await pick(2, camera)).error, 'unavailable');
+  await pick(1, camera);
+  await forget();
+  const spot = north(300);
+  assert.equal((await call(1, 'use_item', camera.id, probe(950), spot.lat, spot.lng)).error, undefined);
+  await call(2, 'answer_probe', probe(950), here.lat, here.lng);
+  assert.deepEqual(await events('watched'), []);
+  await call(4, 'answer_probe', probe(950), north(250).lat, north(250).lng);
+  assert.deepEqual(await events('watched'), [{ topic: await topic(id, 'hunter'), payload: { probe: probe(950) } }]);
+  assert.deepEqual(await events('contact'), []);
+});
+
+test('avis de recherche : un seul fugitif repéré, 30 s', async () => {
+  await itemGame();
+  const [wanted] = await stored('wanted');
+  await pick(1, wanted);
+  assert.equal((await call(1, 'use_item', wanted.id, probe(960), null, null)).error, undefined);
+  const spotted = [(await report(2)).spotted, (await report(4)).spotted];
+  assert.deepEqual(spotted.sort(), [false, true]);
+  assert.equal((await call(1, 'use_item', wanted.id, probe(961), null, null)).error, 'unavailable');
+  await powersAgo(31);
+  assert.equal((await report(2)).spotted || (await report(4)).spotted, false);
+});
+
+test('coffre-fort : au premier camp, la vraie sortie ou tous les fugitifs', async () => {
+  await itemGame(13);
+  const [vault] = await missions('vault');
+  assert.equal(vault.challenge, 'safe');
+  assert.equal((await call(2, 'finish_mission', vault.id, vault.lat + 0.001, vault.lng)).error, 'unavailable');
+  assert.equal((await finish(2, vault)).reward, 'exit');
+  const { rows } = await db.query('select is_real from public.extraction_zones where not ruled_out');
+  assert.deepEqual(rows, [{ is_real: true }]);
+  assert.equal((await finish(1, vault)).error, 'unavailable');
+  assert.ok(!(await missionIds(4)).includes(vault.id));
+
+  await db.exec('delete from public.mission_wins');
+  assert.equal((await finish(1, vault)).reward, 'spot');
+  assert.equal((await report(2)).spotted, true);
 });

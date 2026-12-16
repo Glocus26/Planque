@@ -15,6 +15,7 @@ import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Item
 import io.github.glocus26.planque.domain.ItemError
+import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.ItemsState
 import io.github.glocus26.planque.domain.Power
 import io.github.glocus26.planque.domain.Sensor
@@ -56,10 +57,14 @@ data class GameUiState(
     val items: ItemsState = ItemsState(),
     /** null si le joueur ne peut pas en utiliser en ce moment. */
     val powers: PowersState? = null,
-    /** Le joueur doit montrer une direction sur la carte. */
-    val aiming: Boolean = false,
-    /** Temps pour sortir du confinement où se trouve le joueur. */
-    val confinementSeconds: Long? = null,
+    /** Le joueur doit montrer un endroit sur la carte. */
+    val aim: Aim? = null,
+    /** Le joueur est dans un cercle qu'il doit quitter à temps. */
+    val escape: Escape? = null,
+    /** Il doit s'éloigner d'une explosion avant de chercher un contact. */
+    val retreating: Boolean = false,
+    /** Durée du piratage de l'écran. */
+    val hackedSeconds: Long? = null,
     val sensors: List<Sensor> = emptyList(),
     val busy: Boolean = false,
     val error: GameError? = null,
@@ -73,6 +78,16 @@ data class GameUiState(
     /** Consignes de sécurité à montrer avant la première partie. */
     val safetyUnread: Boolean = false,
 )
+
+sealed interface Aim {
+    /** Une direction à observer. */
+    data object Power : Aim
+
+    /** Un secteur à surveiller. */
+    data class Camera(val item: Item) : Aim
+}
+
+data class Escape(val kind: Sensor.Kind, val seconds: Long)
 
 /** [by] : qui l'a demandée, null s'il est parti. */
 data class Pause(val by: String?, val canResume: Boolean)
@@ -100,14 +115,14 @@ class GameViewModel @Inject constructor(
         val busy: Boolean = false,
         val error: GameError? = null,
         val itemError: ItemError? = null,
-        val aiming: Boolean = false,
+        val aim: Aim? = null,
     )
 
     /** Ce que le service de partie tient à jour. */
     private data class Live(val session: SessionState, val items: ItemsState, val access: Access, val settings: Settings)
 
     private val action = MutableStateFlow(Action())
-    private val aiming = MutableStateFlow(false)
+    private val aim = MutableStateFlow<Aim?>(null)
     private val resumeFailed = MutableStateFlow(false)
 
     /** Endroit de la carte à retrouver quand l'écran est recréé. */
@@ -118,7 +133,7 @@ class GameViewModel @Inject constructor(
         combine(
             games.state,
             combine(session.state, items.state, access.state, settings.settings, ::Live),
-            combine(action, aiming) { action, aiming -> action.copy(aiming = aiming) },
+            combine(action, aim) { action, aim -> action.copy(aim = aim) },
             resumeFailed,
             seconds(),
             ::describe,
@@ -163,11 +178,15 @@ class GameViewModel @Inject constructor(
             encounters = encounters,
             encounterSeconds = encounters.maxOfOrNull { secondsUntil(it.expiresAt, now) } ?: 0,
             powers = live.items.items?.power?.takeIf { phase is Timeline.Phase.Hunt && live.session.running }?.let { describe(it, now) },
-            aiming = action.aiming && phase is Timeline.Phase.Hunt,
-            confinementSeconds = live.items.items?.sensors.orEmpty().firstNotNullOfOrNull { sensor ->
+            aim = action.aim.takeIf { phase is Timeline.Phase.Hunt },
+            escape = live.items.items?.sensors.orEmpty().firstNotNullOfOrNull { sensor ->
                 val here = live.session.own?.point
                 sensor.closesAt?.takeIf { it > now && !sensor.ours && here != null && here in sensor.area }
-            }?.let { secondsUntil(it, now) },
+                    ?.let { Escape(sensor.kind, secondsUntil(it, now)) }
+            },
+            retreating = live.items.items?.sensors.orEmpty().any { it.kind == Sensor.Kind.RETREAT && it.until > now },
+            hackedSeconds = live.items.items?.hackedUntil?.takeIf { it > now && phase != Timeline.Phase.Over }
+                ?.let { secondsUntil(it, now) },
             sensors = live.items.items?.sensors.orEmpty().filter { it.until > now },
             session = live.session,
             items = live.items,
@@ -223,24 +242,33 @@ class GameViewModel @Inject constructor(
         }
     }
 
-    fun use(item: Item) = act { items.use(item) }
+    /** La caméra attend que le joueur touche la carte. */
+    fun use(item: Item) {
+        if (item.kind == ItemKind.CAMERA) aim.value = Aim.Camera(item) else act { items.use(item) }
+    }
 
     fun contact() = act { items.contact() }
 
     /** Un pouvoir qui vise attend que le joueur touche la carte. */
     fun usePower(ultimate: Boolean) {
         val agent = items.state.value.items?.power?.agent ?: return
-        if (agent.needsDirection(ultimate)) aiming.value = true else act { items.usePower(ultimate) }
+        if (agent.needsDirection(ultimate)) aim.value = Aim.Power else act { items.usePower(ultimate) }
     }
 
     fun aimAt(point: GeoPoint) {
-        if (!aiming.value || action.value.busy) return
-        aiming.value = false
-        act { items.usePower(ultimate = false, towards = point) }
+        val target = aim.value ?: return
+        if (action.value.busy) return
+        aim.value = null
+        act {
+            when (target) {
+                Aim.Power -> items.usePower(ultimate = false, towards = point)
+                is Aim.Camera -> items.use(target.item, at = point)
+            }
+        }
     }
 
     fun stopAiming() {
-        aiming.value = false
+        aim.value = null
     }
 
     private fun act(request: suspend () -> ItemError?) {

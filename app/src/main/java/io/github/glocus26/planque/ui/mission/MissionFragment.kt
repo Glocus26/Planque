@@ -9,7 +9,10 @@ import androidx.navigation.fragment.findNavController
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentMissionBinding
+import io.github.glocus26.planque.databinding.ViewWireBinding
+import io.github.glocus26.planque.domain.DefuseGame
 import io.github.glocus26.planque.domain.MiniGame
+import io.github.glocus26.planque.domain.SafeGame
 import io.github.glocus26.planque.domain.SequenceGame
 import io.github.glocus26.planque.domain.SignalGame
 import io.github.glocus26.planque.domain.SyncGame
@@ -33,6 +36,12 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
         }
         binding.sync.onChanged = {
             binding.sync.game?.let { showScore(binding, it) }
+            viewModel.check()
+        }
+        binding.safe.onTurned = { binding.safe.game?.let { showScore(binding, it) } }
+        binding.safeTry.setOnClickListener {
+            binding.safe.tryNumber()
+            binding.safe.game?.let { showScore(binding, it) }
             viewModel.check()
         }
         // Pendant le dessin, l'écran ne doit pas changer : la suite attend la fin de l'image.
@@ -77,6 +86,10 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
         binding.signal.isVisible = game is SignalGame
         binding.signal.game = game as? SignalGame
         binding.sequence.isVisible = game is SequenceGame
+        binding.safe.isVisible = game is SafeGame
+        binding.safe.game = game as? SafeGame
+        binding.safeTry.isVisible = game is SafeGame
+        binding.defuse.isVisible = game is DefuseGame
         when (game) {
             is SyncGame -> showScore(binding, game)
             is SequenceGame -> {
@@ -90,6 +103,8 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
                     pad.alpha = if (!state.showing || state.litPad == index) 1f else UNLIT
                 }
             }
+            is SafeGame -> showScore(binding, game)
+            is DefuseGame -> showBomb(binding, game)
             is SignalGame, null -> Unit
         }
     }
@@ -97,6 +112,29 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
     private fun showScore(binding: FragmentMissionBinding, game: SyncGame) {
         val missesLeft = (SyncGame.MISSES_ALLOWED - game.misses).coerceAtLeast(0)
         binding.score.text = getString(R.string.mission_sync_score, game.hits, SyncGame.HITS, missesLeft)
+    }
+
+    private fun showScore(binding: FragmentMissionBinding, game: SafeGame) {
+        val missesLeft = (SafeGame.MISSES_ALLOWED - game.misses).coerceAtLeast(0)
+        binding.score.text = getString(R.string.mission_safe_score, game.found, SafeGame.ROUNDS, missesLeft)
+        binding.safeTry.text = getString(R.string.mission_safe_try, game.number)
+    }
+
+    private fun showBomb(binding: FragmentMissionBinding, game: DefuseGame) {
+        val bomb = (game.defused + 1).coerceAtMost(DefuseGame.BOMBS)
+        binding.score.text = getString(R.string.mission_defuse_score, bomb, DefuseGame.BOMBS, game.secondsLeft)
+        // Redessiner les fils à chaque seconde ferait perdre un appui en cours.
+        if (binding.wires.tag === game.bomb) return
+        binding.wires.tag = game.bomb
+        binding.notice.text = requireContext().describe(game.bomb.rules)
+        binding.wires.removeAllViews()
+        game.bomb.wires.forEachIndexed { index, wire ->
+            ViewWireBinding.inflate(layoutInflater, binding.wires, true).apply {
+                name.text = getString(R.string.wire_line, index + 1, getString(wire.nameRes))
+                line.setBackgroundColor(requireContext().getColor(wire.colorRes))
+                root.setOnClickListener { viewModel.cut(index) }
+            }
+        }
     }
 
     private fun followSignal(binding: FragmentMissionBinding) {

@@ -18,6 +18,7 @@ import io.github.glocus26.planque.domain.TeamItems
 import io.github.glocus26.planque.domain.Timeline.Phase
 import io.github.glocus26.planque.domain.VoiceChat
 import io.github.glocus26.planque.domain.moved
+import io.github.glocus26.planque.ui.game.Aim
 import io.github.glocus26.planque.ui.game.GameViewModel
 import io.github.glocus26.planque.ui.game.PowersState
 import io.github.glocus26.planque.ui.game.PowersState.Status
@@ -116,7 +117,7 @@ class GameViewModelTest {
 
         viewModel.aimAt(place.moved(300.0, 0.0)) // un simple toucher de la carte
         viewModel.usePower(ultimate = false)
-        assertTrue(viewModel.state.first { it.aiming }.aiming)
+        assertEquals(Aim.Power, viewModel.state.first { it.aim != null }.aim)
         assertTrue(itemServer.requests.none { it.startsWith("ability") })
         viewModel.aimAt(place.moved(300.0, 0.0))
         runCurrent()

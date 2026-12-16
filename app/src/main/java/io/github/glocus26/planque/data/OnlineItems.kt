@@ -17,6 +17,7 @@ import io.github.glocus26.planque.domain.Power
 import io.github.glocus26.planque.domain.Sensor
 import io.github.glocus26.planque.domain.TeamItems
 import io.github.glocus26.planque.domain.Tracking
+import io.github.glocus26.planque.domain.Trap
 import io.github.glocus26.planque.domain.Zone
 import java.io.IOException
 import javax.inject.Inject
@@ -146,6 +147,8 @@ private data class ItemsDto(
     val power: PowerDto? = null,
     val sensors: List<SensorDto> = emptyList(),
     val track: TrackDto? = null,
+    val traps: List<TrapDto> = emptyList(),
+    @SerialName("hacked_until") val hackedUntil: Long? = null,
     val picked: String? = null,
     val gone: String? = null,
     val reward: String? = null,
@@ -165,8 +168,10 @@ private data class ItemsDto(
                 zones = zones.map { ExtractionZone(it.id, it.center.toDomain(), it.ruledOut) },
                 encounters = contacts.map { Encounter(it.playerId, it.expiresAt, it.code?.let(CaptureCode::parse)) },
                 power = power?.toDomain(),
-                sensors = sensors.map { it.toDomain() },
+                sensors = sensors.mapNotNull { it.toDomain() },
                 tracking = track?.toDomain(),
+                traps = traps.map { trap -> Trap(trap.id, trap.path.map { it.toDomain() }, trap.ours) },
+                hackedUntil = hackedUntil,
             )
         },
         picked = picked?.let(KINDS::get),
@@ -180,6 +185,8 @@ private data class ItemsDto(
             "no_contact" -> ItemError.NO_CONTACT
             "wrong_code" -> ItemError.WRONG_CODE
             "not_ready" -> ItemError.NOT_READY
+            "no_trap" -> ItemError.NO_TRAP
+            "retreat" -> ItemError.RETREAT
             else -> ItemError.UNAVAILABLE
         },
     )
@@ -233,14 +240,20 @@ private data class PowerDto(
 @Serializable
 private data class SensorDto(
     val id: String,
+    val kind: String,
     val ours: Boolean,
     val center: PointDto,
     val radius: Int,
     val until: Long,
     @SerialName("closes_at") val closesAt: Long? = null,
 ) {
-    fun toDomain() = Sensor(id, Zone.Circle(center.toDomain(), radius), ours, until, closesAt)
+    /** null pour un pouvoir que cette version de l'app ne connaît pas. */
+    fun toDomain(): Sensor? =
+        SENSORS[kind]?.let { Sensor(id, Zone.Circle(center.toDomain(), radius), ours, until, closesAt, it) }
 }
+
+@Serializable
+private data class TrapDto(val id: String, val ours: Boolean, val path: List<PointDto>)
 
 @Serializable
 private data class TrackDto(val until: Long, val every: Long, val trail: Boolean = false) {
@@ -256,12 +269,15 @@ private val MISSION_KINDS = mapOf(
     "quiet" to Mission.Kind.QUIET,
     "public" to Mission.Kind.PUBLIC,
     "relay" to Mission.Kind.RELAY,
+    "vault" to Mission.Kind.VAULT,
 )
 
 private val CHALLENGES = mapOf(
     "sync" to Mission.Challenge.SYNC,
     "sequence" to Mission.Challenge.SEQUENCE,
     "signal" to Mission.Challenge.SIGNAL,
+    "defuse" to Mission.Challenge.DEFUSE,
+    "safe" to Mission.Challenge.SAFE,
 )
 
 private val REWARDS = mapOf(
@@ -270,6 +286,15 @@ private val REWARDS = mapOf(
     "scan" to MissionReward.SCAN,
     "radar" to MissionReward.RADAR,
     "compass" to MissionReward.COMPASS,
+    "exit" to MissionReward.EXIT,
+    "spot" to MissionReward.SPOT,
+)
+
+private val SENSORS = mapOf(
+    "sensor" to Sensor.Kind.ALARM,
+    "confine" to Sensor.Kind.CONFINEMENT,
+    "blast" to Sensor.Kind.BLAST,
+    "retreat" to Sensor.Kind.RETREAT,
 )
 
 private val KINDS = mapOf(
@@ -278,4 +303,6 @@ private val KINDS = mapOf(
     "compass" to ItemKind.COMPASS,
     "jammer" to ItemKind.JAMMER,
     "beacon" to ItemKind.BEACON,
+    "camera" to ItemKind.CAMERA,
+    "wanted" to ItemKind.WANTED,
 )

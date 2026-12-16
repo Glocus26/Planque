@@ -69,6 +69,45 @@
                     android:contentDescription="@string/mission_signal_target"
                     android:visibility="gone" />
 
+                <io.github.glocus26.planque.ui.mission.SafeView
+                    android:id="@+id/safe"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="14dp"
+                    android:contentDescription="@string/mission_safe_dial"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/safe_try"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="14dp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/defuse"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/notice"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:lineSpacingExtra="4dp"
+                        android:textAppearance="@style/Text.Planque"
+                        android:textColor="@color/text_primary" />
+
+                    <LinearLayout
+                        android:id="@+id/wires"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
                 <LinearLayout
                     android:id="@+id/sequence"
                     android:layout_width="match_parent"

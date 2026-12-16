@@ -10,6 +10,13 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <io.github.glocus26.planque.ui.game.HackView
+        android:id="@+id/hack"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <View
         android:layout_width="match_parent"
         android:layout_height="132dp"

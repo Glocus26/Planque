@@ -137,4 +137,15 @@ class MissionViewModelTest {
         runCurrent()
         assertNull(closed.state.value.mission)
     }
+
+    @Test
+    fun `a bomb left alone explodes after a minute`() = runTest(dispatcher) {
+        server.answer = known(listOf(mission.copy(challenge = Mission.Challenge.DEFUSE)))
+        val viewModel = open()
+        viewModel.start()
+        advanceTimeBy(30_100)
+        assertEquals(30, viewModel.state.value.defusing?.secondsLeft)
+        advanceTimeBy(30_000)
+        assertEquals(Stage.Lost, viewModel.stage)
+    }
 }

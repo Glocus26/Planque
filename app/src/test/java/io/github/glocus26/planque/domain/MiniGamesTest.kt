@@ -88,4 +88,58 @@ class MiniGamesTest {
         assertEquals(0f, game.progress, 0f)
         assertEquals(Outcome.LOST, game.outcome)
     }
+
+    @Test
+    fun `the first true line of the notice names the wire to cut`() {
+        val bomb = DefuseGame.Bomb(
+            listOf(DefuseGame.Wire.RED, DefuseGame.Wire.BLUE, DefuseGame.Wire.RED),
+            listOf(
+                DefuseGame.Rule(DefuseGame.Condition.Missing(DefuseGame.Wire.BLUE), 0),
+                DefuseGame.Rule(DefuseGame.Condition.Several(DefuseGame.Wire.RED), 1),
+                DefuseGame.Rule(DefuseGame.Condition.EndsWith(DefuseGame.Wire.RED), 2),
+                DefuseGame.Rule(null, 0),
+            ),
+        )
+        assertEquals(1, bomb.answer)
+    }
+
+    @Test
+    fun `defusing needs three right cuts within a minute`() {
+        val won = DefuseGame(Random(1))
+        repeat(DefuseGame.BOMBS) { won.cut(won.bomb.answer) }
+        assertEquals(Outcome.WON, won.outcome)
+
+        val wrong = DefuseGame(Random(2))
+        wrong.cut(wrong.bomb.wires.indices.first { it != wrong.bomb.answer })
+        assertEquals(Outcome.LOST, wrong.outcome)
+
+        val late = DefuseGame(Random(3))
+        late.advance(59_000)
+        assertEquals(1, late.secondsLeft)
+        late.advance(1_000)
+        assertEquals(Outcome.LOST, late.outcome)
+    }
+
+    /** Cherche comme un joueur : il tourne jusqu'à ce que le signal soit au plus fort. */
+    private fun SafeGame.search() {
+        repeat(SafeGame.NUMBERS) { if (signal < 1f) turn(1f) }
+    }
+
+    @Test
+    fun `the safe opens by following the signal`() {
+        val game = SafeGame(Random(1))
+        repeat(SafeGame.ROUNDS) {
+            assertEquals(0f, game.signal, 0f)
+            game.search()
+            assertTrue(game.tryNumber())
+        }
+        assertEquals(Outcome.WON, game.outcome)
+    }
+
+    @Test
+    fun `the safe locks after three wrong numbers`() {
+        val game = SafeGame(Random(1))
+        repeat(3) { assertFalse(game.tryNumber()) }
+        assertEquals(Outcome.LOST, game.outcome)
+    }
 }

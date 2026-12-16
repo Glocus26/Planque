@@ -51,6 +51,8 @@ class OnlineTeamChannel @Inject constructor(private val server: GameServer) : Te
             is TeamMessage.Contact -> json.decodeFromJsonElement<ContactDto>(message.content).toDomain()
             is TeamMessage.Heading ->
                 json.decodeFromJsonElement<HeadingDto>(message.content).let { TeamEvent.CompassHeading(it.probe, it.bearing) }
+            is TeamMessage.Watched -> TeamEvent.Watched(json.decodeFromJsonElement<WatchedDto>(message.content).probe)
+            is TeamMessage.Decoy -> TeamEvent.DecoyFound(json.decodeFromJsonElement<DecoyDto>(message.content).playerId)
             is TeamMessage.Alarm -> TeamEvent.Alarm(json.decodeFromJsonElement<AlarmDto>(message.content).sensor)
         }
     } catch (_: IllegalArgumentException) {
@@ -106,6 +108,12 @@ private data class ContactDto(
 
 @Serializable
 private data class HeadingDto(val probe: String, val bearing: Int)
+
+@Serializable
+private data class WatchedDto(val probe: String)
+
+@Serializable
+private data class DecoyDto(@SerialName("player_id") val playerId: String)
 
 @Serializable
 private data class AlarmDto(val sensor: String)

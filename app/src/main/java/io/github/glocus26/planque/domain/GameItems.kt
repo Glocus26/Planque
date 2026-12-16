@@ -29,8 +29,8 @@ data class ItemsState(
     val extraction: Extraction? = null,
     /** Alarmes du camp où se trouve un adversaire, et l'heure du dernier signal. */
     val ringing: Map<String, Long> = emptyMap(),
-    /** Bande que le joueur vient d'observer. */
-    val band: Zone.Polygon? = null,
+    /** Bande ou secteur que le joueur vient d'observer. */
+    val observed: Zone? = null,
     /** Voir [PositionAnswer.ran]. */
     val ran: Int? = null,
     val news: News? = null,
@@ -60,6 +60,10 @@ data class ItemsState(
         data object NoContact : News
         data class PowerUsed(val agent: Agent, val ultimate: Boolean) : News
         data object AlarmRinging : News
+
+        /** Un fugitif est dans le secteur de la caméra. */
+        data object Watched : News
+        data object DecoyFound : News
         data class StageReached(val stage: Timeline.Stage) : News
 
         /** L'autre camp voit le joueur en ce moment. */
@@ -118,7 +122,7 @@ class GameItems @Inject constructor(
                 launch { reportPositions() }
                 launch { watchConfinements() }
                 launch { forgetOldAlarms() }
-                launch { forgetOldBand() }
+                launch { forgetObserved() }
                 positions.filterNotNull().collect { moved ->
                     position = moved.point
                     passed.add(clock.now(), moved.point)
@@ -261,10 +265,10 @@ class GameItems @Inject constructor(
         missionRetryAt = clock.now() + RETRY_MISSION_DELAY
     }
 
-    /** null si l'objet a servi. */
-    suspend fun use(item: Item): ItemError? {
-        val from = position
-        val searching = item.kind == ItemKind.RADAR || item.kind == ItemKind.COMPASS
+    /** null si l'objet a servi. [at] : le secteur que regarde une caméra. */
+    suspend fun use(item: Item, at: GeoPoint? = null): ItemError? {
+        val from = at ?: position
+        val searching = item.kind == ItemKind.RADAR || item.kind == ItemKind.COMPASS || item.kind == ItemKind.CAMERA
         if (searching && from == null) return ItemError.NO_POSITION
         val probe = UUID.randomUUID().toString()
         val before = _state.value.news
@@ -272,9 +276,10 @@ class GameItems @Inject constructor(
         val answer = repository.use(item.id, probe, from.takeIf { searching })
         show(answer)
         if (answer.error != null) return answer.error
+        if (at != null) _state.update { it.copy(observed = Zone.Circle(at, CAMERA_RADIUS)) }
         // Une réponse du radar a pu arriver avant celle du serveur.
         val answered = searching && _state.value.news.let {
-            it !== before && (it is ItemsState.News.Spotted || it is ItemsState.News.Heading)
+            it !== before && (it is ItemsState.News.Spotted || it is ItemsState.News.Heading || it == ItemsState.News.Watched)
         }
         if (!answered) tell(if (searching) ItemsState.News.Searching(item.kind) else ItemsState.News.Activated(item.kind))
         return null
@@ -297,7 +302,7 @@ class GameItems @Inject constructor(
         if (answer.error != null) {
             return if (answer.error == ItemError.UNAVAILABLE) ItemError.POWER_UNAVAILABLE else answer.error
         }
-        if (bearing != null) _state.update { it.copy(band = bandFrom(from, bearing)) }
+        if (bearing != null) _state.update { it.copy(observed = bandFrom(from, bearing)) }
         // Un adversaire a pu être repéré avant que la réponse n'arrive.
         if (_state.value.news === before) tell(ItemsState.News.PowerUsed(agent, ultimate))
         return null
@@ -363,6 +368,11 @@ class GameItems @Inject constructor(
                     alerts.alarm()
                 }
             }
+            is TeamEvent.Watched -> if (event.probeId == ownProbe) tell(ItemsState.News.Watched)
+            is TeamEvent.DecoyFound -> {
+                _state.update { state -> state.copy(contacts = state.contacts.filterNot { it.playerId == event.playerId }) }
+                tell(ItemsState.News.DecoyFound)
+            }
             is TeamEvent.CompassHeading ->
                 if (event.probeId == ownProbe) tell(ItemsState.News.Heading(event.bearing))
             is TeamEvent.MissionWon -> {
@@ -411,11 +421,11 @@ class GameItems @Inject constructor(
             }
         }
 
-    private suspend fun forgetOldBand() =
-        _state.map { it.band }.distinctUntilChanged().collectLatest { band ->
-            if (band == null) return@collectLatest
-            delay(BAND_SHOWN_FOR)
-            _state.update { it.copy(band = null) }
+    private suspend fun forgetObserved() =
+        _state.map { it.observed }.distinctUntilChanged().collectLatest { observed ->
+            if (observed == null) return@collectLatest
+            delay(OBSERVED_SHOWN_FOR)
+            _state.update { it.copy(observed = null) }
         }
 
     private suspend fun forgetOldContacts() =
@@ -444,7 +454,8 @@ class GameItems @Inject constructor(
 
         /** Un téléphone dans le cercle se signale toutes les 15 s. */
         const val ALARM_MEMORY = 22_000L
-        const val BAND_SHOWN_FOR = 12_000L
+        const val OBSERVED_SHOWN_FOR = 12_000L
+        const val CAMERA_RADIUS = 150
         const val RETRY_MISSION_DELAY = 15_000L
         const val ANSWER_TIME = 8_000L
         const val SHOWN_FOR = 30_000L

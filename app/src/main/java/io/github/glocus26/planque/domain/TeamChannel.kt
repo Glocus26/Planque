@@ -40,6 +40,12 @@ sealed interface TeamEvent {
     /** Un adversaire est dans le cercle d'une alarme du camp. */
     data class Alarm(val sensorId: String) : TeamEvent
 
+    /** Un fugitif est dans le secteur de la caméra [probeId]. */
+    data class Watched(val probeId: String) : TeamEvent
+
+    /** Ce joueur repéré n'était qu'un leurre. */
+    data class DecoyFound(val playerId: String) : TeamEvent
+
     data class CompassHeading(val probeId: String, val bearing: Int) : TeamEvent
 }
 

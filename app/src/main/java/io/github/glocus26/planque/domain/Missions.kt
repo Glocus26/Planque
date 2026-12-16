@@ -11,9 +11,12 @@ data class Mission(val id: String, val kind: Kind, val challenge: Challenge, val
 
         /** Chaque camp peut la réussir une fois. */
         RELAY,
+
+        /** Coffre-fort, un par partie : le premier camp qui l'ouvre gagne gros. */
+        VAULT,
     }
 
-    enum class Challenge { SYNC, SEQUENCE, SIGNAL }
+    enum class Challenge { SYNC, SEQUENCE, SIGNAL, DEFUSE, SAFE }
 }
 
 enum class MissionReward {
@@ -27,4 +30,10 @@ enum class MissionReward {
     SCAN,
     RADAR,
     COMPASS,
+
+    /** Les fausses zones d'extraction sont toutes écartées. */
+    EXIT,
+
+    /** Tous les fugitifs sont repérés pendant un moment. */
+    SPOT,
 }

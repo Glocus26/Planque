@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.DefuseGame
 import io.github.glocus26.planque.domain.GameItems
 import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.ItemsState
@@ -33,7 +34,11 @@ data class MissionUiState(
     val litPad: Int? = null,
     /** La séquence est en cours de démonstration. */
     val showing: Boolean = false,
+    /** Change à chaque coup et à chaque seconde du désamorçage, pour rafraîchir l'écran. */
+    val defusing: Defusing? = null,
 ) {
+    data class Defusing(val defused: Int, val secondsLeft: Int)
+
     sealed interface Stage {
         data object Briefing : Stage
         data class Playing(val game: MiniGame) : Stage
@@ -58,7 +63,7 @@ class MissionViewModel @Inject constructor(
     private val clock: ServerClock,
 ) : ViewModel() {
 
-    private data class Demo(val pad: Int? = null, val running: Boolean = false)
+    private data class Demo(val pad: Int? = null, val running: Boolean = false, val defusing: MissionUiState.Defusing? = null)
 
     private val mission: Mission? = handle.get<String>(MISSION_ID)?.let { id ->
         items.state.value.items?.missions?.find { it.id == id }
@@ -89,6 +94,7 @@ class MissionViewModel @Inject constructor(
             retrySeconds = retry,
             litPad = demo.pad,
             showing = demo.running,
+            defusing = demo.defusing,
         )
     }
 
@@ -99,6 +105,29 @@ class MissionViewModel @Inject constructor(
         val game = MiniGame.of(mission.challenge)
         if (game is SequenceGame) demonstrate(game)
         stage.value = Stage.Playing(game)
+        if (game is DefuseGame) countDown(game)
+    }
+
+    private fun countDown(game: DefuseGame) {
+        viewModelScope.launch {
+            while (game.outcome == MiniGame.Outcome.PLAYING) {
+                show(game)
+                delay(TICK)
+                game.advance(TICK)
+            }
+            check()
+        }
+    }
+
+    private fun show(game: DefuseGame) {
+        demo.value = Demo(defusing = MissionUiState.Defusing(game.defused, game.secondsLeft))
+    }
+
+    fun cut(wire: Int) {
+        val game = (stage.value as? Stage.Playing)?.game as? DefuseGame ?: return
+        game.cut(wire)
+        show(game)
+        check()
     }
 
     /** À appeler après chaque coup. */
@@ -163,6 +192,7 @@ class MissionViewModel @Inject constructor(
     companion object {
         const val MISSION_ID = "missionId"
         private const val PAUSE = 700L
+        private const val TICK = 250L
         private const val LIT = 450L
         private const val UNLIT = 200L
     }

@@ -7,6 +7,8 @@ private val AGENTS = mapOf(
     "watcher" to Agent.WATCHER,
     "scout" to Agent.SCOUT,
     "rabbit" to Agent.RABBIT,
+    "bomber" to Agent.BOMBER,
+    "prank" to Agent.PRANK,
 )
 
 /** null pour un agent que cette version de l'app ne connaît pas. */

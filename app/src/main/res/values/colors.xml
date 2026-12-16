@@ -10,6 +10,10 @@
     <color name="fugitive">#35E0C8</color>
     <color name="on_fugitive">#06231F</color>
     <color name="item">#A37BFF</color>
+    <color name="wire_red">#FF5C5C</color>
+    <color name="wire_blue">#5C9DFF</color>
+    <color name="wire_yellow">#FFD84D</color>
+    <color name="wire_green">#4FD67A</color>
     <color name="pause_veil">#CC0B0F16</color>
     <color name="plus">#FFD36B</color>
     <color name="danger">#FF8A80</color>

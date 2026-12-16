@@ -34,7 +34,7 @@ class VoicePanel(private val fragment: Fragment, private val viewModel: () -> Vo
         this.binding = binding
         val model = viewModel()
         binding.join.setOnClickListener { model.setJoined(true) }
-        binding.leave.setOnClickListener { model.setJoined(false) }
+        binding.voiceLeave.setOnClickListener { model.setJoined(false) }
         binding.talk.onPress = {
             val allowed = isMicrophoneAllowed()
             if (allowed) model.talk(true) else requestMicrophone.launch(Manifest.permission.RECORD_AUDIO)

@@ -38,7 +38,7 @@
             android:visibility="gone">
 
             <ImageButton
-                android:id="@+id/leave"
+                android:id="@+id/voice_leave"
                 style="@style/Button.Planque.Icon"
                 android:contentDescription="@string/voice_leave"
                 android:src="@drawable/ic_voice_off" />

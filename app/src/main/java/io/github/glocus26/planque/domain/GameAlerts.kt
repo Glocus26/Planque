@@ -5,6 +5,9 @@ interface GameAlerts {
     fun huntersReleased()
     fun revealed()
     fun leftZone()
+
+    /** La localisation vient d'être coupée : la partie est bloquée. */
+    fun locationLost()
     fun itemPicked()
     fun missionNearby()
 

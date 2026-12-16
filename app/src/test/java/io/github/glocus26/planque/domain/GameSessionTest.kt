@@ -68,6 +68,7 @@ class GameSessionTest {
             override fun contact() = Unit
             override fun alarm() = Unit
             override fun stageReached() = Unit
+            override fun locationLost() = Unit
             override fun spotted() = Unit
             override fun captured() { alerts += "captured" }
             override fun gameOver() { alerts += "over" }

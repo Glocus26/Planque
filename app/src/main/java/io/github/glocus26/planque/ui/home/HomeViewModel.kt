@@ -3,6 +3,7 @@ package io.github.glocus26.planque.ui.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.DeviceAccess
 import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameRepository
@@ -23,6 +24,8 @@ data class HomeUiState(
     /** La partie en cours est lancée. */
     val started: Boolean = false,
     val creating: Boolean = false,
+    /** Les autorisations obligatoires sont accordées et la localisation allumée. */
+    val canJoin: Boolean = false,
     val error: GameError? = null,
     /** La partie vient d'être créée : ouvrir le lobby. */
     val openLobby: Boolean = false,
@@ -38,6 +41,7 @@ data class HomeUiState(
 class HomeViewModel @Inject constructor(
     private val games: GameRepository,
     settings: SettingsRepository,
+    private val access: DeviceAccess,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState())
@@ -62,6 +66,9 @@ class HomeViewModel @Inject constructor(
                 }
             }
         }
+        viewModelScope.launch {
+            access.state.collect { current -> _state.update { it.copy(canJoin = current.canJoin) } }
+        }
         // Sans réseau, l'accueil reste utilisable : l'échec n'a pas à être signalé ici.
         if (games.state.value == GameState.Unknown) viewModelScope.launch { games.resume() }
     }
@@ -69,7 +76,7 @@ class HomeViewModel @Inject constructor(
     fun createGame() {
         val current = _state.value
         val host = (current.player as? HomeUiState.Player.Named)?.nickname ?: return
-        if (current.creating) return
+        if (current.creating || !access.state.value.canJoin) return
         _state.update { it.copy(creating = true, error = null) }
         viewModelScope.launch {
             val error = games.create(host)

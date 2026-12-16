@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_margin">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_header" />
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            style="@style/Glass.Card"
+            android:layout_marginTop="28dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:id="@+id/detail"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:textAppearance="@style/Text.Planque" />
+
+                <LinearLayout
+                    android:id="@+id/access"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/resume"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/access_continue" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -15,6 +15,7 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.glocus26.planque.BuildConfig
+import io.github.glocus26.planque.data.AndroidDeviceAccess
 import io.github.glocus26.planque.data.AndroidLocationTracker
 import io.github.glocus26.planque.data.AndroidNetworkStatus
 import io.github.glocus26.planque.data.DataStoreSettingsRepository
@@ -28,6 +29,7 @@ import io.github.glocus26.planque.data.OnlineTeamChannel
 import io.github.glocus26.planque.data.RadioCues
 import io.github.glocus26.planque.data.SupabaseGameServer
 import io.github.glocus26.planque.data.VibratingAlerts
+import io.github.glocus26.planque.domain.DeviceAccess
 import io.github.glocus26.planque.domain.GameAlerts
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.ItemRepository
@@ -49,6 +51,10 @@ abstract class AppModule {
 
     @Binds
     abstract fun gameRepository(impl: OnlineGameRepository): GameRepository
+
+    @Binds
+    @Singleton
+    abstract fun deviceAccess(impl: AndroidDeviceAccess): DeviceAccess
 
     @Binds
     abstract fun networkStatus(impl: AndroidNetworkStatus): NetworkStatus

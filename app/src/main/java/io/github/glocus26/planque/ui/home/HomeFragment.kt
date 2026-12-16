@@ -24,7 +24,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.content.padForSystemBars()
         binding.player.setOnClickListener { open(R.id.action_home_to_nickname) }
         binding.settings.setOnClickListener { open(R.id.action_home_to_settings) }
-        binding.join.setOnClickListener { open(R.id.action_home_to_join) }
+        binding.join.setOnClickListener { enter { open(R.id.action_home_to_join) } }
         collectWhileStarted(viewModel.state) { render(binding, it) }
     }
 
@@ -42,11 +42,12 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         }
         if (state.currentGame == null) {
             binding.create.setText(if (state.creating) R.string.home_creating else R.string.home_create)
-            binding.create.setOnClickListener { viewModel.createGame() }
+            binding.create.setOnClickListener { enter { viewModel.createGame() } }
         } else {
             binding.create.text = getString(R.string.home_resume, state.currentGame.value)
             binding.create.setOnClickListener {
-                open(if (state.started) R.id.action_home_to_game else R.id.action_home_to_lobby)
+                // La partie lancée vérifie elle-même la localisation.
+                if (state.started) open(R.id.action_home_to_game) else enter { open(R.id.action_home_to_lobby) }
             }
         }
         binding.create.isEnabled = !state.creating
@@ -56,6 +57,11 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             viewModel.onLobbyOpened()
             open(R.id.action_home_to_lobby)
         }
+    }
+
+    /** Rien ne se joue sans les autorisations obligatoires. */
+    private fun enter(action: () -> Unit) {
+        if (viewModel.state.value.canJoin) action() else open(R.id.action_home_to_access)
     }
 
     private fun open(action: Int) {

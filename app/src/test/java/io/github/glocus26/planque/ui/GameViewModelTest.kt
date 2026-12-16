@@ -1,5 +1,6 @@
 package io.github.glocus26.planque.ui
 
+import io.github.glocus26.planque.domain.Access
 import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameItems
@@ -28,6 +29,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -42,6 +44,7 @@ class GameViewModelTest {
     private var now = 0L
     private val games = FakeGameRepository(started())
     private val itemServer = FakeItemRepository()
+    private val access = FakeDeviceAccess()
 
     private fun started(): GameState.Joined = joinedGame().run { copy(lobby = lobby.copy(startedAt = 0)) }
 
@@ -49,7 +52,7 @@ class GameViewModelTest {
         val clock = ServerClock(elapsed = { 0 }, fallback = { now })
         val items = GameItems(itemServer, clock, SilentAlerts)
         val session = GameSession(games, { emptyFlow() }, { _, _, _, _, _ -> emptyFlow() }, clock, SilentAlerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()), items)
-        return GameViewModel(games, session, items, clock)
+        return GameViewModel(games, session, items, clock, access)
     }
 
     @Test
@@ -106,7 +109,7 @@ class GameViewModelTest {
         )
         val run = launch { session.run() }
         runCurrent()
-        val viewModel = GameViewModel(games, session, items, clock)
+        val viewModel = GameViewModel(games, session, items, clock, access)
         val powers = viewModel.state.first { it.powers != null }.powers
         assertEquals(PowersState(Agent.SCOUT, Status.Recharging(60), Status.Used), powers)
 
@@ -127,5 +130,21 @@ class GameViewModelTest {
         viewModel.stop()
         assertEquals(listOf("stop"), games.requests)
         assertEquals(GameError.OFFLINE, viewModel.state.first { it.error != null }.error)
+    }
+
+    @Test
+    fun `blocks the game while location is missing`() = runTest {
+        now = 6 * 60_000
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.first { it.game != null }.locationMissing)
+        // L'autorisation d'installer ne compte plus une fois en partie.
+        access.state.value = Access(preciseLocation = true, locationOn = false)
+        assertTrue(viewModel.state.first { it.locationMissing }.locationMissing)
+        access.state.value = Access(preciseLocation = true, locationOn = true)
+        assertFalse(viewModel.state.first { it.game != null && !it.locationMissing }.locationMissing)
+
+        access.state.value = Access()
+        now = 50 * 60_000
+        assertFalse(viewModel().state.first { it.game != null }.locationMissing)
     }
 }

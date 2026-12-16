@@ -1,5 +1,6 @@
 package io.github.glocus26.planque.ui
 
+import io.github.glocus26.planque.domain.Access
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.ui.join.JoinUiState
 import io.github.glocus26.planque.ui.join.JoinUiState.Problem
@@ -20,7 +21,7 @@ class JoinViewModelTest {
 
     @Before
     fun setUp() {
-        viewModel = JoinViewModel(games, FakeSettingsRepository(nickname("Lenny")))
+        viewModel = JoinViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess())
     }
 
     @Test
@@ -59,8 +60,17 @@ class JoinViewModelTest {
 
     @Test
     fun `requires a nickname`() {
-        val unnamed = JoinViewModel(games, FakeSettingsRepository())
+        val unnamed = JoinViewModel(games, FakeSettingsRepository(), FakeDeviceAccess())
         unnamed.join("K7Q2")
         assertEquals(JoinUiState(problem = Problem.NoNickname), unnamed.state.value)
+    }
+
+    @Test
+    fun `requires location to join`() {
+        val access = FakeDeviceAccess(Access(preciseLocation = false, locationOn = true, installs = true))
+        val viewModel = JoinViewModel(games, FakeSettingsRepository(nickname("Lenny")), access)
+        viewModel.join("K7Q2")
+        assertEquals(Problem.NoAccess, viewModel.state.value.problem)
+        assertTrue(games.requests.isEmpty())
     }
 }

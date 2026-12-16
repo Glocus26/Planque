@@ -21,6 +21,12 @@ class MainActivity : AppCompatActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
+    /** Aussi au retour d'une demande d'autorisation ou des paramètres d'Android. */
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshAccess()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))

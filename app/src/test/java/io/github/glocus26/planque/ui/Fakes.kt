@@ -22,6 +22,8 @@ import io.github.glocus26.planque.domain.PositionAnswer
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
+import io.github.glocus26.planque.domain.Access
+import io.github.glocus26.planque.domain.DeviceAccess
 import io.github.glocus26.planque.domain.TeamItems
 import io.github.glocus26.planque.domain.VoiceCues
 import io.github.glocus26.planque.domain.VoiceLink
@@ -60,6 +62,13 @@ fun joinedGame(hostId: String = "u1", vararg playerIds: String = arrayOf("u1", "
     ),
     ownId = "u1",
 )
+
+class FakeDeviceAccess(
+    initial: Access = Access(preciseLocation = true, locationOn = true, installs = true),
+) : DeviceAccess {
+    override val state = MutableStateFlow(initial)
+    override fun refresh() = Unit
+}
 
 class FakeSettingsRepository(nickname: Nickname? = null) : SettingsRepository {
     override val settings = MutableStateFlow(Settings(nickname, glassEnabled = true))
@@ -153,6 +162,7 @@ object SilentAlerts : GameAlerts {
     override fun contact() = Unit
     override fun alarm() = Unit
     override fun stageReached() = Unit
+    override fun locationLost() = Unit
     override fun spotted() = Unit
     override fun captured() = Unit
     override fun gameOver() = Unit

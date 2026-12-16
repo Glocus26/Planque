@@ -58,6 +58,29 @@
                     android:minHeight="18dp"
                     android:visibility="invisible" />
 
+                <LinearLayout
+                    android:id="@+id/access_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="18dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="4dp"
+                        android:accessibilityHeading="true"
+                        android:text="@string/access_title"
+                        android:textAppearance="@style/Text.Planque.Title" />
+
+                    <LinearLayout
+                        android:id="@+id/access"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/save"
                     style="@style/Button.Planque.Primary"

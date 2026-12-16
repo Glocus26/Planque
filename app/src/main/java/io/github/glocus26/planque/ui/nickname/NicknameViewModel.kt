@@ -3,6 +3,8 @@ package io.github.glocus26.planque.ui.nickname
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.Access
+import io.github.glocus26.planque.domain.DeviceAccess
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Nickname
@@ -23,14 +25,17 @@ data class NicknameUiState(
     val saving: Boolean = false,
     val saved: Boolean = false,
     val problem: Problem? = null,
+    /** Demandé au premier lancement seulement. */
+    val access: Access = Access(),
 ) {
-    enum class Problem { TOO_SHORT, TOO_LONG, INVALID_CHARACTER, SAVE_FAILED }
+    enum class Problem { TOO_SHORT, TOO_LONG, INVALID_CHARACTER, ACCESS_MISSING, SAVE_FAILED }
 }
 
 @HiltViewModel
 class NicknameViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val games: GameRepository,
+    private val access: DeviceAccess,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(NicknameUiState())
@@ -40,6 +45,14 @@ class NicknameViewModel @Inject constructor(
         viewModelScope.launch {
             val nickname = repository.settings.first().nickname
             _state.update { it.copy(current = nickname, loaded = true) }
+        }
+        viewModelScope.launch {
+            access.state.collect { current ->
+                _state.update {
+                    val solved = it.problem == NicknameUiState.Problem.ACCESS_MISSING && current.canJoin
+                    it.copy(access = current, problem = it.problem.takeUnless { solved })
+                }
+            }
         }
     }
 
@@ -53,7 +66,14 @@ class NicknameViewModel @Inject constructor(
             Nickname.ParseResult.TooShort -> fail(NicknameUiState.Problem.TOO_SHORT)
             Nickname.ParseResult.TooLong -> fail(NicknameUiState.Problem.TOO_LONG)
             Nickname.ParseResult.InvalidCharacter -> fail(NicknameUiState.Problem.INVALID_CHARACTER)
-            is Nickname.ParseResult.Valid -> store(parsed.nickname)
+            is Nickname.ParseResult.Valid -> {
+                val firstTime = _state.value.current == null
+                if (firstTime && !access.state.value.canJoin) {
+                    fail(NicknameUiState.Problem.ACCESS_MISSING)
+                } else {
+                    store(parsed.nickname)
+                }
+            }
         }
     }
 

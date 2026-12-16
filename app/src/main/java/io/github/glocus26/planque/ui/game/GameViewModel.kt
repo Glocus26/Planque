@@ -3,7 +3,9 @@ package io.github.glocus26.planque.ui.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.Access
 import io.github.glocus26.planque.domain.Agent
+import io.github.glocus26.planque.domain.DeviceAccess
 import io.github.glocus26.planque.domain.Encounter
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameItems
@@ -62,6 +64,8 @@ data class GameUiState(
     /** L'hôte a ramené tout le monde au salon. */
     val backToLobby: Boolean = false,
     val closed: Boolean = false,
+    /** On ne joue pas sans position : la partie attend derrière l'écran des autorisations. */
+    val locationMissing: Boolean = false,
 )
 
 data class PowersState(val agent: Agent, val ability: Status, val ultimate: Status) {
@@ -79,6 +83,7 @@ class GameViewModel @Inject constructor(
     session: GameSession,
     private val items: GameItems,
     private val clock: ServerClock,
+    access: DeviceAccess,
 ) : ViewModel() {
 
     private data class Action(
@@ -89,7 +94,7 @@ class GameViewModel @Inject constructor(
     )
 
     /** Ce que le service de partie tient à jour. */
-    private data class Live(val session: SessionState, val items: ItemsState)
+    private data class Live(val session: SessionState, val items: ItemsState, val access: Access)
 
     private val action = MutableStateFlow(Action())
     private val aiming = MutableStateFlow(false)
@@ -102,7 +107,7 @@ class GameViewModel @Inject constructor(
     val state: StateFlow<GameUiState> =
         combine(
             games.state,
-            combine(session.state, items.state, ::Live),
+            combine(session.state, items.state, access.state, ::Live),
             combine(action, aiming) { action, aiming -> action.copy(aiming = aiming) },
             resumeFailed,
             seconds(),
@@ -158,6 +163,7 @@ class GameViewModel @Inject constructor(
             busy = action.busy,
             error = action.error,
             itemError = action.itemError,
+            locationMissing = !live.access.canPlay && phase != Timeline.Phase.Over && game.self?.isOut == false,
         )
     }
 

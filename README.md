@@ -18,6 +18,10 @@ QR code. En Classique, les fugitifs gagnent en tenant la vraie zone d'extraction
 chasseurs en capturant tout le monde ou au bout du temps. En Infecté, chaque capturé devient chasseur.
 La capture par NFC n'existe pas encore.
 
+Au premier lancement, Planque demande la localisation précise et le droit d'installer ses mises à jour,
+tous deux obligatoires, puis le micro et la caméra, facultatifs. Sans localisation allumée, on ne peut ni
+créer, ni rejoindre, ni jouer. L'app ne sait pas encore chercher ses mises à jour.
+
 La carte se remplit peu à peu : les objets au départ des chasseurs, les missions après un sixième de la
 chasse, trois zones d'extraction fermées après un tiers. Elles ouvrent à la moitié, et aux trois quarts il
 ne reste que la vraie.

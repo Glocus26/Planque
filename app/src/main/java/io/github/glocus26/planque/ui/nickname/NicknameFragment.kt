@@ -14,6 +14,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentNicknameBinding
 import io.github.glocus26.planque.domain.Nickname
+import io.github.glocus26.planque.ui.access.AccessPanel
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
@@ -23,6 +24,7 @@ import io.github.glocus26.planque.ui.common.setUpHeader
 class NicknameFragment : Fragment(R.layout.fragment_nickname) {
 
     private val viewModel: NicknameViewModel by viewModels()
+    private val accessPanel = AccessPanel(this)
     private var prefilled = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -67,18 +69,21 @@ class NicknameFragment : Fragment(R.layout.fragment_nickname) {
         binding.header.title.setText(if (editing) R.string.nickname_title_edit else R.string.nickname_title_first)
         binding.save.setText(if (editing) R.string.nickname_save else R.string.nickname_start)
         binding.save.isEnabled = !state.saving
+        binding.accessGroup.isVisible = !editing
+        if (!editing) accessPanel.show(binding.access, state.access, installs = true, optional = true)
         if (current != null && !prefilled) {
             prefilled = true
             binding.input.setText(current.value)
             binding.input.setSelection(current.value.length)
         }
-        binding.input.isActivated = state.problem != null
+        binding.input.isActivated = state.problem != null && state.problem != NicknameUiState.Problem.ACCESS_MISSING
         binding.message.isInvisible = state.problem == null
         binding.message.text = when (state.problem) {
             null -> null
             NicknameUiState.Problem.TOO_SHORT -> getString(R.string.nickname_error_short, Nickname.MIN_LENGTH)
             NicknameUiState.Problem.TOO_LONG -> getString(R.string.nickname_error_long, Nickname.MAX_LENGTH)
             NicknameUiState.Problem.INVALID_CHARACTER -> getString(R.string.nickname_error_character)
+            NicknameUiState.Problem.ACCESS_MISSING -> getString(R.string.nickname_error_access)
             NicknameUiState.Problem.SAVE_FAILED -> getString(R.string.error_save)
         }
     }

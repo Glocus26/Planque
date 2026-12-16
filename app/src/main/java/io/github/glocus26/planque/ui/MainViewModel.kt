@@ -3,6 +3,7 @@ package io.github.glocus26.planque.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.DeviceAccess
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
@@ -17,6 +18,7 @@ class MainViewModel @Inject constructor(
     repository: SettingsRepository,
     private val games: GameRepository,
     private val voice: VoiceChat,
+    private val access: DeviceAccess,
 ) : ViewModel() {
 
     /** null tant que les réglages ne sont pas lus. */
@@ -24,6 +26,8 @@ class MainViewModel @Inject constructor(
         repository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     suspend fun keepGameInSync() = games.keepInSync()
+
+    fun refreshAccess() = access.refresh()
 
     suspend fun keepLobbyVoice() = voice.followLobby()
 }

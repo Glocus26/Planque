@@ -3,6 +3,7 @@ package io.github.glocus26.planque.ui.join
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.DeviceAccess
 import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameRepository
@@ -24,6 +25,9 @@ data class JoinUiState(
         data object IncompleteCode : Problem
         data object InvalidCharacter : Problem
         data object NoNickname : Problem
+
+        /** La localisation a été coupée depuis l'accueil. */
+        data object NoAccess : Problem
         data class Refused(val error: GameError) : Problem
     }
 }
@@ -32,6 +36,7 @@ data class JoinUiState(
 class JoinViewModel @Inject constructor(
     private val games: GameRepository,
     private val settings: SettingsRepository,
+    private val access: DeviceAccess,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(JoinUiState())
@@ -51,6 +56,7 @@ class JoinViewModel @Inject constructor(
     }
 
     private fun requestAccess(code: GameCode) {
+        if (!access.state.value.canJoin) return fail(JoinUiState.Problem.NoAccess)
         _state.value = JoinUiState(joining = true)
         viewModelScope.launch {
             val player = settings.settings.first().nickname

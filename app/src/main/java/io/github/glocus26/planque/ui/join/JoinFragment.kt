@@ -74,6 +74,7 @@ class JoinFragment : Fragment(R.layout.fragment_join) {
             JoinUiState.Problem.IncompleteCode -> getString(R.string.join_error_incomplete, GameCode.LENGTH)
             JoinUiState.Problem.InvalidCharacter -> getString(R.string.join_error_character)
             JoinUiState.Problem.NoNickname -> getString(R.string.join_error_nickname)
+            JoinUiState.Problem.NoAccess -> getString(R.string.join_error_access)
             is JoinUiState.Problem.Refused -> getString(problem.error.messageRes)
         }
     }

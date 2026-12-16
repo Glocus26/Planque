@@ -1,5 +1,6 @@
 package io.github.glocus26.planque.ui
 
+import io.github.glocus26.planque.domain.Access
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.ui.home.HomeUiState.Player
@@ -21,7 +22,7 @@ class HomeViewModelTest {
     @Test
     fun `follows the stored nickname`() {
         val settings = FakeSettingsRepository()
-        val viewModel = HomeViewModel(games, settings)
+        val viewModel = HomeViewModel(games, settings, FakeDeviceAccess())
         assertEquals(Player.Unnamed, viewModel.state.value.player)
 
         settings.settings.value = settings.settings.value.copy(nickname = nickname("Lenny"))
@@ -30,13 +31,13 @@ class HomeViewModelTest {
 
     @Test
     fun `does not create a game without a nickname`() {
-        HomeViewModel(games, FakeSettingsRepository()).createGame()
+        HomeViewModel(games, FakeSettingsRepository(), FakeDeviceAccess()).createGame()
         assertTrue(games.requests.isEmpty())
     }
 
     @Test
     fun `sends a single request then shows the error`() {
-        val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")))
+        val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess())
         viewModel.createGame()
         viewModel.createGame()
         assertEquals(listOf("create Lenny"), games.requests)
@@ -54,7 +55,7 @@ class HomeViewModelTest {
     @Test
     fun `opens the lobby once after creating`() {
         games.answer.complete(null)
-        val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")))
+        val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess())
         viewModel.createGame()
         assertTrue(viewModel.state.value.openLobby)
         viewModel.onLobbyOpened()
@@ -64,22 +65,36 @@ class HomeViewModelTest {
     @Test
     fun `looks for a game to resume at startup only`() {
         games.state.value = GameState.Unknown
-        val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")))
+        val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess())
         assertEquals(listOf("resume"), games.requests)
         games.state.value = joinedGame()
         assertEquals(gameCode("K7Q2"), viewModel.state.value.currentGame)
 
-        HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")))
+        HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess())
         assertEquals(1, games.requests.size)
     }
 
     @Test
     fun `explains a removal until acknowledged`() {
-        val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")))
+        val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess())
         games.state.value = GameState.None(removed = true)
         assertEquals(GameError.NOT_IN_GAME, viewModel.state.value.error)
         viewModel.clearError()
         assertNull(viewModel.state.value.error)
         assertEquals(GameState.None(), games.state.value)
+    }
+
+    @Test
+    fun `does not create a game without location`() {
+        val access = FakeDeviceAccess(Access(preciseLocation = true, locationOn = false, installs = true))
+        val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")), access)
+        assertFalse(viewModel.state.value.canJoin)
+        viewModel.createGame()
+        assertTrue(games.requests.isEmpty())
+
+        access.state.value = access.state.value.copy(locationOn = true)
+        assertTrue(viewModel.state.value.canJoin)
+        viewModel.createGame()
+        assertEquals(listOf("create Lenny"), games.requests)
     }
 }

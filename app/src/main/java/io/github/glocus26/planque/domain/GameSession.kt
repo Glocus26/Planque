@@ -23,13 +23,10 @@ data class SessionState(
     val running: Boolean = false,
     val own: LocationTracker.Event.Moved? = null,
     val teammates: Map<String, Teammate> = emptyMap(),
-    val locationProblem: LocationProblem? = null,
     val outsideZone: Boolean = false,
 ) {
     /** [seenAt] : heure du serveur. */
     data class Teammate(val point: GeoPoint, val seenAt: Long)
-
-    enum class LocationProblem { DISABLED, DENIED }
 }
 
 /**
@@ -120,13 +117,11 @@ class GameSession @Inject constructor(
                     } else {
                         event.point !in game.zone
                     }
-                    _state.update { it.copy(own = event, locationProblem = null, outsideZone = outside) }
+                    _state.update { it.copy(own = event, outsideZone = outside) }
                     if (outside && !wasOutside) alerts.leftZone()
                 }
-                LocationTracker.Event.Disabled ->
-                    _state.update { it.copy(locationProblem = SessionState.LocationProblem.DISABLED) }
-                LocationTracker.Event.Denied ->
-                    _state.update { it.copy(locationProblem = SessionState.LocationProblem.DENIED) }
+                // L'écran de partie est bloqué, mais le téléphone est peut-être en poche.
+                LocationTracker.Event.Disabled, LocationTracker.Event.Denied -> alerts.locationLost()
             }
         }
     }

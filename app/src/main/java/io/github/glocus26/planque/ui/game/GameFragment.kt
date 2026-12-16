@@ -25,16 +25,15 @@ import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Item
 import io.github.glocus26.planque.domain.Player
 import io.github.glocus26.planque.domain.Role
-import io.github.glocus26.planque.domain.SessionState.LocationProblem
 import io.github.glocus26.planque.domain.Timeline.Phase
 import io.github.glocus26.planque.domain.Timeline.Stage
 import io.github.glocus26.planque.domain.Zone
+import io.github.glocus26.planque.ui.access.AccessFragment
 import io.github.glocus26.planque.ui.agent.PowerText
 import io.github.glocus26.planque.ui.agent.powerText
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.navigateFrom
-import io.github.glocus26.planque.ui.common.openAppSettings
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
 import io.github.glocus26.planque.ui.game.PowersState.Status
@@ -59,20 +58,13 @@ class GameFragment : Fragment(R.layout.fragment_game) {
     private var framed = false
     private var serviceRequested = false
 
-    /** Le joueur a appuyé sur le bouton : s'il a déjà tout refusé, seuls les paramètres d'Android restent. */
-    private var askedByButton = false
-
-    private val requestPermissions =
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            val refusedForGood = !isLocationAllowed() &&
-                !shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_FINE_LOCATION)
-            if (askedByButton && refusedForGood) openAppSettings()
-        }
+    /** Sans elle la partie marche aussi, mais son suivi n'apparaît pas dans les notifications. */
+    private val requestNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         engine.start()
-        if (savedInstanceState == null) askPermissions(byButton = false)
+        if (savedInstanceState == null) askNotifications()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -112,6 +104,10 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         }
         if (state.backToLobby) {
             navigateFrom(R.id.gameFragment, R.id.action_game_to_lobby)
+            return
+        }
+        if (state.locationMissing) {
+            navigateFrom(R.id.gameFragment, R.id.action_game_to_access, bundleOf(AccessFragment.PLAYING to true))
             return
         }
         val game = state.game
@@ -183,11 +179,10 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.voice.root.isVisible = state.session.running
 
         val over = phase == Phase.Over
-        val denied = !over && !out && !isLocationAllowed()
-        binding.action.isVisible = denied || (over && game.isHost)
+        binding.action.isVisible = over && game.isHost
         binding.action.isEnabled = !state.busy
-        binding.action.setText(if (denied) R.string.game_allow_location else R.string.game_back_to_lobby)
-        binding.action.setOnClickListener { if (denied) askPermissions(byButton = true) else viewModel.stop() }
+        binding.action.setText(R.string.game_back_to_lobby)
+        binding.action.setOnClickListener { viewModel.stop() }
 
         binding.locate.isEnabled = state.session.own != null
         binding.locate.alpha = if (state.session.own != null) 1f else 0.4f
@@ -316,7 +311,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
     }
 
     private fun startService(state: GameUiState, phase: Phase) {
-        if (state.game?.self?.isOut != false || phase == Phase.Over || state.session.running || serviceRequested || !isLocationAllowed()) return
+        if (state.game?.self?.isOut != false || phase == Phase.Over || state.session.running || serviceRequested) return
         serviceRequested = true
         GameService.start(requireContext())
     }
@@ -403,27 +398,16 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         state.error != null -> state.error.messageRes
         state.itemError != null -> state.itemError.messageRes
         phase == Phase.Over -> null
-        !isLocationAllowed() || state.session.locationProblem == LocationProblem.DENIED -> R.string.game_location_denied
-        state.session.locationProblem == LocationProblem.DISABLED -> R.string.game_location_disabled
         state.session.outsideZone -> R.string.game_outside_zone
         !game.connected -> R.string.game_connecting
         else -> null
     }
 
-    private fun isLocationAllowed(): Boolean = isGranted(Manifest.permission.ACCESS_FINE_LOCATION)
-
-    private fun isGranted(permission: String): Boolean =
-        ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
-
-    private fun askPermissions(byButton: Boolean) {
-        askedByButton = byButton
-        val wanted = mutableListOf(
-            Manifest.permission.ACCESS_FINE_LOCATION,
-            Manifest.permission.ACCESS_COARSE_LOCATION,
-        )
-        // Sans elle la partie marche aussi, mais son suivi n'apparaît pas dans les notifications.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) wanted += Manifest.permission.POST_NOTIFICATIONS
-        if (wanted.any { !isGranted(it) }) requestPermissions.launch(wanted.toTypedArray())
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val permission = Manifest.permission.POST_NOTIFICATIONS
+        val granted = ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
+        if (!granted) requestNotifications.launch(permission)
     }
 
     private fun chooseItem(owned: List<Item>) {

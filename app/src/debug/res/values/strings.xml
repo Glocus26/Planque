@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- À côté de la version publiée, les deux se distinguent. -->
+    <string name="app_name">Planque essai</string>
+</resources>

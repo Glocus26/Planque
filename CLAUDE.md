@@ -5,6 +5,7 @@ App Android de chasse à l'homme GPS. Kotlin, vues XML, MVVM, Hilt ; module `gla
 - Vérifier : `./gradlew testDebugUnitTest lintDebug :app:assembleDebug`
 - Serveur : `cd supabase/tests && npm ci && npm test`. Une migration déjà exécutée ne se modifie plus : en ajouter une nouvelle.
 - L'app ne lit jamais les tables : elle appelle des fonctions SQL qui vérifient l'appelant. Clé publique seulement, dans `local.properties`.
+- L'app s'appelle `com.ddc.traque` pour Android (`applicationId`), le code reste dans `io.github.glocus26.planque`. Ne plus changer l'`applicationId` : les mises à jour et les comptes seraient perdus.
 - Textes en français, tous dans `app/src/main/res/values/strings.xml`.
 - Code et noms en anglais, commentaires en français et seulement s'ils expliquent un pourquoi.
 - `domain` : Kotlin pur, sans import Android. Les ViewModel exposent un `StateFlow` et se testent avec de faux dépôts.

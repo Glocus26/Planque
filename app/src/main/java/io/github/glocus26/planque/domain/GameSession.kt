@@ -8,8 +8,10 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,16 +32,17 @@ data class SessionState(
 
 /**
  * Ce que fait le téléphone pendant une partie, écran éteint compris : suivre sa position, la partager
- * avec son camp, l'entendre et répondre aux révélations.
+ * avec son camp, l'entendre, ramasser les objets et répondre aux révélations.
  */
 @Singleton
 class GameSession @Inject constructor(
     private val games: GameRepository,
     private val locations: LocationTracker,
-    private val team: TeamPositions,
+    private val team: TeamChannel,
     private val clock: ServerClock,
     private val alerts: GameAlerts,
     private val voice: VoiceChat,
+    private val items: GameItems,
 ) {
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -65,7 +68,8 @@ class GameSession @Inject constructor(
                     launch { trackOwnPosition(game) }
                     launch { shareWithTeam(game) }
                     launch { followTimeline(game) }
-                    launch { voice.followTeam() }
+                    launch { items.follow(game.role, game.timeline, _state.map { it.own }.distinctUntilChanged()) }
+                    launch { voice.followTeam(items.state.map { it.items?.voiceUnlocked }) }
                 }
                 val stopped = withTimeoutOrNull(remaining) { games.state.first { runningGame(it) != game } }
                 work.cancel()
@@ -114,9 +118,13 @@ class GameSession @Inject constructor(
                 }
             }
         }
-        team.exchange(game.gameId, game.ownId, game.role, usefulPositions(game.role)).collect { (id, point) ->
-            if (id != game.ownId) {
-                _state.update { it.copy(teammates = it.teammates + (id to SessionState.Teammate(point, clock.now()))) }
+        team.exchange(game.gameId, game.ownId, game.role, usefulPositions(game.role)).collect { event ->
+            if (event !is TeamPosition) {
+                // Sans retenir les positions pendant les échanges avec le serveur.
+                launch { items.on(event) }
+            } else if (event.playerId != game.ownId) {
+                val teammate = SessionState.Teammate(event.point, clock.now())
+                _state.update { it.copy(teammates = it.teammates + (event.playerId to teammate)) }
             }
         }
     }

@@ -102,13 +102,16 @@ class OnlineGameRepository @Inject constructor(
         put("p_duration_minutes", settings.durationMinutes)
         put("p_head_start_minutes", settings.headStartMinutes)
         put("p_reveal_minutes", settings.revealMinutes)
+        put("p_items", settings.itemCount)
     }
 
     override suspend fun updateZone(zone: Zone): GameError? = request("update_zone") {
         put("p_zone", json.encodeToJsonElement(ZoneDto.of(zone)))
     }
 
-    override suspend fun start(): GameError? = request("start_game")
+    override suspend fun start(places: List<GeoPoint>): GameError? = request("start_game") {
+        put("p_places", json.encodeToJsonElement(places.map(PointDto::of)))
+    }
 
     override suspend fun stop(): GameError? = request("stop_game")
 
@@ -241,6 +244,7 @@ class OnlineGameRepository @Inject constructor(
             "already_started" to GameError.ALREADY_STARTED,
             "zone_missing" to GameError.ZONE_MISSING,
             "roles_missing" to GameError.ROLES_MISSING,
+            "places_missing" to GameError.PLACES_MISSING,
         )
     }
 }

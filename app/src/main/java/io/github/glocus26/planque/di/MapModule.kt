@@ -12,8 +12,10 @@ import io.github.glocus26.planque.data.NetworkStatus
 import io.github.glocus26.planque.data.map.OpenFreeMapServer
 import io.github.glocus26.planque.data.map.StoredOfflineMaps
 import io.github.glocus26.planque.data.map.StoredTiles
+import io.github.glocus26.planque.data.map.StreetPlaces
 import io.github.glocus26.planque.data.map.TileStore
 import io.github.glocus26.planque.domain.CurrentLocation
+import io.github.glocus26.planque.domain.ItemPlaces
 import io.github.glocus26.planque.domain.OfflineMaps
 import io.github.glocus26.planque.ui.map.MapEngine
 import java.io.File
@@ -37,6 +39,9 @@ abstract class MapModule {
         @Singleton
         fun offlineMaps(store: TileStore, networkStatus: NetworkStatus): OfflineMaps =
             StoredOfflineMaps(store, OpenFreeMapServer(OkHttpClient()), networkStatus, Dispatchers.IO)
+
+        @Provides
+        fun itemPlaces(store: TileStore): ItemPlaces = StreetPlaces(store, Dispatchers.IO)
 
         @Provides
         @Singleton

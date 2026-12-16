@@ -50,6 +50,7 @@ class VoicePanel(private val fragment: Fragment, private val viewModel: () -> Vo
 
     private fun render(binding: ViewVoiceBinding, state: VoiceUiState) {
         val off = state.status == Status.OFF
+        binding.buttons.isVisible = state.status != Status.LOCKED
         binding.join.isVisible = off
         binding.talk.isVisible = !off
         binding.leaveGlass.isVisible = !off
@@ -62,6 +63,7 @@ class VoicePanel(private val fragment: Fragment, private val viewModel: () -> Vo
     private fun describe(state: VoiceUiState): String = when {
         state.status == Status.OFF ->
             text(if (state.team == null) R.string.voice_off_lobby else R.string.voice_off_team)
+        state.status == Status.LOCKED -> text(R.string.voice_locked)
         state.status == Status.CONNECTING -> text(R.string.voice_connecting)
         state.status == Status.UNAVAILABLE -> text(R.string.voice_unavailable)
         state.speakers.size == 1 -> fragment.getString(R.string.voice_one_speaker, state.speakers.single())

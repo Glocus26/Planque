@@ -34,6 +34,7 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
         binding.duration.offerMinutes(30, 45, 60, 90)
         binding.headStart.offerMinutes(2, 5, 10)
         binding.reveal.offerMinutes(3, 5, 10)
+        binding.items.offer(0, 6, 12, 20) { if (it == 0) getString(R.string.game_settings_no_items) else it.toString() }
         collectWhileStarted(viewModel.state) { render(binding, it) }
     }
 
@@ -54,9 +55,10 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
         if (!filled) {
             filled = true
             binding.mode.check(if (current.mode == GameMode.CLASSIC) R.id.mode_classic else R.id.mode_infected)
-            binding.duration.selectMinutes(current.durationMinutes)
-            binding.headStart.selectMinutes(current.headStartMinutes)
-            binding.reveal.selectMinutes(current.revealMinutes)
+            binding.duration.select(current.durationMinutes)
+            binding.headStart.select(current.headStartMinutes)
+            binding.reveal.select(current.revealMinutes)
+            binding.items.select(current.itemCount)
         }
         binding.message.isVisible = state.error != null
         state.error?.let { binding.message.setText(it.messageRes) }
@@ -69,26 +71,30 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
                     } else {
                         GameMode.CLASSIC
                     },
-                    durationMinutes = binding.duration.selectedMinutes() ?: current.durationMinutes,
-                    headStartMinutes = binding.headStart.selectedMinutes() ?: current.headStartMinutes,
-                    revealMinutes = binding.reveal.selectedMinutes() ?: current.revealMinutes,
+                    durationMinutes = binding.duration.selected() ?: current.durationMinutes,
+                    headStartMinutes = binding.headStart.selected() ?: current.headStartMinutes,
+                    revealMinutes = binding.reveal.selected() ?: current.revealMinutes,
+                    itemCount = binding.items.selected() ?: current.itemCount,
                 ),
             )
         }
     }
 
-    /** Les boutons du groupe, dans l'ordre, proposent ces durées. */
-    private fun MaterialButtonToggleGroup.offerMinutes(vararg minutes: Int) {
-        children.zip(minutes.asSequence()).forEach { (button, value) ->
+    /** Les boutons du groupe, dans l'ordre, proposent ces valeurs. */
+    private fun MaterialButtonToggleGroup.offer(vararg values: Int, describe: (Int) -> String) {
+        children.zip(values.asSequence()).forEach { (button, value) ->
             button.tag = value
-            (button as MaterialButton).text = getString(R.string.minutes, value)
+            (button as MaterialButton).text = describe(value)
         }
     }
 
-    private fun MaterialButtonToggleGroup.selectMinutes(minutes: Int) {
-        children.find { it.tag == minutes }?.let { check(it.id) }
+    private fun MaterialButtonToggleGroup.offerMinutes(vararg minutes: Int) =
+        offer(*minutes) { getString(R.string.minutes, it) }
+
+    private fun MaterialButtonToggleGroup.select(value: Int) {
+        children.find { it.tag == value }?.let { check(it.id) }
     }
 
-    private fun MaterialButtonToggleGroup.selectedMinutes(): Int? =
+    private fun MaterialButtonToggleGroup.selected(): Int? =
         children.find { it.id == checkedButtonId }?.tag as? Int
 }

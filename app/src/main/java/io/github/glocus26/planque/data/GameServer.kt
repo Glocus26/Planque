@@ -20,8 +20,8 @@ interface GameServer {
     /** Se connecte au canal de la partie tant que le flux est collecté. */
     fun events(gameId: String, userId: String): Flow<GameServerEvent>
 
-    /** Échange des messages avec un camp, tant que le flux est collecté. [outgoing] attend la connexion. */
-    fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<JsonObject>
+    /** Suit le canal d'un camp tant que le flux est collecté. Les positions [outgoing] attendent la connexion. */
+    fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage>
 
     /**
      * Accès au salon vocal du moment : celui de la partie, puis celui du camp une fois lancée.
@@ -37,6 +37,16 @@ sealed interface GameServerEvent {
     data class Online(val userIds: Set<String>) : GameServerEvent
 }
 
+sealed interface TeamMessage {
+    /** Connexion établie ou rétablie. */
+    data object Joined : TeamMessage
+    data object ItemsChanged : TeamMessage
+    data class Position(val content: JsonObject) : TeamMessage
+    data class Probe(val content: JsonObject) : TeamMessage
+    data class Contact(val content: JsonObject) : TeamMessage
+    data class Heading(val content: JsonObject) : TeamMessage
+}
+
 class GameServerException(cause: Throwable) : Exception(cause)
 
 class NoGameServerException : Exception("Aucun serveur configuré")
@@ -47,6 +57,6 @@ object NoGameServer : GameServer {
     override suspend fun signIn(): String = throw NoGameServerException()
     override suspend fun call(function: String, parameters: JsonObject): JsonObject = throw NoGameServerException()
     override fun events(gameId: String, userId: String): Flow<GameServerEvent> = emptyFlow()
-    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<JsonObject> = emptyFlow()
+    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage> = emptyFlow()
     override suspend fun voiceAccess(): VoiceAccess = throw NoGameServerException()
 }

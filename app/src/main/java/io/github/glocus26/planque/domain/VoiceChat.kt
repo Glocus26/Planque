@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -25,6 +26,9 @@ data class VoiceState(
         OFF,
         CONNECTING,
         CONNECTED,
+
+        /** Le camp doit d'abord trouver un talkie. */
+        LOCKED,
 
         /** Échec : un nouvel essai est prévu. */
         UNAVAILABLE,
@@ -55,7 +59,8 @@ interface VoiceCues {
 
 /**
  * Le vocal de la partie. Dans le salon, le joueur choisit de le rejoindre : les amis y sont souvent
- * dans la même pièce. Une fois la partie lancée, il entend son camp d'office, et peut couper.
+ * dans la même pièce. Une fois la partie lancée, il entend son camp d'office dès que celui-ci a son
+ * talkie, et peut couper.
  */
 @Singleton
 class VoiceChat @Inject constructor(
@@ -96,10 +101,23 @@ class VoiceChat @Inject constructor(
             if (id != null) access.withLock { stayWhile(lobbyJoined.map { it == id }) }
         }
 
-    /** Vocal du camp, pour la durée d'une partie. */
-    suspend fun followTeam() {
+    /** Vocal du camp, pour la durée d'une partie. [unlocked] : le camp a son talkie ; null si on l'ignore. */
+    suspend fun followTeam(unlocked: Flow<Boolean?>) {
         teamJoined.value = true
-        access.withLock { stayWhile(teamJoined) }
+        access.withLock {
+            try {
+                combine(teamJoined, unlocked, ::Pair).distinctUntilChanged().collectLatest { (joined, unlocked) ->
+                    when {
+                        !joined -> Unit
+                        unlocked == null -> _state.value = VoiceState(VoiceState.Status.CONNECTING)
+                        unlocked -> stay()
+                        else -> _state.value = VoiceState(VoiceState.Status.LOCKED)
+                    }
+                }
+            } finally {
+                _state.value = VoiceState()
+            }
+        }
     }
 
     private suspend fun stayWhile(joined: Flow<Boolean>) =

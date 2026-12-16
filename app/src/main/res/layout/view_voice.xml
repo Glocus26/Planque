@@ -13,6 +13,7 @@
         android:textAppearance="@style/Text.Planque.Detail" />
 
     <LinearLayout
+        android:id="@+id/buttons"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"

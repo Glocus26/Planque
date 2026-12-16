@@ -1,0 +1,158 @@
+package io.github.glocus26.planque.domain
+
+import io.github.glocus26.planque.domain.ItemsState.News
+import io.github.glocus26.planque.domain.LocationTracker.Event.Moved
+import io.github.glocus26.planque.ui.FakeItemRepository
+import io.github.glocus26.planque.ui.SilentAlerts
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Partie de 45 min, avance de 5 min, un radar posé au centre. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class GameItemsTest {
+
+    private val center = GeoPoint(48.85, 2.35)
+    private val radar = Item("i1", ItemKind.RADAR, center)
+    private val timeline = Timeline(0, GameSettings(GameMode.CLASSIC, 45, 5, 5))
+    private val positions = MutableStateFlow<Moved?>(null)
+    private val server = FakeItemRepository().apply { answer = ItemAnswer(TeamItems(false, listOf(radar), emptyList())) }
+    private lateinit var items: GameItems
+
+    private fun TestScope.follow(role: Role = Role.FUGITIVE): Job {
+        items = GameItems(server, ServerClock(elapsed = { currentTime }, fallback = { currentTime }), SilentAlerts)
+        return launch { items.follow(role, timeline, positions) }.also { runCurrent() }
+    }
+
+    private fun TestScope.moveTo(metersNorth: Double, accuracy: Float = 5f) {
+        positions.value = Moved(GeoPoint(center.latitude + metersNorth / 111_320, center.longitude), accuracy)
+        runCurrent()
+    }
+
+    private val picks get() = server.requests.count { it.startsWith("pick") }
+
+    @Test
+    fun `picks an item when close enough and sure of it`() = runTest {
+        val follow = follow()
+        moveTo(50.0)
+        moveTo(21.0)
+        moveTo(0.0, accuracy = 60f)
+        assertEquals(0, picks)
+
+        server.answer = ItemAnswer(TeamItems(false, emptyList(), listOf(radar)), picked = ItemKind.RADAR)
+        moveTo(14.0)
+        assertEquals(1, picks)
+        assertEquals(News.Picked(ItemKind.RADAR), items.state.value.news)
+        assertEquals(listOf(radar), items.state.value.items?.owned)
+        moveTo(0.0)
+        assertEquals(1, picks)
+        advanceTimeBy(30_001)
+        assertNull(items.state.value.news)
+        follow.cancel()
+    }
+
+    @Test
+    fun `tries again at the next position after a lost answer`() = runTest {
+        val follow = follow()
+        server.answer = ItemAnswer(items = null, error = ItemError.NETWORK)
+        moveTo(5.0)
+        moveTo(4.0)
+        assertEquals(2, picks)
+        assertNull(items.state.value.news)
+        follow.cancel()
+    }
+
+    @Test
+    fun `hunters pick nothing before their release`() = runTest {
+        val follow = follow(Role.HUNTER)
+        moveTo(0.0)
+        assertEquals(0, picks)
+        advanceTimeBy(5 * 60_000L)
+        moveTo(1.0)
+        assertEquals(1, picks)
+        follow.cancel()
+    }
+
+    @Test
+    fun `reloads until the server answers, then when told to`() = runTest {
+        val known = server.answer
+        server.answer = ItemAnswer(items = null, error = ItemError.NETWORK)
+        val follow = follow()
+        assertNull(items.state.value.items)
+        server.answer = known
+        advanceTimeBy(10_001)
+        assertEquals(known.items, items.state.value.items)
+        val before = server.requests.size
+        items.on(TeamEvent.ItemsChanged)
+        runCurrent()
+        assertEquals(before + 1, server.requests.size)
+        follow.cancel()
+    }
+
+    @Test
+    fun `radar shows circles for a while, or says it found nobody`() = runTest {
+        val follow = follow()
+        moveTo(200.0)
+        assertNull(items.use(radar))
+        assertEquals(News.Searching(ItemKind.RADAR), items.state.value.news)
+        val area = Zone.Circle(center, 60)
+        items.on(TeamEvent.RadarContact(area))
+        runCurrent()
+        assertEquals(News.Spotted(1), items.state.value.news)
+        advanceTimeBy(20_000)
+        items.on(TeamEvent.RadarContact(area))
+        runCurrent()
+        assertEquals(2, items.state.value.contacts.size)
+        advanceTimeBy(10_001)
+        assertEquals(1, items.state.value.contacts.size)
+        advanceTimeBy(20_000)
+        assertTrue(items.state.value.contacts.isEmpty())
+
+        items.use(radar)
+        advanceTimeBy(8_001)
+        assertEquals(News.NothingFound(ItemKind.RADAR), items.state.value.news)
+        follow.cancel()
+    }
+
+    @Test
+    fun `the compass only answers its owner`() = runTest {
+        val follow = follow()
+        moveTo(200.0)
+        items.use(Item("i2", ItemKind.COMPASS, center))
+        items.on(TeamEvent.CompassHeading("autre", 90))
+        assertEquals(News.Searching(ItemKind.COMPASS), items.state.value.news)
+        items.on(TeamEvent.CompassHeading(server.lastProbe, 180))
+        assertEquals(News.Heading(180), items.state.value.news)
+        follow.cancel()
+    }
+
+    @Test
+    fun `a new search replaces the result of the last one`() = runTest {
+        val follow = follow()
+        moveTo(200.0)
+        items.on(TeamEvent.RadarContact(Zone.Circle(center, 60)))
+        items.use(radar)
+        assertEquals(News.Searching(ItemKind.RADAR), items.state.value.news)
+        follow.cancel()
+    }
+
+    @Test
+    fun `answers a probe only with a known position`() = runTest {
+        val follow = follow()
+        items.on(TeamEvent.Probe("p1"))
+        moveTo(200.0)
+        items.on(TeamEvent.Probe("p2"))
+        assertEquals(listOf("answer p2"), server.requests.filter { it.startsWith("answer") })
+        follow.cancel()
+    }
+}

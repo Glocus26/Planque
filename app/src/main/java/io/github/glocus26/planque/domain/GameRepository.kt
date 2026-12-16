@@ -20,7 +20,8 @@ interface GameRepository {
     suspend fun updateSettings(settings: GameSettings): GameError?
     suspend fun updateZone(zone: Zone): GameError?
 
-    suspend fun start(): GameError?
+    /** [places] : endroits où le serveur peut poser les objets, au moins autant que les réglages en demandent. */
+    suspend fun start(places: List<GeoPoint>): GameError?
 
     /** Ramène tout le monde au salon. */
     suspend fun stop(): GameError?
@@ -70,4 +71,7 @@ enum class GameError {
 
     /** Il faut au moins un chasseur et un fugitif. */
     ROLES_MISSING,
+
+    /** Pas assez d'endroits où poser les objets : carte absente, ou zone sans rues. */
+    PLACES_MISSING,
 }

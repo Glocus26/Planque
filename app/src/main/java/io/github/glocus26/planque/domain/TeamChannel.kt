@@ -1,0 +1,28 @@
+package io.github.glocus26.planque.domain
+
+import kotlinx.coroutines.flow.Flow
+
+/** Canal d'un camp : positions échangées entre équipiers, et messages du serveur pour ce camp seul. */
+fun interface TeamChannel {
+
+    /** Envoie [outgoing] et reçoit ce qui concerne le camp, tant que le flux est collecté. */
+    fun exchange(gameId: String, ownId: String, role: Role, outgoing: Flow<GeoPoint>): Flow<TeamEvent>
+}
+
+sealed interface TeamEvent {
+    /** Connexion établie ou rétablie. */
+    data object Joined : TeamEvent
+
+    /** Un objet a été ramassé par le camp. */
+    data object ItemsChanged : TeamEvent
+
+    /** Le radar ou la boussole d'un adversaire demande où est ce téléphone. */
+    data class Probe(val id: String) : TeamEvent
+
+    /** Un adversaire est quelque part dans [area]. */
+    data class RadarContact(val area: Zone.Circle) : TeamEvent
+
+    data class CompassHeading(val probeId: String, val bearing: Int) : TeamEvent
+}
+
+data class TeamPosition(val playerId: String, val point: GeoPoint) : TeamEvent

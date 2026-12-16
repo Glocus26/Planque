@@ -1,9 +1,13 @@
 package io.github.glocus26.planque.ui
 
-import io.github.glocus26.planque.domain.GameAlerts
 import io.github.glocus26.planque.domain.GameError
+import io.github.glocus26.planque.domain.GameItems
 import io.github.glocus26.planque.domain.GameSession
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.GeoPoint
+import io.github.glocus26.planque.domain.Item
+import io.github.glocus26.planque.domain.ItemError
+import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.Timeline.Phase
 import io.github.glocus26.planque.domain.VoiceChat
@@ -24,19 +28,15 @@ class GameViewModelTest {
 
     private var now = 0L
     private val games = FakeGameRepository(started())
+    private val itemServer = FakeItemRepository()
 
     private fun started(): GameState.Joined = joinedGame().run { copy(lobby = lobby.copy(startedAt = 0)) }
 
     private fun viewModel(): GameViewModel {
         val clock = ServerClock(elapsed = { 0 }, fallback = { now })
-        val alerts = object : GameAlerts {
-            override fun huntersReleased() = Unit
-            override fun revealed() = Unit
-            override fun leftZone() = Unit
-            override fun gameOver() = Unit
-        }
-        val session = GameSession(games, { emptyFlow() }, { _, _, _, _ -> emptyFlow() }, clock, alerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()))
-        return GameViewModel(games, session, clock)
+        val items = GameItems(itemServer, clock, SilentAlerts)
+        val session = GameSession(games, { emptyFlow() }, { _, _, _, _ -> emptyFlow() }, clock, SilentAlerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()), items)
+        return GameViewModel(games, session, items, clock)
     }
 
     @Test
@@ -62,6 +62,20 @@ class GameViewModelTest {
         assertTrue(viewModel().state.first { it.game != null }.backToLobby)
         games.state.value = GameState.None()
         assertTrue(viewModel().state.first { it.closed }.closed)
+    }
+
+    @Test
+    fun `shows why an item did not work`() = runTest {
+        val viewModel = viewModel()
+        itemServer.answer = itemServer.answer.copy(error = ItemError.NO_REVEAL_LEFT)
+        viewModel.use(Item("i1", ItemKind.BEACON, GeoPoint(48.85, 2.35)))
+        assertEquals(ItemError.NO_REVEAL_LEFT, viewModel.state.first { it.itemError != null }.itemError)
+
+        // Le radar a besoin d'une position : l'objet n'est pas gaspillé.
+        viewModel.use(Item("i2", ItemKind.RADAR, GeoPoint(48.85, 2.35)))
+        assertEquals(ItemError.NO_POSITION, viewModel.state.first { it.itemError == ItemError.NO_POSITION }.itemError)
+        assertEquals(listOf("use i1"), itemServer.requests)
+        assertNull(viewModel.state.first { it.itemError == null }.itemError)
     }
 
     @Test

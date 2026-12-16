@@ -34,6 +34,7 @@ data class LobbyDto(
             durationMinutes = settings.durationMinutes,
             headStartMinutes = settings.headStartMinutes,
             revealMinutes = settings.revealMinutes,
+            itemCount = settings.items,
         ),
         zone = zone?.toDomain(),
         players = players.map { Player(it.id, it.nickname, it.role.toDomain(), it.ready) },
@@ -58,6 +59,7 @@ data class SettingsDto(
     @SerialName("duration_minutes") val durationMinutes: Int,
     @SerialName("head_start_minutes") val headStartMinutes: Int,
     @SerialName("reveal_minutes") val revealMinutes: Int,
+    val items: Int = 0,
 )
 
 @Serializable

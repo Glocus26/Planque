@@ -18,4 +18,5 @@ val GameError.messageRes: Int
         GameError.ALREADY_STARTED -> R.string.error_already_started
         GameError.ZONE_MISSING -> R.string.error_zone_missing
         GameError.ROLES_MISSING -> R.string.error_roles_missing
+        GameError.PLACES_MISSING -> R.string.error_places_missing
     }

@@ -7,6 +7,7 @@ import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.ItemPlaces
 import io.github.glocus26.planque.domain.OfflineMapStatus
 import io.github.glocus26.planque.domain.OfflineMaps
 import io.github.glocus26.planque.domain.Role
@@ -41,6 +42,7 @@ data class LobbyUiState(
 class LobbyViewModel @Inject constructor(
     private val games: GameRepository,
     private val maps: OfflineMaps,
+    private val places: ItemPlaces,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LobbyUiState())
@@ -89,7 +91,14 @@ class LobbyViewModel @Inject constructor(
 
     fun kick(playerId: String) = perform { games.kick(playerId) }
 
-    fun start() = perform { games.start() }
+    fun start() = perform {
+        val lobby = _state.value.game?.lobby
+        val zone = lobby?.zone
+        val count = lobby?.settings?.itemCount ?: 0
+        val found = if (zone == null || count == 0) emptyList() else places.find(zone, count)
+        // Sans zone, c'est le serveur qui explique le refus.
+        if (zone != null && found.size < count) GameError.PLACES_MISSING else games.start(found)
+    }
 
     fun leave() = perform { games.leave() }
 

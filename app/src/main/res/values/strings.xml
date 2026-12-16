@@ -27,7 +27,7 @@
 
     <string name="lobby_title">Salon</string>
     <string name="lobby_connecting">Connexion au salon…</string>
-    <string name="lobby_settings_summary">%1$s, %2$d min. Avance de %3$d min, révélation toutes les %4$d min.</string>
+    <string name="lobby_settings_summary">%1$s, %2$d min. Avance de %3$d min, révélation toutes les %4$d min. Objets : %5$d.</string>
     <string name="lobby_players">Joueurs : %1$d, prêts : %2$d</string>
     <string name="lobby_players_hint">Touche un joueur pour le gérer.</string>
     <string name="lobby_shuffle">Tirer les rôles</string>
@@ -94,7 +94,7 @@
     <string name="game_hint_hide">Éloigne-toi et trouve une cachette dans la zone.</string>
     <string name="game_hint_fugitive">À chaque révélation, les chasseurs voient un cercle autour de toi, jamais ta position exacte.</string>
     <string name="game_hint_before_reveal">Les cercles des fugitifs apparaîtront à la première révélation.</string>
-    <string name="game_hint_hunter">Chaque cercle entoure l\'endroit où était un fugitif à la dernière révélation.</string>
+    <string name="game_hint_hunter">Chaque cercle entoure l\'endroit où était un fugitif à la dernière révélation, sauf s\'il l\'a brouillée.</string>
     <string name="game_hint_over_host">Ramène tout le monde au salon pour rejouer.</string>
     <string name="game_hint_over_guest">L\'hôte peut ramener tout le monde au salon.</string>
     <string name="game_outside_zone">Hors de la zone de jeu. Reviens vite.</string>
@@ -122,9 +122,54 @@
     <string name="voice_on_fugitive">Seuls les fugitifs t\'entendent. Baisse le volume si tu te caches.</string>
     <string name="voice_one_speaker">%1$s parle</string>
     <string name="voice_many_speakers">%1$s parlent</string>
+    <string name="voice_locked">Trouve un talkie sur la carte pour parler à ton équipe.</string>
     <string name="voice_connecting">Connexion au vocal…</string>
     <string name="voice_unavailable">Vocal indisponible pour l\'instant. Nouvel essai automatique.</string>
     <string name="voice_microphone_denied">Sans accès au micro, tu peux seulement écouter.</string>
+
+    <string name="item_talkie">Talkie</string>
+    <string name="item_radar">Radar de poche</string>
+    <string name="item_compass">Boussole</string>
+    <string name="item_jammer">Brouilleur</string>
+    <string name="item_beacon">Balise</string>
+    <string name="item_talkie_effect">Toute ton équipe peut maintenant se parler.</string>
+    <string name="item_radar_effect">Montre à ton équipe les adversaires à moins de 300 m, pendant 30 secondes.</string>
+    <string name="item_compass_effect">Donne la direction de l\'adversaire le plus proche.</string>
+    <string name="item_jammer_effect">Ta prochaine révélation montrera un cercle à côté de toi.</string>
+    <string name="item_beacon_effect">La prochaine révélation montrera des cercles deux fois plus petits.</string>
+    <string name="item_use">Utiliser</string>
+    <string name="item_keep">Garder</string>
+    <string name="items_owned">Utiliser un objet (%1$d)</string>
+    <string name="items_title">Tes objets</string>
+    <string name="item_error_network">Pas de réponse du serveur. Réessaie dans un instant.</string>
+    <string name="item_error_no_position">Le GPS cherche encore ta position. Réessaie dans un instant.</string>
+    <string name="item_error_no_reveal">Il n\'y a plus de révélation avant la fin de la partie.</string>
+    <string name="item_error_active">Le même objet agit déjà sur la prochaine révélation.</string>
+    <string name="item_error_unavailable">Cet objet n\'est plus utilisable.</string>
+    <string name="news_picked">Trouvé : %1$s. %2$s</string>
+    <string name="news_gone">%1$s : l\'autre camp est passé avant toi.</string>
+    <string name="news_jammer_active">Brouilleur activé pour ta prochaine révélation.</string>
+    <string name="news_beacon_active">Balise activée pour la prochaine révélation.</string>
+    <string name="news_searching">%1$s : recherche en cours…</string>
+    <string name="news_radar_nothing">Radar : personne repéré à moins de 300 m.</string>
+    <string name="news_compass_nothing">Boussole : aucun adversaire détecté.</string>
+    <plurals name="news_spotted">
+        <item quantity="one">Radar : %1$d adversaire repéré.</item>
+        <item quantity="many">Radar : %1$d adversaires repérés.</item>
+        <item quantity="other">Radar : %1$d adversaires repérés.</item>
+    </plurals>
+    <string name="news_heading">Boussole : l\'adversaire le plus proche est vers %1$s.</string>
+    <string-array name="directions">
+        <item>le nord</item>
+        <item>le nord-est</item>
+        <item>l\'est</item>
+        <item>le sud-est</item>
+        <item>le sud</item>
+        <item>le sud-ouest</item>
+        <item>l\'ouest</item>
+        <item>le nord-ouest</item>
+    </string-array>
+    <string name="radar_contact">Radar</string>
 
     <string name="invite_title">Inviter</string>
     <string name="invite_detail">Fais scanner ce QR code, ou donne le code à tes amis.</string>
@@ -137,6 +182,9 @@
     <string name="game_settings_duration">Durée</string>
     <string name="game_settings_head_start">Avance des fugitifs</string>
     <string name="game_settings_reveal">Révélation toutes les</string>
+    <string name="game_settings_items">Objets à trouver</string>
+    <string name="game_settings_items_detail">Avec des objets, chaque camp doit trouver un talkie pour se parler.</string>
+    <string name="game_settings_no_items">Aucun</string>
     <string name="minutes">%1$d min</string>
 
     <string name="nickname_title_first">Comment on t\'appelle ?</string>
@@ -168,5 +216,6 @@
     <string name="error_already_started">Cette partie a déjà commencé.</string>
     <string name="error_zone_missing">Choisis la zone de jeu avant de lancer la partie.</string>
     <string name="error_roles_missing">Il faut au moins un chasseur et un fugitif.</string>
+    <string name="error_places_missing">Impossible de placer les objets. Télécharge la carte de la zone, ou choisis moins d\'objets dans les réglages.</string>
     <string name="error_save">Enregistrement impossible. Vérifie l\'espace libre, puis réessaie.</string>
 </resources>

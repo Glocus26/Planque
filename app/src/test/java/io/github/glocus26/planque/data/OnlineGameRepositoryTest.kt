@@ -173,7 +173,7 @@ class OnlineGameRepositoryTest {
     @Test
     fun `reads a running game and sets the clock`() = runTest {
         server.reply = runningLobby
-        assertNull(repository.start())
+        assertNull(repository.start(emptyList()))
         assertEquals(60_000L, joined.lobby.startedAt)
         assertEquals(90_000L, clock.now())
         assertEquals(listOf(Signature("u2", 1, GeoPoint(48.85, 2.35), 150)), joined.lobby.signatures)
@@ -184,7 +184,7 @@ class OnlineGameRepositoryTest {
     @Test
     fun `keeps only the latest signature of each fugitive`() = runTest(UnconfinedTestDispatcher()) {
         server.reply = runningLobby
-        repository.start()
+        repository.start(emptyList())
         backgroundScope.launch { repository.keepInSync() }
         server.events.send(GameServerEvent.SignatureRevealed(signature("u2", 3)))
         server.events.send(GameServerEvent.SignatureRevealed(signature("u2", 2)))
@@ -248,6 +248,6 @@ private class FakeGameServer : GameServer {
         return reply
     }
     override fun events(gameId: String, userId: String): Flow<GameServerEvent> = events.receiveAsFlow()
-    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<JsonObject> = emptyFlow()
+    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage> = emptyFlow()
     override suspend fun voiceAccess(): VoiceAccess = throw NoGameServerException()
 }

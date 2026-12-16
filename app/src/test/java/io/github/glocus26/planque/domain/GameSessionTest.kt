@@ -2,8 +2,10 @@ package io.github.glocus26.planque.domain
 
 import io.github.glocus26.planque.domain.LocationTracker.Event
 import io.github.glocus26.planque.ui.FakeGameRepository
+import io.github.glocus26.planque.ui.FakeItemRepository
 import io.github.glocus26.planque.ui.FakeVoiceCues
 import io.github.glocus26.planque.ui.FakeVoiceLink
+import io.github.glocus26.planque.ui.SilentAlerts
 import io.github.glocus26.planque.ui.joinedGame
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,9 +61,11 @@ class GameSessionTest {
             override fun huntersReleased() { alerts += "release" }
             override fun revealed() { alerts += "reveal" }
             override fun leftZone() { alerts += "zone" }
+            override fun itemPicked() = Unit
             override fun gameOver() { alerts += "over" }
         },
         voice = VoiceChat(games, voice, FakeVoiceCues()),
+        items = GameItems(FakeItemRepository(), ServerClock(elapsed = { currentTime }, fallback = { currentTime }), SilentAlerts),
     )
 
     private fun at(metersNorth: Double, accuracy: Float = 5f) =

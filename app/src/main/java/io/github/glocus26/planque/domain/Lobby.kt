@@ -9,6 +9,8 @@ data class GameSettings(
     val durationMinutes: Int,
     val headStartMinutes: Int,
     val revealMinutes: Int,
+    /** Objets posés dans la zone ; 0 pour jouer sans. */
+    val itemCount: Int = 0,
 )
 
 data class Player(

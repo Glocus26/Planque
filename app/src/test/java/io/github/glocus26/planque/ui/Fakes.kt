@@ -1,5 +1,6 @@
 package io.github.glocus26.planque.ui
 
+import io.github.glocus26.planque.domain.GameAlerts
 import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameMode
@@ -7,6 +8,8 @@ import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.GeoPoint
+import io.github.glocus26.planque.domain.ItemAnswer
+import io.github.glocus26.planque.domain.ItemRepository
 import io.github.glocus26.planque.domain.Lobby
 import io.github.glocus26.planque.domain.Nickname
 import io.github.glocus26.planque.domain.OfflineMapStatus
@@ -15,6 +18,7 @@ import io.github.glocus26.planque.domain.Player
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
+import io.github.glocus26.planque.domain.TeamItems
 import io.github.glocus26.planque.domain.VoiceCues
 import io.github.glocus26.planque.domain.VoiceLink
 import io.github.glocus26.planque.domain.Zone
@@ -83,7 +87,7 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun kick(playerId: String) = request("kick $playerId")
     override suspend fun updateSettings(settings: GameSettings) = request("settings ${settings.durationMinutes}")
     override suspend fun updateZone(zone: Zone) = request("zone ${zone.outline.size}")
-    override suspend fun start() = request("start")
+    override suspend fun start(places: List<GeoPoint>) = request("start ${places.size}")
     override suspend fun stop() = request("stop")
     override suspend fun sendSignature(index: Int, position: GeoPoint) = request("signature $index")
     override suspend fun keepInSync() = awaitCancellation()
@@ -96,6 +100,32 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
         requests += description
         return answer.await()
     }
+}
+
+/** Serveur d'objets dont le test écrit les réponses. */
+class FakeItemRepository : ItemRepository {
+    var answer = ItemAnswer(TeamItems(voiceUnlocked = true, onMap = emptyList(), owned = emptyList()))
+    val requests = mutableListOf<String>()
+    var lastProbe = ""
+
+    override suspend fun load(): ItemAnswer = answer.also { requests += "load" }
+    override suspend fun pick(itemId: String, position: GeoPoint): ItemAnswer = answer.also { requests += "pick $itemId" }
+    override suspend fun use(itemId: String, probeId: String, position: GeoPoint?): ItemAnswer {
+        requests += "use $itemId"
+        lastProbe = probeId
+        return answer
+    }
+    override suspend fun answerProbe(probeId: String, position: GeoPoint) {
+        requests += "answer $probeId"
+    }
+}
+
+object SilentAlerts : GameAlerts {
+    override fun huntersReleased() = Unit
+    override fun revealed() = Unit
+    override fun leftZone() = Unit
+    override fun itemPicked() = Unit
+    override fun gameOver() = Unit
 }
 
 /** Vocal sans réseau : le test choisit ce qui arrive sur la liaison en cours. */

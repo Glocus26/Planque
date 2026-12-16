@@ -1,0 +1,66 @@
+package io.github.glocus26.planque.domain
+
+enum class ItemKind {
+    /** Ouvre le vocal à tout le camp dès le ramassage. Les autres objets s'utilisent quand on veut. */
+    TALKIE,
+
+    /** Montre à tout le camp les adversaires proches. */
+    RADAR,
+
+    /** Donne la direction de l'adversaire le plus proche. */
+    COMPASS,
+
+    /** Pour un fugitif : sa prochaine révélation tombe à côté. */
+    JAMMER,
+
+    /** Pour les chasseurs : des cercles deux fois plus petits à la prochaine révélation. */
+    BEACON,
+}
+
+data class Item(val id: String, val kind: ItemKind, val point: GeoPoint)
+
+/** Ce que le joueur sait des objets. Un ramassage par l'autre camp n'y apparaît pas. */
+data class TeamItems(
+    val voiceUnlocked: Boolean,
+    val onMap: List<Item>,
+    /** Ceux que le joueur porte et peut utiliser. */
+    val owned: List<Item>,
+)
+
+enum class ItemError {
+    /** Le serveur n'a pas répondu. */
+    NETWORK,
+    NO_POSITION,
+    NO_REVEAL_LEFT,
+
+    /** Le même effet attend déjà la prochaine révélation. */
+    ALREADY_ACTIVE,
+    UNAVAILABLE,
+}
+
+data class ItemAnswer(
+    /** null si le serveur n'a pas répondu. */
+    val items: TeamItems?,
+    val picked: ItemKind? = null,
+    /** L'autre camp était passé avant. */
+    val gone: ItemKind? = null,
+    val error: ItemError? = null,
+)
+
+interface ItemRepository {
+    suspend fun load(): ItemAnswer
+    suspend fun pick(itemId: String, position: GeoPoint): ItemAnswer
+
+    /** [probeId] identifie les réponses des adversaires, pour un radar ou une boussole. */
+    suspend fun use(itemId: String, probeId: String, position: GeoPoint?): ItemAnswer
+
+    /** Répond à une recherche adverse. Le serveur brouille [position] avant d'en dire quoi que ce soit. */
+    suspend fun answerProbe(probeId: String, position: GeoPoint)
+}
+
+/** Endroits de la zone où l'on peut aller à pied. */
+fun interface ItemPlaces {
+
+    /** Jusqu'à [count] endroits, espacés les uns des autres. Moins si la carte manque ou a peu de rues. */
+    suspend fun find(zone: Zone, count: Int): List<GeoPoint>
+}

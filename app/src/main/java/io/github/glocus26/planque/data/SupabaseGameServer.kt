@@ -129,10 +129,20 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
         }
     }
 
-    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<JsonObject> = channelFlow {
+    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage> = channelFlow {
         realtime.use { client ->
             val channel = client.channel("team:$gameId:$role") { isPrivate = true }
-            launch { channel.broadcastFlow<JsonObject>(POSITION_EVENT).collect { send(it) } }
+            fun receive(event: String, read: (JsonObject) -> TeamMessage) {
+                launch { channel.broadcastFlow<JsonObject>(event).collect { send(read(it)) } }
+            }
+            receive(POSITION_EVENT, TeamMessage::Position)
+            receive(ITEMS_EVENT) { TeamMessage.ItemsChanged }
+            receive(PROBE_EVENT, TeamMessage::Probe)
+            receive(CONTACT_EVENT, TeamMessage::Contact)
+            receive(HEADING_EVENT, TeamMessage::Heading)
+            launch {
+                channel.status.collect { if (it == RealtimeChannel.Status.SUBSCRIBED) send(TeamMessage.Joined) }
+            }
             launch {
                 outgoing.collect { message ->
                     channel.status.first { it == RealtimeChannel.Status.SUBSCRIBED }
@@ -150,6 +160,10 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
 
     private companion object {
         const val POSITION_EVENT = "position"
+        const val ITEMS_EVENT = "items"
+        const val PROBE_EVENT = "probe"
+        const val CONTACT_EVENT = "contact"
+        const val HEADING_EVENT = "heading"
         const val LOBBY_EVENT = "lobby"
         const val SIGNATURE_EVENT = "signature"
     }

@@ -19,6 +19,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentGameBinding
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.Item
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.SessionState.LocationProblem
 import io.github.glocus26.planque.domain.Timeline.Phase
@@ -129,6 +130,15 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.warning.isVisible = warning != null
         warning?.let { binding.warning.setText(it) }
 
+        val news = state.items.news
+        binding.news.isVisible = news != null
+        news?.let { binding.news.text = requireContext().describe(it) }
+        val owned = state.items.items?.owned.orEmpty()
+        binding.items.isVisible = owned.isNotEmpty() && phase != Phase.Over
+        binding.items.isEnabled = !state.busy
+        binding.items.text = getString(R.string.items_owned, owned.size)
+        binding.items.setOnClickListener { chooseItem(owned) }
+
         // Le vocal vit avec le service de partie.
         binding.voice.root.isVisible = state.session.running
 
@@ -159,14 +169,18 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         val lobby = game.lobby
         binding.backdrop.show(lobby.zone?.outline.orEmpty())
         val names = lobby.players.associate { it.id to it.nickname }
+        val role = game.self?.role ?: Role.FUGITIVE
+        val opponent = if (role == Role.HUNTER) Role.FUGITIVE else Role.HUNTER
         binding.backdrop.showSignatures(
             lobby.signatures.mapNotNull { signature ->
                 names[signature.playerId]?.let { name ->
-                    GameMapView.Area(Zone.Circle(signature.center, signature.radiusMeters), name)
+                    GameMapView.Area(Zone.Circle(signature.center, signature.radiusMeters), name, Role.FUGITIVE)
                 }
-            },
+            } + state.items.contacts.map { GameMapView.Area(it.area, getString(R.string.radar_contact), opponent) },
         )
-        val role = game.self?.role ?: Role.FUGITIVE
+        binding.backdrop.showItems(
+            state.items.items?.onMap.orEmpty().map { GameMapView.Spot(it.point, getString(it.kind.nameRes)) },
+        )
         val teammates = state.session.teammates.mapNotNull { (id, teammate) ->
             names[id]?.let { GameMapView.Marker(teammate.point, it, role, own = false) }
         }
@@ -200,6 +214,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
 
     private fun warning(state: GameUiState, game: GameState.Joined, phase: Phase): Int? = when {
         state.error != null -> state.error.messageRes
+        state.itemError != null -> state.itemError.messageRes
         phase == Phase.Over -> null
         !isLocationAllowed() || state.session.locationProblem == LocationProblem.DENIED -> R.string.game_location_denied
         state.session.locationProblem == LocationProblem.DISABLED -> R.string.game_location_disabled
@@ -222,6 +237,23 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         // Sans elle la partie marche aussi, mais son suivi n'apparaît pas dans les notifications.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) wanted += Manifest.permission.POST_NOTIFICATIONS
         if (wanted.any { !isGranted(it) }) requestPermissions.launch(wanted.toTypedArray())
+    }
+
+    private fun chooseItem(owned: List<Item>) {
+        if (owned.size == 1) return confirmUse(owned.single())
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.items_title)
+            .setItems(owned.map { getString(it.kind.nameRes) }.toTypedArray()) { _, index -> confirmUse(owned[index]) }
+            .show()
+    }
+
+    private fun confirmUse(item: Item) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(item.kind.nameRes)
+            .setMessage(item.kind.effectRes)
+            .setNegativeButton(R.string.item_keep, null)
+            .setPositiveButton(R.string.item_use) { _, _ -> viewModel.use(item) }
+            .show()
     }
 
     private fun confirmStop() {

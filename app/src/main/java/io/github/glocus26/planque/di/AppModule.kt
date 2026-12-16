@@ -23,16 +23,18 @@ import io.github.glocus26.planque.data.LiveKitVoiceLink
 import io.github.glocus26.planque.data.NetworkStatus
 import io.github.glocus26.planque.data.NoGameServer
 import io.github.glocus26.planque.data.OnlineGameRepository
-import io.github.glocus26.planque.data.OnlineTeamPositions
+import io.github.glocus26.planque.data.OnlineItems
+import io.github.glocus26.planque.data.OnlineTeamChannel
 import io.github.glocus26.planque.data.RadioCues
 import io.github.glocus26.planque.data.SupabaseGameServer
 import io.github.glocus26.planque.data.VibratingAlerts
 import io.github.glocus26.planque.domain.GameAlerts
 import io.github.glocus26.planque.domain.GameRepository
+import io.github.glocus26.planque.domain.ItemRepository
 import io.github.glocus26.planque.domain.LocationTracker
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.SettingsRepository
-import io.github.glocus26.planque.domain.TeamPositions
+import io.github.glocus26.planque.domain.TeamChannel
 import io.github.glocus26.planque.domain.VoiceCues
 import io.github.glocus26.planque.domain.VoiceLink
 import javax.inject.Singleton
@@ -55,7 +57,10 @@ abstract class AppModule {
     abstract fun locationTracker(impl: AndroidLocationTracker): LocationTracker
 
     @Binds
-    abstract fun teamPositions(impl: OnlineTeamPositions): TeamPositions
+    abstract fun teamChannel(impl: OnlineTeamChannel): TeamChannel
+
+    @Binds
+    abstract fun itemRepository(impl: OnlineItems): ItemRepository
 
     @Binds
     abstract fun gameAlerts(impl: VibratingAlerts): GameAlerts

@@ -5,5 +5,6 @@ interface GameAlerts {
     fun huntersReleased()
     fun revealed()
     fun leftZone()
+    fun itemPicked()
     fun gameOver()
 }

@@ -3,6 +3,7 @@ package io.github.glocus26.planque.ui
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.GeoPoint
+import io.github.glocus26.planque.domain.ItemPlaces
 import io.github.glocus26.planque.domain.OfflineMapStatus
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Zone
@@ -23,10 +24,12 @@ class LobbyViewModelTest {
 
     private val games = FakeGameRepository(joinedGame())
     private val maps = FakeOfflineMaps()
+    private var found = emptyList<GeoPoint>()
+    private val places = ItemPlaces { _, _ -> found }
 
     @Test
     fun `runs one action at a time and shows its error`() {
-        val viewModel = LobbyViewModel(games, maps)
+        val viewModel = LobbyViewModel(games, maps, places)
         viewModel.toggleReady()
         viewModel.setRole("u2", Role.HUNTER)
         assertEquals(listOf("ready true"), games.requests)
@@ -39,7 +42,7 @@ class LobbyViewModelTest {
 
     @Test
     fun `clears the error once reconnected`() {
-        val viewModel = LobbyViewModel(games, maps)
+        val viewModel = LobbyViewModel(games, maps, places)
         games.answer.complete(GameError.OFFLINE)
         viewModel.toggleReady()
         games.state.value = joinedGame().copy(connected = true)
@@ -48,7 +51,7 @@ class LobbyViewModelTest {
 
     @Test
     fun `reports saved settings only on success`() {
-        val viewModel = LobbyViewModel(games, maps)
+        val viewModel = LobbyViewModel(games, maps, places)
         val settings = joinedGame().lobby.settings.copy(durationMinutes = 60)
         games.answer.complete(GameError.SERVER)
         viewModel.saveSettings(settings)
@@ -61,7 +64,7 @@ class LobbyViewModelTest {
 
     @Test
     fun `prepares the map of each new zone once`() {
-        val viewModel = LobbyViewModel(games, maps)
+        val viewModel = LobbyViewModel(games, maps, places)
         viewModel.downloadMap()
         assertTrue(maps.requests.isEmpty())
 
@@ -78,11 +81,11 @@ class LobbyViewModelTest {
 
     @Test
     fun `the host counts as ready and starts the game`() {
-        val viewModel = LobbyViewModel(games, maps)
+        val viewModel = LobbyViewModel(games, maps, places)
         assertEquals(1, viewModel.state.value.readyCount)
         assertFalse(viewModel.state.value.started)
         viewModel.start()
-        assertEquals(listOf("start"), games.requests)
+        assertEquals(listOf("start 0"), games.requests)
         val game = joinedGame()
         games.state.value = game.copy(lobby = game.lobby.copy(startedAt = 0))
         assertTrue(viewModel.state.value.started)
@@ -90,7 +93,7 @@ class LobbyViewModelTest {
 
     @Test
     fun `closes when the game is over`() {
-        val viewModel = LobbyViewModel(games, maps)
+        val viewModel = LobbyViewModel(games, maps, places)
         assertFalse(viewModel.state.value.closed)
         games.state.value = GameState.None(removed = true)
         assertTrue(viewModel.state.value.closed)
@@ -99,7 +102,7 @@ class LobbyViewModelTest {
     @Test
     fun `closes if the game cannot be resumed`() {
         games.state.value = GameState.Unknown
-        val viewModel = LobbyViewModel(games, maps)
+        val viewModel = LobbyViewModel(games, maps, places)
         assertEquals(listOf("resume"), games.requests)
         assertFalse(viewModel.state.value.closed)
         games.answer.complete(GameError.OFFLINE)
@@ -114,5 +117,22 @@ class LobbyViewModelTest {
         val connected = game.copy(connected = true, onlineIds = setOf("u1"))
         assertEquals(listOf(false, true), connected.playerRows().map { it.offline })
         assertEquals(listOf(false, true), connected.playerRows().map { it.isHost })
+    }
+
+    @Test
+    fun `does not start without enough places for the items`() {
+        val joined = joinedGame()
+        val zone = Zone.Circle(GeoPoint(48.85, 2.35), 500)
+        games.state.value = joined.copy(
+            lobby = joined.lobby.copy(zone = zone, settings = joined.lobby.settings.copy(itemCount = 2)),
+        )
+        val viewModel = LobbyViewModel(games, maps, places)
+        viewModel.start()
+        assertEquals(GameError.PLACES_MISSING, viewModel.state.value.error)
+        assertTrue(games.requests.isEmpty())
+
+        found = listOf(GeoPoint(48.85, 2.35), GeoPoint(48.851, 2.35))
+        viewModel.start()
+        assertEquals(listOf("start 2"), games.requests)
     }
 }

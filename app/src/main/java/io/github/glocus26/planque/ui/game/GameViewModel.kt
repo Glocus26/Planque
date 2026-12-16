@@ -4,9 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.glocus26.planque.domain.GameError
+import io.github.glocus26.planque.domain.GameItems
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.GameSession
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.Item
+import io.github.glocus26.planque.domain.ItemError
+import io.github.glocus26.planque.domain.ItemsState
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.SessionState
 import io.github.glocus26.planque.domain.Timeline
@@ -31,8 +35,10 @@ data class GameUiState(
     /** null s'il n'y a plus de révélation à venir. */
     val nextRevealSeconds: Long? = null,
     val session: SessionState = SessionState(),
+    val items: ItemsState = ItemsState(),
     val busy: Boolean = false,
     val error: GameError? = null,
+    val itemError: ItemError? = null,
     /** L'hôte a ramené tout le monde au salon. */
     val backToLobby: Boolean = false,
     val closed: Boolean = false,
@@ -42,10 +48,18 @@ data class GameUiState(
 class GameViewModel @Inject constructor(
     private val games: GameRepository,
     session: GameSession,
+    private val items: GameItems,
     private val clock: ServerClock,
 ) : ViewModel() {
 
-    private data class Action(val busy: Boolean = false, val error: GameError? = null)
+    private data class Action(
+        val busy: Boolean = false,
+        val error: GameError? = null,
+        val itemError: ItemError? = null,
+    )
+
+    /** Ce que le service de partie tient à jour. */
+    private data class Live(val session: SessionState, val items: ItemsState)
 
     private val action = MutableStateFlow(Action())
     private val resumeFailed = MutableStateFlow(false)
@@ -55,7 +69,7 @@ class GameViewModel @Inject constructor(
 
     /** Le chrono ne tourne que si l'écran est visible. */
     val state: StateFlow<GameUiState> =
-        combine(games.state, session.state, action, resumeFailed, seconds(), ::describe)
+        combine(games.state, combine(session.state, items.state, ::Live), action, resumeFailed, seconds(), ::describe)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), GameUiState())
 
     init {
@@ -67,7 +81,7 @@ class GameViewModel @Inject constructor(
 
     private fun describe(
         game: GameState,
-        session: SessionState,
+        live: Live,
         action: Action,
         resumeFailed: Boolean,
         now: Long,
@@ -85,9 +99,11 @@ class GameViewModel @Inject constructor(
                 Timeline.Phase.Over -> 0
             },
             nextRevealSeconds = (phase as? Timeline.Phase.Hunt)?.nextRevealAt?.let { secondsUntil(it, now) },
-            session = session,
+            session = live.session,
+            items = live.items,
             busy = action.busy,
             error = action.error,
+            itemError = action.itemError,
         )
     }
 
@@ -105,9 +121,25 @@ class GameViewModel @Inject constructor(
 
     fun leave() = perform { games.leave() }
 
+    fun use(item: Item) {
+        if (action.value.busy) return
+        action.value = Action(busy = true)
+        viewModelScope.launch {
+            val result = Action(itemError = items.use(item))
+            action.value = result
+            // Il prend la place des avertissements sur le GPS et la zone.
+            delay(ITEM_ERROR_SHOWN_FOR)
+            action.compareAndSet(result, Action())
+        }
+    }
+
     private fun perform(request: suspend () -> GameError?) {
         if (action.value.busy) return
         action.value = Action(busy = true)
         viewModelScope.launch { action.value = Action(error = request()) }
+    }
+
+    private companion object {
+        const val ITEM_ERROR_SHOWN_FOR = 6_000L
     }
 }

@@ -1,0 +1,55 @@
+package io.github.glocus26.planque.ui.game
+
+import android.content.Context
+import androidx.annotation.StringRes
+import io.github.glocus26.planque.R
+import io.github.glocus26.planque.domain.ItemError
+import io.github.glocus26.planque.domain.ItemKind
+import io.github.glocus26.planque.domain.ItemsState.News
+
+@get:StringRes
+val ItemKind.nameRes: Int
+    get() = when (this) {
+        ItemKind.TALKIE -> R.string.item_talkie
+        ItemKind.RADAR -> R.string.item_radar
+        ItemKind.COMPASS -> R.string.item_compass
+        ItemKind.JAMMER -> R.string.item_jammer
+        ItemKind.BEACON -> R.string.item_beacon
+    }
+
+@get:StringRes
+val ItemKind.effectRes: Int
+    get() = when (this) {
+        ItemKind.TALKIE -> R.string.item_talkie_effect
+        ItemKind.RADAR -> R.string.item_radar_effect
+        ItemKind.COMPASS -> R.string.item_compass_effect
+        ItemKind.JAMMER -> R.string.item_jammer_effect
+        ItemKind.BEACON -> R.string.item_beacon_effect
+    }
+
+@get:StringRes
+val ItemError.messageRes: Int
+    get() = when (this) {
+        ItemError.NETWORK -> R.string.item_error_network
+        ItemError.NO_POSITION -> R.string.item_error_no_position
+        ItemError.NO_REVEAL_LEFT -> R.string.item_error_no_reveal
+        ItemError.ALREADY_ACTIVE -> R.string.item_error_active
+        ItemError.UNAVAILABLE -> R.string.item_error_unavailable
+    }
+
+fun Context.describe(news: News): String = when (news) {
+    is News.Picked -> getString(R.string.news_picked, getString(news.kind.nameRes), getString(news.kind.effectRes))
+    is News.Gone -> getString(R.string.news_gone, getString(news.kind.nameRes))
+    is News.Activated -> getString(
+        if (news.kind == ItemKind.JAMMER) R.string.news_jammer_active else R.string.news_beacon_active,
+    )
+    is News.Searching -> getString(R.string.news_searching, getString(news.kind.nameRes))
+    is News.NothingFound -> getString(
+        if (news.kind == ItemKind.RADAR) R.string.news_radar_nothing else R.string.news_compass_nothing,
+    )
+    is News.Spotted -> resources.getQuantityString(R.plurals.news_spotted, news.count, news.count)
+    is News.Heading -> getString(R.string.news_heading, resources.getStringArray(R.array.directions)[directionOf(news.bearing)])
+}
+
+/** Rang parmi les huit directions, depuis le nord. */
+fun directionOf(bearing: Int): Int = Math.floorMod(bearing + 22, 360) / 45

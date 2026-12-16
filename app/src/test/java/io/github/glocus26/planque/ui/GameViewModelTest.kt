@@ -161,4 +161,13 @@ class GameViewModelTest {
         games.state.value = started().copy(lobby = lobby.copy(hostId = "someone", pausedBy = "u1"))
         assertEquals(true, viewModel().state.first { it.pause != null }.pause?.canResume)
     }
+
+    @Test
+    fun `asks the server to release the hunters`() = runTest {
+        val viewModel = viewModel()
+        games.answer.complete(GameError.NOT_HOST)
+        viewModel.skipHeadStart()
+        assertEquals(listOf("skip head start"), games.requests)
+        assertEquals(GameError.NOT_HOST, viewModel.state.first { it.error != null }.error)
+    }
 }

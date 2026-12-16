@@ -103,6 +103,8 @@ class OnlineGameRepository @Inject constructor(
 
     override suspend fun pause(): GameError? = request("pause_game")
 
+    override suspend fun skipHeadStart(): GameError? = request("skip_head_start")
+
     override suspend fun endPause(): GameError? = request("resume_game")
 
     override suspend fun setRole(playerId: String, role: Role): GameError? = request("set_player_role") {

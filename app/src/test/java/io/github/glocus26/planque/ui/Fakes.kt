@@ -144,6 +144,7 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun updateZone(zone: Zone) = request("zone ${zone.outline.size}")
     override suspend fun setSpecialMission(mission: SpecialMission?) = request("special ${mission?.question}")
     override suspend fun start(places: List<GeoPoint>) = request("start ${places.size}")
+    override suspend fun skipHeadStart() = request("skip head start")
     override suspend fun stop() = request("stop")
     override suspend fun sendSignature(index: Int, position: GeoPoint) = request("signature $index")
     override suspend fun keepInSync() = awaitCancellation()

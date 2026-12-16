@@ -4,11 +4,11 @@ Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit, libre, sans pub.
 
 ## État
 
-En développement. La version 0.12 permet de créer une partie, de la rejoindre par code ou QR code,
+En développement. La version 0.13 permet de créer une partie, de la rejoindre par code ou QR code,
 et de la préparer ensemble dans un salon en temps réel : rôles, réglages et zone de jeu dessinée sur
 la carte, qui se télécharge pour fonctionner hors ligne. Une fois la partie lancée, chaque camp voit
 ses équipiers en direct, et les fugitifs sont révélés à intervalles réguliers par un cercle de 150 m.
-Le vocal relie tout le salon avant le lancement, puis chaque camp séparément : on maintient un bouton
+Le vocal relie tous les joueurs jusqu'au départ des chasseurs, que l'hôte peut avancer, puis chaque camp séparément : on maintient un bouton
 pour parler. Des objets posés dans les rues se ramassent en passant à côté : le talkie ouvre le vocal
 à son camp, le radar et la boussole cherchent les adversaires, le brouilleur et la balise modifient la
 prochaine révélation. Les missions sont des mini-jeux à réussir sur place pour avantager son camp.

@@ -36,6 +36,9 @@ interface GameRepository {
     /** [places] : endroits où le serveur peut poser les objets, au moins autant que les réglages en demandent. */
     suspend fun start(places: List<GeoPoint>): GameError?
 
+    /** Lâche les chasseurs sans attendre la fin de l'avance. */
+    suspend fun skipHeadStart(): GameError?
+
     /** Ramène tout le monde au salon. */
     suspend fun stop(): GameError?
 

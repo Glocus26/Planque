@@ -137,9 +137,14 @@ class GameSessionTest {
         runCurrent()
         assertEquals(1, voice.joins)
         voice.link.send(VoiceLink.Event.Connection(true))
-        advanceTimeBy(51 * minute)
-        assertTrue(run.isCompleted)
+        advanceTimeBy(5 * minute + 1_000)
+        // Le salon commun est quitté, celui du camp pas encore rejoint.
         assertEquals(1, voice.joins)
+        advanceTimeBy(1_500)
+        assertEquals(2, voice.joins)
+        advanceTimeBy(46 * minute)
+        assertTrue(run.isCompleted)
+        assertEquals(2, voice.joins)
     }
 
     @Test
@@ -280,6 +285,21 @@ class GameSessionTest {
         advanceTimeBy(10 * minute + 1)
         assertEquals(listOf("signature 1"), games.requests)
         assertEquals(emptyList<GeoPoint>(), sent)
+        run.cancel()
+    }
+
+    @Test
+    fun `the host can cut the head start short`() = runTest {
+        val run = launch { session().run() }
+        advanceTimeBy(2 * minute)
+        assertTrue(alerts.isEmpty())
+        val playing = games.state.value as GameState.Joined
+        games.state.value = playing.copy(lobby = playing.lobby.copy(startedAt = currentTime - 5 * minute, launchedAt = 0))
+        runCurrent()
+        assertEquals(listOf("release"), alerts)
+        assertEquals(2, voice.joins)
+        advanceTimeBy(minute)
+        assertEquals(listOf("release"), alerts)
         run.cancel()
     }
 }

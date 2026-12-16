@@ -313,10 +313,6 @@
                         android:layout_weight="1"
                         android:textColor="@color/danger" />
                 </LinearLayout>
-
-                <TextView
-                    style="@style/MapCredits"
-                    android:layout_marginTop="2dp" />
             </LinearLayout>
         </io.github.glocus26.planque.glass.GlassFrameLayout>
     </FrameLayout>

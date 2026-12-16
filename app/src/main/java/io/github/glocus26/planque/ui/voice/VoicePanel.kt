@@ -62,7 +62,13 @@ class VoicePanel(private val fragment: Fragment, private val viewModel: () -> Vo
 
     private fun describe(state: VoiceUiState): String = when {
         state.status == Status.OFF ->
-            text(if (state.team == null) R.string.voice_off_lobby else R.string.voice_off_team)
+            text(
+                when {
+                    state.everyone -> R.string.voice_off_everyone
+                    state.team == null -> R.string.voice_off_lobby
+                    else -> R.string.voice_off_team
+                },
+            )
         state.status == Status.LOCKED -> text(R.string.voice_locked)
         state.status == Status.CONNECTING -> text(R.string.voice_connecting)
         state.status == Status.UNAVAILABLE -> text(R.string.voice_unavailable)
@@ -70,6 +76,7 @@ class VoicePanel(private val fragment: Fragment, private val viewModel: () -> Vo
         state.speakers.isNotEmpty() ->
             fragment.getString(R.string.voice_many_speakers, state.speakers.joinToString(", "))
         microphoneRefused && !isMicrophoneAllowed() -> text(R.string.voice_microphone_denied)
+        state.everyone -> text(R.string.voice_on_everyone)
         state.team == null -> text(R.string.voice_on_lobby)
         state.team == Role.FUGITIVE -> text(R.string.voice_on_fugitive)
         else -> text(R.string.voice_on_hunter)

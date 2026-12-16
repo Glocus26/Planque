@@ -21,6 +21,8 @@ data class VoiceUiState(
     val speakers: List<String> = emptyList(),
     /** Le camp du joueur ; null dans le salon, où tout le monde s'entend. */
     val team: Role? = null,
+    /** La partie est lancée, mais tout le monde s'entend jusqu'au départ des chasseurs. */
+    val everyone: Boolean = false,
 )
 
 /** Sert le bloc vocal du salon et de la partie. */
@@ -30,13 +32,14 @@ class VoiceViewModel @Inject constructor(
     private val voice: VoiceChat,
 ) : ViewModel() {
 
-    val state: StateFlow<VoiceUiState> = combine(games.state, voice.state) { game, voice ->
+    val state: StateFlow<VoiceUiState> = combine(games.state, voice.state, voice.everyone) { game, voice, everyone ->
         val joined = game as? GameState.Joined
         VoiceUiState(
             status = voice.status,
             speaking = voice.speaking,
             speakers = joined?.lobby?.players.orEmpty().filter { it.id in voice.speakerIds }.map { it.nickname },
             team = joined?.self?.role?.takeIf { joined.lobby.startedAt != null },
+            everyone = everyone,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), VoiceUiState())
 

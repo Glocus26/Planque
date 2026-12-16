@@ -194,14 +194,15 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             }
         }
 
-        // Le vocal vit avec le service de partie. Il trahirait les rôles cachés.
-        binding.voice.root.isVisible = state.session.running && !hidden
+        // Le vocal vit avec le service de partie. Celui d'un camp trahirait les rôles cachés.
+        val waiting = phase is Phase.HeadStart
+        binding.voice.root.isVisible = state.session.running && (!hidden || waiting)
 
         val over = phase == Phase.Over
-        binding.action.isVisible = over && game.isHost
+        binding.action.isVisible = (over || waiting) && game.isHost
         binding.action.isEnabled = !state.busy
-        binding.action.setText(R.string.game_back_to_lobby)
-        binding.action.setOnClickListener { viewModel.stop() }
+        binding.action.setText(if (waiting) R.string.game_skip else R.string.game_back_to_lobby)
+        binding.action.setOnClickListener { if (waiting) confirmSkip() else viewModel.stop() }
 
         binding.locate.isEnabled = state.session.own != null
         binding.locate.alpha = if (state.session.own != null) 1f else 0.4f
@@ -531,6 +532,15 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             .setMessage(item.kind.effectRes)
             .setNegativeButton(R.string.item_keep, null)
             .setPositiveButton(R.string.item_use) { _, _ -> viewModel.use(item) }
+            .show()
+    }
+
+    private fun confirmSkip() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.game_skip_title)
+            .setMessage(R.string.game_skip_detail)
+            .setNegativeButton(R.string.game_skip_wait, null)
+            .setPositiveButton(R.string.game_skip) { _, _ -> viewModel.skipHeadStart() }
             .show()
     }
 

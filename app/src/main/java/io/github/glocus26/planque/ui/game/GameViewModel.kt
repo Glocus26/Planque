@@ -233,6 +233,8 @@ class GameViewModel @Inject constructor(
 
     fun leave() = perform { games.leave() }
 
+    fun skipHeadStart() = perform { games.skipHeadStart() }
+
     fun pause() = perform { games.pause() }
 
     fun endPause() = perform { games.endPause() }

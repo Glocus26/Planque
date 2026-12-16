@@ -66,6 +66,8 @@ class GameSession @Inject constructor(
      * ou est capturé. En Infecté, un fugitif capturé continue comme chasseur.
      */
     suspend fun run() {
+        // Les chasseurs n'étaient pas encore lâchés : s'ils le sont au tour suivant, l'hôte a écourté l'avance.
+        var waiting = false
         while (true) {
             val game = runningGame(games.state.value) ?: return
             if (game.timeline.pausedAt != null) {
@@ -74,7 +76,8 @@ class GameSession @Inject constructor(
             }
             val remaining = game.timeline.endAt - clock.now()
             if (remaining <= 0) return
-            follow(game, remaining)
+            follow(game, remaining, waiting)
+            waiting = game.timeline.phaseAt(clock.now()) is Timeline.Phase.HeadStart
         }
     }
 
@@ -94,7 +97,7 @@ class GameSession @Inject constructor(
         }
     }
 
-    private suspend fun follow(game: Running, remaining: Long) {
+    private suspend fun follow(game: Running, remaining: Long, waiting: Boolean) {
         _state.value = SessionState(running = true)
         try {
             coroutineScope {
@@ -102,12 +105,12 @@ class GameSession @Inject constructor(
                     launch { games.keepInSync() }
                     launch { trackOwnPosition(game) }
                     launch { shareWithTeam(game) }
-                    launch { followTimeline(game) }
+                    launch { followTimeline(game, waiting) }
                     launch { tracks.record(game.trackKey, game.ownId, game.role, _state) }
                     launch { items.follow(game.role, game.timeline, _state.map { it.own }.distinctUntilChanged()) }
                     launch {
                         val round = games.state.mapNotNull { (it as? GameState.Joined)?.lobby?.teamRound }
-                        voice.followTeam(items.state.map { it.items?.voiceUnlocked }, round)
+                        voice.followGame(audience(game.timeline), items.state.map { it.items?.voiceUnlocked }, round)
                     }
                 }
                 val stopped = withTimeoutOrNull(remaining) { games.state.first { runningGame(it) != game } }
@@ -202,11 +205,25 @@ class GameSession @Inject constructor(
         }
     }
 
-    private suspend fun followTimeline(game: Running) = coroutineScope {
+    private fun audience(timeline: Timeline): Flow<VoiceChat.Audience> = flow {
+        val start = timeline.phaseAt(clock.now())
+        if (start is Timeline.Phase.HeadStart) {
+            emit(VoiceChat.Audience.EVERYONE)
+            delayUntil(start.releaseAt)
+            emit(VoiceChat.Audience.NOBODY)
+            // Un téléphone un peu en avance serait renvoyé dans le salon commun, et y resterait.
+            delay(VOICE_CHANGE)
+        }
+        emit(VoiceChat.Audience.TEAM)
+    }
+
+    private suspend fun followTimeline(game: Running, waiting: Boolean) = coroutineScope {
         val timeline = game.timeline
         val start = timeline.phaseAt(clock.now())
         if (start is Timeline.Phase.HeadStart) {
             delayUntil(start.releaseAt)
+            alerts.huntersReleased()
+        } else if (waiting) {
             alerts.huntersReleased()
         }
         val current = (timeline.phaseAt(clock.now()) as? Timeline.Phase.Hunt)?.reveal ?: 0
@@ -257,5 +274,6 @@ class GameSession @Inject constructor(
         const val HEARTBEAT = 60_000L
         const val LOST_AFTER = 3 * HEARTBEAT
         const val RETRY_DELAY = 10_000L
+        const val VOICE_CHANGE = 2_000L
     }
 }

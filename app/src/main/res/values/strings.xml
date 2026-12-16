@@ -101,6 +101,10 @@
     <string name="game_outside_zone">Hors de la zone de jeu. Reviens vite.</string>
     <string name="game_connecting">Connexion perdue. Nouvel essai en cours…</string>
     <string name="game_back_to_lobby">Retour au salon</string>
+    <string name="game_skip">Lâcher les chasseurs</string>
+    <string name="game_skip_title">Lâcher les chasseurs maintenant ?</string>
+    <string name="game_skip_detail">Le reste de l\'avance est annulé et la chasse commence pour tout le monde.</string>
+    <string name="game_skip_wait">Attendre</string>
     <string name="game_stop">Arrêter la partie</string>
     <string name="game_stop_title">Arrêter la partie ?</string>
     <string name="game_stop_detail">Tout le monde reviendra au salon.</string>
@@ -115,6 +119,8 @@
     <string name="voice_talking">Tu parles</string>
     <string name="voice_off_lobby">Parle avec tout le salon avant de lancer la partie.</string>
     <string name="voice_off_team">Vocal coupé : tu n\'entends plus ton équipe.</string>
+    <string name="voice_off_everyone">Vocal coupé : tu n\'entends plus les autres joueurs.</string>
+    <string name="voice_on_everyone">Tout le monde t\'entend, les deux camps compris, jusqu\'au départ des chasseurs.</string>
     <string name="voice_on_lobby">Tout le salon t\'entend pendant que tu maintiens le bouton.</string>
     <string name="voice_on_hunter">Seuls les chasseurs t\'entendent.</string>
     <string name="voice_on_fugitive">Seuls les fugitifs t\'entendent. Baisse le volume si tu te caches.</string>
@@ -349,7 +355,7 @@
     <string name="rules_goal_title">Le but</string>
     <string name="rules_goal">Deux camps dans une zone réelle. Les chasseurs veulent capturer tous les fugitifs. Les fugitifs veulent s\'échapper.</string>
     <string name="rules_course_title">Le déroulé</string>
-    <string name="rules_course">Les fugitifs partent avec une avance, puis les chasseurs sont lâchés. La carte se remplit ensuite peu à peu : objets, missions, puis trois zones d\'extraction. Le téléphone vibre à chaque étape et affiche la suivante.</string>
+    <string name="rules_course">Les fugitifs partent avec une avance, puis les chasseurs sont lâchés. Jusque-là, tout le monde peut se parler par le vocal, et l\'hôte peut écourter l\'attente. La carte se remplit ensuite peu à peu : objets, missions, puis trois zones d\'extraction. Le téléphone vibre à chaque étape et affiche la suivante.</string>
     <string name="rules_reveals_title">Les révélations</string>
     <string name="rules_reveals">À intervalles réguliers, chaque fugitif apparaît aux chasseurs dans un cercle. Il est quelque part dedans, mais jamais au centre exact. Profites-en pour bouger juste après.</string>
     <string name="rules_items_title">Les objets</string>
@@ -676,7 +682,7 @@
     <string name="special_answer">Réponse attendue</string>
     <string name="special_remove">Retirer la mission</string>
     <string name="rules_hidden_title">Le mode Rôle caché</string>
-    <string name="rules_hidden">Comme en Classique, mais les camps sont tirés au sort et personne ne connaît celui des autres : pas de vocal, pas d\'équipiers sur la carte, et chaque révélation montre tout le monde. À moins de 40 m, allume la radio pour savoir si un joueur est avec toi. Si un chasseur tombe sur un fugitif, il a 60 secondes pour le capturer.</string>
+    <string name="rules_hidden">Comme en Classique, mais les camps sont tirés au sort et personne ne connaît celui des autres : pas de vocal une fois les chasseurs lâchés, pas d\'équipiers sur la carte, et chaque révélation montre tout le monde. À moins de 40 m, allume la radio pour savoir si un joueur est avec toi. Si un chasseur tombe sur un fugitif, il a 60 secondes pour le capturer.</string>
     <string name="rules_pact_title">Le pacte du QG</string>
     <string name="rules_pact">Une fois par partie, le QG contacte un fugitif au hasard et lui propose un avantage contre une contrepartie. Il a 90 secondes pour accepter ou refuser. Les autres n\'en savent rien.</string>
 </resources>

@@ -1559,3 +1559,42 @@ test('mission spéciale : cinq essais par joueur', async () => {
   for (let i = 0; i < 5; i++) await call(2, 'answer_special_mission', mission.id, String(i), here.lat, here.lng);
   assert.equal((await call(2, 'answer_special_mission', mission.id, '42', here.lat, here.lng)).error, 'unavailable');
 });
+
+test('départ anticipé : l’hôte lâche les chasseurs, et tout suit', async () => {
+  const id = await itemGame(1);
+  const before = await call(1, 'get_lobby');
+  const due = async () => (await db.query('select due_at from public.pacts where game_id = $1', [id])).rows[0].due_at;
+  const pact = await due();
+  assert.deepEqual(await call(2, 'skip_head_start'), { error: 'not_host' });
+  assert.equal((await call(1, 'get_lobby')).started_at, before.started_at);
+  await call(1, 'pause_game');
+  assert.equal((await call(1, 'skip_head_start')).started_at, before.started_at);
+  await call(1, 'resume_game');
+
+  const after = await call(1, 'skip_head_start');
+  assert.ok(Math.abs(after.started_at - (after.server_time - 300000)) < 1000);
+  assert.ok(Math.abs(after.launched_at - before.launched_at) < 5);
+  assert.ok(Math.abs(pact - (await due()) - 240000) < 5000);
+  // Une fois la chasse ouverte, le bouton ne fait plus rien.
+  assert.equal((await call(1, 'skip_head_start')).started_at, after.started_at);
+
+  await call(1, 'stop_game');
+  assert.equal((await call(1, 'skip_head_start')).started_at, null);
+  assert.deepEqual(await call(5, 'skip_head_start'), { error: 'not_in_game' });
+  await assert.rejects(call('anon', 'skip_head_start'), /permission denied/);
+});
+
+test('vocal : tout le monde ensemble jusqu’au départ des chasseurs', async () => {
+  const id = await itemGame(1);
+  const room = async (user) => (await call(user, 'voice_access')).room;
+  for (const user of [1, 2, 3, 4]) assert.equal(await room(user), `lobby:${id}`);
+  await call(1, 'skip_head_start');
+  assert.deepEqual(await call(2, 'voice_access'), { error: 'no_talkie' });
+  await call(1, 'stop_game');
+  for (const user of [1, 2, 3, 4]) await call(user, 'leave_game');
+
+  const game = await hiddenGame(1);
+  for (const user of [1, 2, 3, 4]) assert.equal(await room(user), `lobby:${game.id}`);
+  await ago(6);
+  for (const user of [1, 2, 3, 4]) assert.deepEqual(await call(user, 'voice_access'), { error: 'no_talkie' });
+});

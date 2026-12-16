@@ -59,8 +59,8 @@ interface VoiceCues {
 
 /**
  * Le vocal de la partie. Dans le salon, le joueur choisit de le rejoindre : les amis y sont souvent
- * dans la même pièce. Une fois la partie lancée, il entend son camp d'office dès que celui-ci a son
- * talkie, et peut couper.
+ * dans la même pièce. Une fois la partie lancée, il entend tout le monde jusqu'au départ des chasseurs,
+ * puis son camp dès que celui-ci a son talkie. Il peut couper.
  */
 @Singleton
 class VoiceChat @Inject constructor(
@@ -70,6 +70,11 @@ class VoiceChat @Inject constructor(
 ) {
     private val _state = MutableStateFlow(VoiceState())
     val state: StateFlow<VoiceState> = _state.asStateFlow()
+
+    private val _everyone = MutableStateFlow(false)
+
+    /** Partie lancée, mais les deux camps s'entendent encore. */
+    val everyone: StateFlow<Boolean> = _everyone.asStateFlow()
 
     /** La partie dont le joueur a rejoint le vocal du salon. */
     private val lobbyJoined = MutableStateFlow<String?>(null)
@@ -101,23 +106,40 @@ class VoiceChat @Inject constructor(
             if (id != null) access.withLock { stayWhile(lobbyJoined.map { it == id }) }
         }
 
+    /** Qui un joueur peut entendre une fois la partie lancée. */
+    enum class Audience {
+        EVERYONE,
+
+        /** Le temps de changer de salon. */
+        NOBODY,
+        TEAM,
+    }
+
+    private data class Access(val audience: Audience, val joined: Boolean, val unlocked: Boolean?, val round: Int)
+
     /**
-     * Vocal du camp, pour la durée d'une partie. [unlocked] : le camp a son talkie ; null si on l'ignore.
+     * Vocal d'une partie lancée. [unlocked] : le camp a son talkie ; null si on l'ignore.
      * Le camp change de salon à chaque [round] : un capturé ne l'entend plus.
      */
-    suspend fun followTeam(unlocked: Flow<Boolean?>, round: Flow<Int>) {
+    suspend fun followGame(audience: Flow<Audience>, unlocked: Flow<Boolean?>, round: Flow<Int>) {
         teamJoined.value = true
         access.withLock {
             try {
-                combine(teamJoined, unlocked, round, ::Triple).distinctUntilChanged().collectLatest { (joined, unlocked) ->
+                combine(audience, teamJoined, unlocked, round) { audience, joined, unlocked, round ->
+                    // Ce qui change dans un camp ne doit pas couper le salon commun.
+                    if (audience == Audience.TEAM) Access(audience, joined, unlocked, round) else Access(audience, joined, null, 0)
+                }.distinctUntilChanged().collectLatest { (audience, joined, unlocked) ->
+                    _everyone.value = audience == Audience.EVERYONE
                     when {
                         !joined -> Unit
+                        audience == Audience.EVERYONE -> stay()
                         unlocked == null -> _state.value = VoiceState(VoiceState.Status.CONNECTING)
                         unlocked -> stay()
                         else -> _state.value = VoiceState(VoiceState.Status.LOCKED)
                     }
                 }
             } finally {
+                _everyone.value = false
                 _state.value = VoiceState()
             }
         }

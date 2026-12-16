@@ -328,3 +328,27 @@ test('chaque camp a son canal, seulement pendant la partie', async () => {
   await assert.rejects(send(3, 'hunter'), /row-level security/);
   assert.equal((await read(2, 'hunter')).length, 0);
 });
+
+test('vocal : un salon commun avant le lancement, puis un par camp et par manche', async () => {
+  const lobby = await call(1, 'create_game', 'Lenny');
+  await call(2, 'join_game', lobby.code, 'Maya');
+  const shared = await call(1, 'voice_access');
+  assert.deepEqual(shared, { room: `lobby:${lobby.id}`, identity: users[1] });
+  assert.equal((await call(2, 'voice_access')).room, shared.room);
+
+  const start = async (time) => {
+    await db.query('update public.games set started_at = null where id = $1', [lobby.id]);
+    await db.query('update public.games set started_at = to_timestamp($2) where id = $1', [lobby.id, time]);
+  };
+  await start(1000);
+  const hunter = (await call(1, 'voice_access')).room;
+  assert.equal(hunter, `team:${lobby.id}:1000000:hunter`);
+  assert.equal((await call(2, 'voice_access')).room, `team:${lobby.id}:1000000:fugitive`);
+  await start(2000);
+  assert.notEqual((await call(1, 'voice_access')).room, hunter);
+});
+
+test('vocal : rien sans partie ni sans compte', async () => {
+  assert.deepEqual(await call(3, 'voice_access'), { error: 'not_in_game' });
+  await assert.rejects(call('anon', 'voice_access'), /permission denied/);
+});

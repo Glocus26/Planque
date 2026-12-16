@@ -2,6 +2,8 @@ package io.github.glocus26.planque.domain
 
 import io.github.glocus26.planque.domain.LocationTracker.Event
 import io.github.glocus26.planque.ui.FakeGameRepository
+import io.github.glocus26.planque.ui.FakeVoiceCues
+import io.github.glocus26.planque.ui.FakeVoiceLink
 import io.github.glocus26.planque.ui.joinedGame
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -41,6 +43,8 @@ class GameSessionTest {
         )
     }
 
+    private val voice = FakeVoiceLink()
+
     private fun TestScope.session() = GameSession(
         games = games,
         locations = { positions },
@@ -57,6 +61,7 @@ class GameSessionTest {
             override fun leftZone() { alerts += "zone" }
             override fun gameOver() { alerts += "over" }
         },
+        voice = VoiceChat(games, voice, FakeVoiceCues()),
     )
 
     private fun at(metersNorth: Double, accuracy: Float = 5f) =
@@ -92,6 +97,17 @@ class GameSessionTest {
         advanceTimeBy(2 * minute)
         assertEquals(listOf("signature 1", "signature 1"), games.requests)
         run.cancel()
+    }
+
+    @Test
+    fun `hears its team for the length of the game`() = runTest {
+        val run = launch { session().run() }
+        runCurrent()
+        assertEquals(1, voice.joins)
+        voice.link.send(VoiceLink.Event.Connection(true))
+        advanceTimeBy(51 * minute)
+        assertTrue(run.isCompleted)
+        assertEquals(1, voice.joins)
     }
 
     @Test

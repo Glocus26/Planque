@@ -22,11 +22,15 @@ import io.github.glocus26.planque.ui.common.navigateFrom
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
 import io.github.glocus26.planque.ui.map.describe
+import io.github.glocus26.planque.ui.voice.VoicePanel
+import io.github.glocus26.planque.ui.voice.VoiceViewModel
 
 @AndroidEntryPoint
 class LobbyFragment : Fragment(R.layout.fragment_lobby) {
 
     private val viewModel: LobbyViewModel by viewModels()
+    private val voice: VoiceViewModel by viewModels()
+    private val voicePanel = VoicePanel(this) { voice }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentLobbyBinding.bind(view)
@@ -47,6 +51,12 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         binding.shuffle.setOnClickListener { viewModel.shuffleRoles() }
         binding.actions.leave.setOnClickListener { confirmLeave() }
         collectWhileStarted(viewModel.state) { render(binding, players, it) }
+        voicePanel.attach(binding.voice)
+    }
+
+    override fun onDestroyView() {
+        voicePanel.detach()
+        super.onDestroyView()
     }
 
     private fun render(binding: FragmentLobbyBinding, players: PlayerAdapter, state: LobbyUiState) {

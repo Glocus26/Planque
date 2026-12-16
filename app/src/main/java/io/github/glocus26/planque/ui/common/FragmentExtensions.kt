@@ -1,5 +1,8 @@
 package io.github.glocus26.planque.ui.common
 
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import androidx.annotation.IdRes
@@ -36,6 +39,11 @@ fun Fragment.setUpHeader(header: ViewHeaderBinding, @StringRes title: Int) {
     header.title.setText(title)
     header.back.setOnClickListener { findNavController().navigateUp() }
 }
+
+/** La page de l'app dans les paramètres d'Android, pour revenir sur un refus définitif. */
+fun Fragment.openAppSettings() = startActivity(
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", requireContext().packageName, null)),
+)
 
 /** Ajoute les barres système, l'encoche et le clavier aux marges intérieures de la vue. */
 fun View.padForSystemBars() {

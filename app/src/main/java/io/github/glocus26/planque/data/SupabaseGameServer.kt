@@ -4,6 +4,8 @@ import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.exceptions.RestException
+import io.github.jan.supabase.functions.Functions
+import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.logging.LogLevel
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.postgrest
@@ -14,6 +16,7 @@ import io.github.jan.supabase.realtime.broadcastFlow
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.realtime
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.statement.bodyAsText
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +38,7 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
         defaultLogLevel = LogLevel.WARNING
         install(Auth)
         install(Postgrest)
+        install(Functions)
     }
     private val engine = OkHttp.create {
         // Au retour du réseau, un essai parti trop tôt ne doit pas retarder les suivants.
@@ -69,6 +73,10 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
 
     override suspend fun call(function: String, parameters: JsonObject): JsonObject = refusalsAsServerErrors {
         Json.parseToJsonElement(client.postgrest.rpc(function, parameters).data).jsonObject
+    }
+
+    override suspend fun voiceAccess(): VoiceAccess = refusalsAsServerErrors {
+        Json.decodeFromString(client.functions.invoke("voice").bodyAsText())
     }
 
     private inline fun <T> refusalsAsServerErrors(request: () -> T): T = try {

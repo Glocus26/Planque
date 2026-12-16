@@ -4,11 +4,12 @@ Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit, libre, sans pub.
 
 ## État
 
-En développement. La version 0.4 permet de créer une partie, de la rejoindre par code ou QR code,
+En développement. La version 0.5 permet de créer une partie, de la rejoindre par code ou QR code,
 et de la préparer ensemble dans un salon en temps réel : rôles, réglages et zone de jeu dessinée sur
 la carte, qui se télécharge pour fonctionner hors ligne. Une fois la partie lancée, chaque camp voit
 ses équipiers en direct, et les fugitifs sont révélés à intervalles réguliers par un cercle de 150 m.
-Captures, missions, objets et vocal n'existent pas encore : le résultat se décide entre joueurs.
+Le vocal relie tout le salon avant le lancement, puis chaque camp séparément : on maintient un bouton
+pour parler. Captures, missions et objets n'existent pas encore : le résultat se décide entre joueurs.
 
 ## Compiler
 
@@ -42,10 +43,22 @@ ne doit jamais s'y trouver. Les règles du serveur se testent sans compte Supaba
 cd supabase/tests && npm ci && npm test
 ```
 
+### Vocal
+
+Le vocal passe par [LiveKit](https://livekit.io) (LiveKit Cloud ou un serveur LiveKit à soi). Sans
+lui, le reste du jeu fonctionne et l'app dit que le vocal est indisponible.
+
+1. Dans Supabase, ajouter trois secrets aux fonctions Edge : `LIVEKIT_URL` (`wss://…`),
+   `LIVEKIT_API_KEY` et `LIVEKIT_API_SECRET`. Ils ne vont nulle part ailleurs.
+2. Déployer `supabase/functions/voice/index.ts` sous le nom `voice`, en désactivant la vérification
+   du JWT par Supabase : la fonction fait contrôler le joueur par la base.
+
+Chaque joueur connecté consomme des minutes LiveKit, même en silence. Il peut couper le vocal.
+
 ## Organisation
 
 - `app` : l'application (Kotlin, vues XML, MVVM, Hilt). Le paquet `domain` ne dépend pas d'Android.
-- `supabase` : les tables et fonctions du serveur, avec leurs tests.
+- `supabase` : les tables, les fonctions SQL et la fonction Edge du vocal, avec leurs tests.
 - `glass` : le moteur Liquid Glass (Java et AGSL).
 
 ## Carte

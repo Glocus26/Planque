@@ -35,8 +35,8 @@ android {
         applicationId = "io.github.glocus26.planque"
         minSdk = 26
         targetSdk = 36
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
 
         // Les téléphones. Les PC et émulateurs x86 ne servent qu'au développement.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
@@ -99,9 +99,11 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.ktor.client.okhttp)
+    implementation(libs.livekit)
     implementation(libs.maplibre)
     implementation(libs.material)
     implementation(libs.supabase.auth)
+    implementation(libs.supabase.functions)
     implementation(libs.supabase.postgrest)
     implementation(libs.supabase.realtime)
     implementation(libs.zxing.core)

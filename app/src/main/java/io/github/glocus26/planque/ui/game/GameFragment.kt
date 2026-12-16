@@ -1,12 +1,9 @@
 package io.github.glocus26.planque.ui.game
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import android.text.format.DateUtils
 import android.view.View
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,12 +26,15 @@ import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.navigateFrom
+import io.github.glocus26.planque.ui.common.openAppSettings
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
 import io.github.glocus26.planque.ui.map.FRANCE
 import io.github.glocus26.planque.ui.map.GameMapView
 import io.github.glocus26.planque.ui.map.MapEngine
 import io.github.glocus26.planque.ui.map.coveredArea
+import io.github.glocus26.planque.ui.voice.VoicePanel
+import io.github.glocus26.planque.ui.voice.VoiceViewModel
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -42,6 +42,8 @@ class GameFragment : Fragment(R.layout.fragment_game) {
 
     @Inject lateinit var engine: MapEngine
     private val viewModel: GameViewModel by viewModels()
+    private val voice: VoiceViewModel by viewModels()
+    private val voicePanel = VoicePanel(this) { voice }
     private var framed = false
     private var serviceRequested = false
 
@@ -71,6 +73,12 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             viewModel.state.value.session.own?.let { own -> binding.backdrop.moveTo(own.point) }
         }
         collectWhileStarted(viewModel.state) { render(binding, it) }
+        voicePanel.attach(binding.voice)
+    }
+
+    override fun onDestroyView() {
+        voicePanel.detach()
+        super.onDestroyView()
     }
 
     override fun onStart() {
@@ -120,6 +128,9 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         val warning = warning(state, game, phase)
         binding.warning.isVisible = warning != null
         warning?.let { binding.warning.setText(it) }
+
+        // Le vocal vit avec le service de partie.
+        binding.voice.root.isVisible = state.session.running
 
         val over = phase == Phase.Over
         val denied = !over && !isLocationAllowed()
@@ -212,10 +223,6 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) wanted += Manifest.permission.POST_NOTIFICATIONS
         if (wanted.any { !isGranted(it) }) requestPermissions.launch(wanted.toTypedArray())
     }
-
-    private fun openAppSettings() = startActivity(
-        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", requireContext().packageName, null)),
-    )
 
     private fun confirmStop() {
         MaterialAlertDialogBuilder(requireContext())

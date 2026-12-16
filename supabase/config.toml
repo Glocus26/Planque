@@ -1,0 +1,4 @@
+# La fonction vérifie elle-même le joueur : elle transmet son jeton à Postgres, qui le contrôle.
+# La vérification d'origine de Supabase ne comprend pas toutes les clés de signature récentes.
+[functions.voice]
+verify_jwt = false

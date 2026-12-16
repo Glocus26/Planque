@@ -15,13 +15,19 @@ import io.github.glocus26.planque.domain.Player
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
+import io.github.glocus26.planque.domain.VoiceCues
+import io.github.glocus26.planque.domain.VoiceLink
 import io.github.glocus26.planque.domain.Zone
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -90,6 +96,25 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
         requests += description
         return answer.await()
     }
+}
+
+/** Vocal sans réseau : le test choisit ce qui arrive sur la liaison en cours. */
+class FakeVoiceLink : VoiceLink {
+    var link = Channel<VoiceLink.Event>(Channel.UNLIMITED)
+    var joins = 0
+    var talking: StateFlow<Boolean>? = null
+
+    override fun join(talking: StateFlow<Boolean>): Flow<VoiceLink.Event> {
+        joins++
+        this.talking = talking
+        return Channel<VoiceLink.Event>(Channel.UNLIMITED).also { link = it }.receiveAsFlow()
+    }
+}
+
+class FakeVoiceCues : VoiceCues {
+    val played = mutableListOf<String>()
+    override fun started() { played += "start" }
+    override fun ended() { played += "end" }
 }
 
 class FakeOfflineMaps : OfflineMaps {

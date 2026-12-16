@@ -6,6 +6,7 @@ import io.github.glocus26.planque.domain.GameSession
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.Timeline.Phase
+import io.github.glocus26.planque.domain.VoiceChat
 import io.github.glocus26.planque.ui.game.GameViewModel
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
@@ -34,7 +35,7 @@ class GameViewModelTest {
             override fun leftZone() = Unit
             override fun gameOver() = Unit
         }
-        val session = GameSession(games, { emptyFlow() }, { _, _, _, _ -> emptyFlow() }, clock, alerts)
+        val session = GameSession(games, { emptyFlow() }, { _, _, _, _ -> emptyFlow() }, clock, alerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()))
         return GameViewModel(games, session, clock)
     }
 

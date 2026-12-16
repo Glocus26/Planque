@@ -69,6 +69,13 @@
         <item name="android:textColor">@color/text_primary</item>
         <item name="cornerRadius">18dp</item>
     </style>
+    <style name="Button.Planque.Talk" parent="Button.Planque.Primary">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/talk_text</item>
+        <item name="backgroundTint">@color/talk_fill</item>
+    </style>
     <style name="Button.Planque.Icon" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>

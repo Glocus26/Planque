@@ -111,6 +111,21 @@
     <string name="game_notification_title">Partie en cours</string>
     <string name="game_notification_detail">Ta position est suivie jusqu\'à la fin de la partie.</string>
 
+    <string name="voice_join">Rejoindre le vocal</string>
+    <string name="voice_leave">Couper le vocal</string>
+    <string name="voice_talk">Maintiens pour parler</string>
+    <string name="voice_talking">Tu parles</string>
+    <string name="voice_off_lobby">Parle avec tout le salon avant de lancer la partie.</string>
+    <string name="voice_off_team">Vocal coupé : tu n\'entends plus ton équipe.</string>
+    <string name="voice_on_lobby">Tout le salon t\'entend pendant que tu maintiens le bouton.</string>
+    <string name="voice_on_hunter">Seuls les chasseurs t\'entendent.</string>
+    <string name="voice_on_fugitive">Seuls les fugitifs t\'entendent. Baisse le volume si tu te caches.</string>
+    <string name="voice_one_speaker">%1$s parle</string>
+    <string name="voice_many_speakers">%1$s parlent</string>
+    <string name="voice_connecting">Connexion au vocal…</string>
+    <string name="voice_unavailable">Vocal indisponible pour l\'instant. Nouvel essai automatique.</string>
+    <string name="voice_microphone_denied">Sans accès au micro, tu peux seulement écouter.</string>
+
     <string name="invite_title">Inviter</string>
     <string name="invite_detail">Fais scanner ce QR code, ou donne le code à tes amis.</string>
     <string name="invite_qr_description">QR code de la partie</string>

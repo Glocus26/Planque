@@ -14,6 +14,7 @@ App Android de chasse à l'homme GPS. Kotlin, vues XML, MVVM, Hilt ; module `gla
 - Partie en cours : `GameSession` (domaine, testé en temps virtuel) tourne dans `GameService`, écran éteint compris. Le serveur ne fixe que l'heure de départ, `Timeline` en déduit tout, à l'heure de `ServerClock`.
 - La position exacte d'un fugitif ne sort que vers son camp. Les chasseurs ne reçoivent que le cercle brouillé par le serveur.
 - Temps réel : toujours passer par `RealtimeConnection`, qui contourne un blocage de supabase-kt.
+- Vocal : `VoiceChat` (domaine, testé) décide quand se connecter, `LiveKitVoiceLink` transporte. Le micro ne s'ouvre que bouton maintenu. La fonction Edge `voice` signe l'accès au seul salon donné par `voice_access()`.
 - 4G et batterie : exigence forte. Pas d'animation ni d'envoi réseau en continu sans nécessité.
 - Ne jamais versionner de secret (clés Supabase, LiveKit, keystore).
 - Garder la notice Apache 2.0 du shader (`glass/NOTICE`).

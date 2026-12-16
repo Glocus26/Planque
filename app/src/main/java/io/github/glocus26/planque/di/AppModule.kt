@@ -19,10 +19,12 @@ import io.github.glocus26.planque.data.AndroidLocationTracker
 import io.github.glocus26.planque.data.AndroidNetworkStatus
 import io.github.glocus26.planque.data.DataStoreSettingsRepository
 import io.github.glocus26.planque.data.GameServer
+import io.github.glocus26.planque.data.LiveKitVoiceLink
 import io.github.glocus26.planque.data.NetworkStatus
 import io.github.glocus26.planque.data.NoGameServer
 import io.github.glocus26.planque.data.OnlineGameRepository
 import io.github.glocus26.planque.data.OnlineTeamPositions
+import io.github.glocus26.planque.data.RadioCues
 import io.github.glocus26.planque.data.SupabaseGameServer
 import io.github.glocus26.planque.data.VibratingAlerts
 import io.github.glocus26.planque.domain.GameAlerts
@@ -31,6 +33,8 @@ import io.github.glocus26.planque.domain.LocationTracker
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.SettingsRepository
 import io.github.glocus26.planque.domain.TeamPositions
+import io.github.glocus26.planque.domain.VoiceCues
+import io.github.glocus26.planque.domain.VoiceLink
 import javax.inject.Singleton
 
 @Module
@@ -55,6 +59,12 @@ abstract class AppModule {
 
     @Binds
     abstract fun gameAlerts(impl: VibratingAlerts): GameAlerts
+
+    @Binds
+    abstract fun voiceLink(impl: LiveKitVoiceLink): VoiceLink
+
+    @Binds
+    abstract fun voiceCues(impl: RadioCues): VoiceCues
 
     companion object {
         @Provides

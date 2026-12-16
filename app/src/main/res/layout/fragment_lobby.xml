@@ -144,6 +144,18 @@
 
             <io.github.glocus26.planque.glass.GlassFrameLayout
                 style="@style/Glass.Card"
+                android:layout_marginTop="14dp">
+
+                <include
+                    android:id="@+id/voice"
+                    layout="@layout/view_voice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_margin="18dp" />
+            </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+            <io.github.glocus26.planque.glass.GlassFrameLayout
+                style="@style/Glass.Card"
                 android:layout_marginTop="14dp"
                 android:layout_marginBottom="14dp">
 

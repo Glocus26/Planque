@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
+import io.github.glocus26.planque.domain.VoiceChat
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.stateIn
 class MainViewModel @Inject constructor(
     repository: SettingsRepository,
     private val games: GameRepository,
+    private val voice: VoiceChat,
 ) : ViewModel() {
 
     /** null tant que les réglages ne sont pas lus. */
@@ -22,4 +24,6 @@ class MainViewModel @Inject constructor(
         repository.settings.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     suspend fun keepGameInSync() = games.keepInSync()
+
+    suspend fun keepLobbyVoice() = voice.followLobby()
 }

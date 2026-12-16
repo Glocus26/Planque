@@ -30,7 +30,7 @@ data class SessionState(
 
 /**
  * Ce que fait le téléphone pendant une partie, écran éteint compris : suivre sa position, la partager
- * avec son camp et répondre aux révélations.
+ * avec son camp, l'entendre et répondre aux révélations.
  */
 @Singleton
 class GameSession @Inject constructor(
@@ -39,6 +39,7 @@ class GameSession @Inject constructor(
     private val team: TeamPositions,
     private val clock: ServerClock,
     private val alerts: GameAlerts,
+    private val voice: VoiceChat,
 ) {
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -64,6 +65,7 @@ class GameSession @Inject constructor(
                     launch { trackOwnPosition(game) }
                     launch { shareWithTeam(game) }
                     launch { followTimeline(game) }
+                    launch { voice.followTeam() }
                 }
                 val stopped = withTimeoutOrNull(remaining) { games.state.first { runningGame(it) != game } }
                 work.cancel()

@@ -304,8 +304,9 @@
     <string name="agent_choose">Choisir</string>
     <string name="agent_chosen">Choisi</string>
     <string name="agent_leave_to_chance">M\'en remettre au hasard</string>
-    <string name="agent_as_fugitive">En fugitif\n%1$s : %2$s\n\nUltime, %3$s : %4$s</string>
-    <string name="agent_as_hunter">En chasseur\n%1$s : %2$s\n\nUltime, %3$s : %4$s</string>
+    <string name="agent_as_fugitive">En fugitif</string>
+    <string name="agent_as_hunter">En chasseur</string>
+    <string name="agent_ultimate">Ultime : %1$s</string>
     <string name="agent_phantom">Fantom</string>
     <string name="agent_phantom_style">Détection</string>
     <string name="agent_watcher">Eliott</string>
@@ -363,8 +364,8 @@
     <string name="power_error_unavailable">Ce pouvoir n\'est pas utilisable maintenant.</string>
     <string name="news_power_used">%1$s activé.</string>
     <string name="news_alarm">Un adversaire est entré dans un de vos cercles.</string>
-    <string name="news_seen_by_hunters">Les chasseurs te voient.</string>
-    <string name="news_seen_by_fugitives">Les fugitifs te voient.</string>
+    <string name="news_seen_by_hunters">Les chasseurs viennent de te voir.</string>
+    <string name="news_seen_by_fugitives">Les fugitifs viennent de te voir.</string>
     <string name="sensor_ringing">Intrus !</string>
     <string name="trail_contact">%1$s, il y a %2$d min</string>
 </resources>

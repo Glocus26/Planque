@@ -2,6 +2,9 @@ package io.github.glocus26.planque.ui.agent
 
 import android.os.Bundle
 import android.view.View
+import androidx.core.text.bold
+import androidx.core.text.buildSpannedString
+import androidx.core.text.color
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -71,15 +74,20 @@ class AgentFragment : Fragment(R.layout.fragment_agent) {
         binding.random.isEnabled = !state.busy
     }
 
-    private fun describe(agent: Agent, role: Role): String {
-        val ability = agent.powerText(role, ultimate = false)
-        val ultimate = agent.powerText(role, ultimate = true)
-        return getString(
-            if (role == Role.HUNTER) R.string.agent_as_hunter else R.string.agent_as_fugitive,
-            getString(ability.name),
-            getString(ability.effect),
-            getString(ultimate.name),
-            getString(ultimate.effect),
-        )
+    private fun describe(agent: Agent, role: Role): CharSequence = buildSpannedString {
+        val hunter = role == Role.HUNTER
+        color(requireContext().getColor(if (hunter) R.color.hunter else R.color.fugitive)) {
+            append(getString(if (hunter) R.string.agent_as_hunter else R.string.agent_as_fugitive))
+        }
+        for (ultimate in listOf(false, true)) {
+            val power = agent.powerText(role, ultimate)
+            val name = getString(power.name)
+            append("\n")
+            color(requireContext().getColor(R.color.text_primary)) {
+                bold { append(if (ultimate) getString(R.string.agent_ultimate, name) else name) }
+            }
+            append("\n")
+            append(getString(power.effect))
+        }
     }
 }

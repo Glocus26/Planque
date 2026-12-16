@@ -13,6 +13,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.databinding.ActivityMainBinding
 import io.github.glocus26.planque.glass.GlassSettings
+import io.github.glocus26.planque.ui.common.preferPhoneCard
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
@@ -25,6 +26,12 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         viewModel.refreshAccess()
+        preferPhoneCard(true)
+    }
+
+    override fun onPause() {
+        preferPhoneCard(false)
+        super.onPause()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

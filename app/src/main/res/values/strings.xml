@@ -15,6 +15,8 @@
     <string name="join_code_description">Code de la partie</string>
     <string name="join_action">Rejoindre la partie</string>
     <string name="join_joining">Connexion…</string>
+    <string name="join_nfc">Ou colle ton téléphone dos à dos avec celui d\'un joueur du salon.</string>
+    <string name="join_nfc_off">Allume le NFC pour rejoindre en collant les deux téléphones.</string>
     <string name="join_error_incomplete">Le code fait %1$d caractères.</string>
     <string name="join_error_character">Vérifie le code : il ne contient jamais 0, O, 1, I ni L.</string>
     <string name="join_error_access">Allume la localisation pour rejoindre une partie.</string>
@@ -221,7 +223,7 @@
     <string name="capture_lost">Contact perdu. Reviens à la carte et rapproche-toi pour en chercher un autre.</string>
     <string name="capture_code">Code</string>
     <string name="capture_nfc">Ou colle le dos de ton téléphone au sien, écrans allumés, NFC activé sur les deux.</string>
-    <string name="capture_nfc_service">Capture Planque</string>
+    <string name="phone_card">Planque</string>
     <string name="capture_scan">Scanner le QR code</string>
     <string name="capture_scan_hint">Vise le QR code affiché par le fugitif.</string>
     <string name="capture_wrong_qr">Ce QR code n\'est pas celui d\'une capture.</string>
@@ -323,6 +325,7 @@
 
     <string name="invite_title">Inviter</string>
     <string name="invite_detail">Fais scanner ce QR code, ou donne le code à tes amis.</string>
+    <string name="invite_detail_nfc">Fais scanner, donne le code, ou collez vos téléphones dos à dos.</string>
     <string name="invite_qr_description">QR code de la partie</string>
     <string name="invite_share">Partager le code</string>
     <string name="invite_message">Rejoins ma partie de Planque avec le code %1$s.</string>

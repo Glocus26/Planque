@@ -23,7 +23,7 @@ App Android de chasse à l'homme GPS. Kotlin, vues XML, MVVM, Hilt ; module `gla
 - Autorisations : `DeviceAccess` dit ce qui est accordé, `AccessPanel` le demande. `canJoin` (localisation précise et allumée, installation) ouvre l'inscription, la création et l'entrée ; `canPlay` (localisation seule) bloque la partie en cours.
 - Mises à jour : `Updates` (domaine, testé) lit la dernière version GitHub ; l'APK doit avoir une empreinte, et Android vérifie sa signature. Inactif en debug.
 - Trajets : `TrackRecorder` note ce que le téléphone sait déjà, jamais envoyé, et seule la dernière partie est gardée.
-- NFC : l'identifiant de `CaptureApdu` et celui de `res/xml/capture_card.xml` doivent rester les mêmes.
+- NFC : `PhoneCard` donne à l'autre téléphone le contenu du QR code, celui du salon ou d'une capture. Son identifiant et celui de `res/xml/phone_card.xml` doivent rester les mêmes.
 - Pause : le serveur arrête tout (`private.is_out`), puis décale à la reprise `started_at` et chaque heure en cours. Une nouvelle colonne d'heure est à ajouter à `resume_game`. `launched_at` ne bouge pas. `skip_head_start` fait l'inverse : `paused_total` peut être négatif. Côté app, passer par `Timeline.gameTime`.
 - Les sons sont éteints par défaut : ils trahiraient un fugitif.
 - Étapes de la partie : `Timeline.stages` (app) et `private.stage_at` (serveur) donnent les mêmes heures ; changer l'un oblige à changer l'autre. Le serveur tait ce qui n'est pas encore apparu.

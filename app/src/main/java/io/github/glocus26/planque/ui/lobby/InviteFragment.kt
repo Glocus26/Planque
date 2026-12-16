@@ -12,6 +12,7 @@ import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentInviteBinding
 import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.ui.common.collectWhileStarted
+import io.github.glocus26.planque.ui.common.isNfcOn
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
 
@@ -24,6 +25,7 @@ class InviteFragment : Fragment(R.layout.fragment_invite) {
         val binding = FragmentInviteBinding.bind(view)
         binding.content.padForSystemBars()
         setUpHeader(binding.header, R.string.invite_title)
+        if (isNfcOn) binding.detail.setText(R.string.invite_detail_nfc)
         collectWhileStarted(viewModel.state) { state ->
             if (state.closed) {
                 findNavController().popBackStack(R.id.homeFragment, false)

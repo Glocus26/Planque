@@ -70,6 +70,20 @@
                         style="@style/Button.Planque.Glass"
                         android:text="@string/scan_title" />
                 </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+                <TextView
+                    android:id="@+id/nfc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_chip"
+                    android:drawablePadding="12dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="52dp"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="8dp"
+                    android:textAppearance="@style/Text.Planque.Detail"
+                    android:visibility="gone" />
             </LinearLayout>
         </io.github.glocus26.planque.glass.GlassFrameLayout>
     </LinearLayout>

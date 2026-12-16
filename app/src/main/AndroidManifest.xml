@@ -28,7 +28,7 @@
     <uses-feature
         android:name="android.hardware.microphone"
         android:required="false" />
-    <!-- Capture en rapprochant les téléphones, en plus du code et du QR. -->
+    <!-- Rejoindre ou capturer en rapprochant les téléphones, en plus du code et du QR. -->
     <uses-permission android:name="android.permission.NFC" />
 
     <uses-feature
@@ -63,7 +63,7 @@
             android:exported="false"
             android:foregroundServiceType="location" />
         <service
-            android:name=".data.CaptureCardService"
+            android:name=".data.PhoneCardService"
             android:exported="true"
             android:permission="android.permission.BIND_NFC_SERVICE">
             <intent-filter>
@@ -71,7 +71,7 @@
             </intent-filter>
             <meta-data
                 android:name="android.nfc.cardemulation.host_apdu_service"
-                android:resource="@xml/capture_card" />
+                android:resource="@xml/phone_card" />
         </service>
         <service
             android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService"

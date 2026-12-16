@@ -25,6 +25,7 @@ import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentGameBinding
 import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.ExtractionZone
+import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Item
 import io.github.glocus26.planque.domain.Player
@@ -126,6 +127,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         showMap(binding, state, game)
 
         val hunter = game.self?.role == Role.HUNTER
+        val hidden = game.lobby.settings.mode == GameMode.HIDDEN
         binding.header.title.setText(if (hunter) R.string.role_hunter else R.string.role_fugitive)
         binding.header.title.setTextColor(requireContext().getColor(if (hunter) R.color.hunter else R.color.fugitive))
 
@@ -149,12 +151,15 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             when {
                 out -> R.string.game_hint_captured
                 state.aim == Aim.Power -> R.string.power_aim
-                state.aim is Aim.Camera -> R.string.camera_aim
+                state.aim is Aim.Place -> state.aim.item.kind.aimRes
+                hidden && phase is Phase.HeadStart -> R.string.game_hint_hidden_wait
+                hidden && phase is Phase.Hunt -> R.string.game_hint_hidden
                 else -> hint(phase, hunter, game.isHost)
             },
         )
         showEncounter(binding, state, game, hunter, phase)
         showExtraction(binding, state, phase)
+        showPact(binding, state, phase)
         binding.results.isVisible = phase == Phase.Over
         binding.results.setOnClickListener { showResults(game) }
         val warning = warning(state, game, phase)
@@ -163,12 +168,12 @@ class GameFragment : Fragment(R.layout.fragment_game) {
 
         val news = state.items.news
         binding.news.isVisible = news != null
-        news?.let { binding.news.text = requireContext().describe(it, if (hunter) Role.HUNTER else Role.FUGITIVE) }
+        news?.let { binding.news.text = requireContext().describe(it, if (hunter) Role.HUNTER else Role.FUGITIVE, game.lobby) }
         showPowers(binding, state, if (hunter) Role.HUNTER else Role.FUGITIVE)
         val owned = state.items.items?.owned.orEmpty()
         binding.items.isVisible = owned.isNotEmpty() && phase != Phase.Over
         binding.items.isEnabled = !state.busy
-        if (state.aim is Aim.Camera) {
+        if (state.aim is Aim.Place) {
             binding.items.setText(R.string.power_aim_cancel)
             binding.items.setOnClickListener { viewModel.stopAiming() }
         } else {
@@ -189,8 +194,8 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             }
         }
 
-        // Le vocal vit avec le service de partie.
-        binding.voice.root.isVisible = state.session.running
+        // Le vocal vit avec le service de partie. Il trahirait les rôles cachés.
+        binding.voice.root.isVisible = state.session.running && !hidden
 
         val over = phase == Phase.Over
         binding.action.isVisible = over && game.isHost
@@ -268,15 +273,17 @@ class GameFragment : Fragment(R.layout.fragment_game) {
     ) {
         val near = state.encounters
         val hunting = phase is Phase.Hunt && state.session.running
-        binding.contact.isVisible = hunter && hunting
-        binding.contact.isEnabled = near.isNotEmpty() || !state.busy
-        binding.contact.text = if (near.isEmpty()) {
-            getString(R.string.capture_search)
+        val hidden = game.lobby.settings.mode == GameMode.HIDDEN
+        binding.contact.isVisible = (hunter || hidden) && hunting
+        val capturing = hunter && near.isNotEmpty()
+        binding.contact.isEnabled = capturing || !state.busy
+        binding.contact.text = if (!capturing) {
+            getString(if (hidden) R.string.radio_search else R.string.capture_search)
         } else {
             getString(R.string.capture_open, state.encounterSeconds)
         }
         binding.contact.setOnClickListener {
-            if (near.isEmpty()) viewModel.contact() else navigateFrom(R.id.gameFragment, R.id.action_game_to_capture)
+            if (!capturing) viewModel.contact() else navigateFrom(R.id.gameFragment, R.id.action_game_to_capture)
         }
 
         val code = near.firstNotNullOfOrNull { it.code }.takeIf { !hunter && hunting }
@@ -316,6 +323,19 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             binding.ability.isEnabled = true
             binding.ability.setOnClickListener { viewModel.stopAiming() }
         }
+    }
+
+    private fun showPact(binding: FragmentGameBinding, state: GameUiState, phase: Phase) {
+        val pact = state.pact.takeIf { phase != Phase.Over }
+        binding.pact.isVisible = pact != null
+        if (pact == null) return
+        binding.pactTitle.text = getString(R.string.pact_title, DateUtils.formatElapsedTime(state.pactSeconds))
+        binding.pactGain.text = getString(R.string.pact_gain, getString(pact.gain.textRes))
+        binding.pactCost.text = getString(R.string.pact_cost, getString(pact.cost.textRes))
+        binding.pactAccept.isEnabled = !state.busy
+        binding.pactRefuse.isEnabled = !state.busy
+        binding.pactAccept.setOnClickListener { viewModel.answerPact(true) }
+        binding.pactRefuse.setOnClickListener { viewModel.answerPact(false) }
     }
 
     private fun confirmPower(text: PowerText, ultimate: Boolean) {
@@ -377,7 +397,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
     }
 
     private fun startService(state: GameUiState, phase: Phase) {
-        if (state.game?.self?.isOut != false || phase == Phase.Over || state.session.running || serviceRequested) return
+        if (state.game?.self?.role == null || state.game.self?.isOut != false || phase == Phase.Over || state.session.running || serviceRequested) return
         serviceRequested = true
         GameService.start(requireContext())
     }
@@ -387,6 +407,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.backdrop.show(lobby.zone?.outline.orEmpty())
         val names = lobby.players.associate { it.id to it.nickname }
         val role = game.self?.role ?: Role.FUGITIVE
+        val hidden = lobby.settings.mode == GameMode.HIDDEN
         val opponent = if (role == Role.HUNTER) Role.FUGITIVE else Role.HUNTER
         val traps = state.items.items?.traps.orEmpty()
         binding.backdrop.showTrails(traps.map { GameMapView.Trail(it.path, if (it.ours) role else opponent) })
@@ -394,18 +415,24 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.backdrop.showSignatures(
             lobby.signatures.mapNotNull { signature ->
                 names[signature.playerId]?.let { name ->
-                    GameMapView.Area(Zone.Circle(signature.center, signature.radiusMeters), name, Role.FUGITIVE)
+                    GameMapView.Area(Zone.Circle(signature.center, signature.radiusMeters), name, Role.FUGITIVE.takeUnless { hidden })
                 }
             } + state.items.contacts.map { contact ->
                 val name = contact.playerId?.let(names::get) ?: getString(R.string.radar_contact)
-                val label = contact.minutesAgo?.let { getString(R.string.trail_contact, name, it) } ?: name
-                GameMapView.Area(contact.area, label, opponent)
+                val label = when {
+                    contact.role == Role.HUNTER -> getString(R.string.flare_hunter, name)
+                    contact.role == Role.FUGITIVE -> getString(R.string.flare_fugitive, name)
+                    contact.minutesAgo != null -> getString(R.string.trail_contact, name, contact.minutesAgo)
+                    else -> name
+                }
+                GameMapView.Area(contact.area, label, contact.role ?: opponent)
             } + state.sensors.map { sensor ->
                 val ringing = sensor.id in state.items.ringing
                 val label = when {
                     sensor.kind == Sensor.Kind.CONFINEMENT -> R.string.power_confine
                     sensor.kind == Sensor.Kind.BLAST -> R.string.trap_blast
                     sensor.kind == Sensor.Kind.RETREAT -> R.string.trap_retreat
+                    sensor.kind == Sensor.Kind.RALLY -> R.string.item_rally
                     ringing -> R.string.sensor_ringing
                     role == Role.HUNTER == sensor.ours -> R.string.power_camera
                     else -> R.string.power_alarm

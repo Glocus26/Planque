@@ -4,15 +4,16 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.glocus26.planque.domain.DefuseGame
 import io.github.glocus26.planque.domain.GameItems
 import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.ItemsState
 import io.github.glocus26.planque.domain.MiniGame
 import io.github.glocus26.planque.domain.Mission
 import io.github.glocus26.planque.domain.MissionReward
+import io.github.glocus26.planque.domain.QuestionGame
 import io.github.glocus26.planque.domain.SequenceGame
 import io.github.glocus26.planque.domain.ServerClock
+import io.github.glocus26.planque.domain.TimedGame
 import io.github.glocus26.planque.ui.mission.MissionUiState.Stage
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -34,10 +35,12 @@ data class MissionUiState(
     val litPad: Int? = null,
     /** La séquence est en cours de démonstration. */
     val showing: Boolean = false,
-    /** Change à chaque coup et à chaque seconde du désamorçage, pour rafraîchir l'écran. */
-    val defusing: Defusing? = null,
+    /** Change à chaque étape et à chaque seconde d'un [TimedGame], pour rafraîchir l'écran. */
+    val progress: Progress? = null,
+    /** Question de la mission spéciale. */
+    val question: String? = null,
 ) {
-    data class Defusing(val defused: Int, val secondsLeft: Int)
+    data class Progress(val step: Int, val secondsLeft: Int)
 
     sealed interface Stage {
         data object Briefing : Stage
@@ -63,7 +66,7 @@ class MissionViewModel @Inject constructor(
     private val clock: ServerClock,
 ) : ViewModel() {
 
-    private data class Demo(val pad: Int? = null, val running: Boolean = false, val defusing: MissionUiState.Defusing? = null)
+    private data class Demo(val pad: Int? = null, val running: Boolean = false, val progress: MissionUiState.Progress? = null)
 
     private val mission: Mission? = handle.get<String>(MISSION_ID)?.let { id ->
         items.state.value.items?.missions?.find { it.id == id }
@@ -71,6 +74,9 @@ class MissionViewModel @Inject constructor(
     private val stage = MutableStateFlow<Stage>(Stage.Briefing)
     private val demo = MutableStateFlow(Demo())
     private val retrySeconds = MutableStateFlow(0)
+
+    /** À renvoyer telle quelle si le serveur n'a pas répondu. */
+    private var answer: String? = null
 
     val state: StateFlow<MissionUiState> = combine(stage, demo, retrySeconds, items.state, ::describe)
         .stateIn(
@@ -94,7 +100,8 @@ class MissionViewModel @Inject constructor(
             retrySeconds = retry,
             litPad = demo.pad,
             showing = demo.running,
-            defusing = demo.defusing,
+            progress = demo.progress,
+            question = items.items?.question,
         )
     }
 
@@ -105,10 +112,10 @@ class MissionViewModel @Inject constructor(
         val game = MiniGame.of(mission.challenge)
         if (game is SequenceGame) demonstrate(game)
         stage.value = Stage.Playing(game)
-        if (game is DefuseGame) countDown(game)
+        if (game is TimedGame) countDown(game)
     }
 
-    private fun countDown(game: DefuseGame) {
+    private fun countDown(game: TimedGame) {
         viewModelScope.launch {
             while (game.outcome == MiniGame.Outcome.PLAYING) {
                 show(game)
@@ -119,13 +126,14 @@ class MissionViewModel @Inject constructor(
         }
     }
 
-    private fun show(game: DefuseGame) {
-        demo.value = Demo(defusing = MissionUiState.Defusing(game.defused, game.secondsLeft))
+    private fun show(game: TimedGame) {
+        demo.value = Demo(progress = MissionUiState.Progress(game.step, game.secondsLeft))
     }
 
-    fun cut(wire: Int) {
-        val game = (stage.value as? Stage.Playing)?.game as? DefuseGame ?: return
-        game.cut(wire)
+    /** Réponse [index] parmi celles affichées. */
+    fun choose(index: Int) {
+        val game = (stage.value as? Stage.Playing)?.game as? TimedGame ?: return
+        game.choose(index)
         show(game)
         check()
     }
@@ -137,11 +145,23 @@ class MissionViewModel @Inject constructor(
             MiniGame.Outcome.PLAYING -> Unit
             MiniGame.Outcome.WON -> send()
             MiniGame.Outcome.LOST -> {
-                items.missionFailed()
-                waitForRetry()
-                stage.value = Stage.Lost
+                lose()
+                mission?.let { viewModelScope.launch { items.reportFailure(it) } }
             }
         }
+    }
+
+    private fun lose() {
+        items.missionFailed()
+        waitForRetry()
+        stage.value = Stage.Lost
+    }
+
+    /** Réponse à la question de la mission spéciale. */
+    fun answer(text: String) {
+        if ((stage.value as? Stage.Playing)?.game != QuestionGame || text.isBlank()) return
+        answer = text.trim()
+        send()
     }
 
     fun press(pad: Int) {
@@ -171,8 +191,13 @@ class MissionViewModel @Inject constructor(
         val mission = mission ?: return
         stage.value = Stage.Sending
         viewModelScope.launch {
-            val answer = items.finish(mission)
-            stage.value = answer.reward?.let { Stage.Won(it, answer.clue) } ?: Stage.Refused(answer.error ?: ItemError.NETWORK)
+            val result = answer?.let { items.answer(mission, it) } ?: items.finish(mission)
+            val reward = result.reward
+            when {
+                reward != null -> stage.value = Stage.Won(reward, result.clue)
+                result.error == ItemError.WRONG_ANSWER -> lose()
+                else -> stage.value = Stage.Refused(result.error ?: ItemError.NETWORK)
+            }
         }
     }
 

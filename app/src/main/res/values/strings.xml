@@ -120,7 +120,7 @@
     <string name="voice_on_fugitive">Seuls les fugitifs t\'entendent. Baisse le volume si tu te caches.</string>
     <string name="voice_one_speaker">%1$s parle</string>
     <string name="voice_many_speakers">%1$s parlent</string>
-    <string name="voice_locked">Trouve un talkie sur la carte pour parler à ton équipe.</string>
+    <string name="voice_locked">Pas de vocal : il faut un talkie, et aucun pacte qui t\'en prive.</string>
     <string name="voice_connecting">Connexion au vocal…</string>
     <string name="voice_unavailable">Vocal indisponible pour l\'instant. Nouvel essai automatique.</string>
     <string name="voice_microphone_denied">Sans accès au micro, tu peux seulement écouter.</string>
@@ -353,12 +353,12 @@
     <string name="rules_reveals_title">Les révélations</string>
     <string name="rules_reveals">À intervalles réguliers, chaque fugitif apparaît aux chasseurs dans un cercle. Il est quelque part dedans, mais jamais au centre exact. Profites-en pour bouger juste après.</string>
     <string name="rules_items_title">Les objets</string>
-    <string name="rules_items">Passe à moins de 15 m pour les ramasser. Talkie : parle à ton camp. Radar : montre les adversaires proches. Boussole : direction du plus proche. Brouilleur (fugitifs) : décale ton prochain cercle. Balise (chasseurs) : prochaine révélation plus précise. Caméra urbaine (chasseurs) : dit si un fugitif est dans un secteur. Avis de recherche (chasseurs) : montre un fugitif au hasard.</string>
+    <string name="rules_items">Passe à moins de 15 m pour les ramasser. Talkie : parle à ton camp. Radar : montre les adversaires proches. Boussole : direction du plus proche. Brouilleur (fugitifs) : décale ton prochain cercle. Balise (chasseurs) : prochaine révélation plus précise. Caméra urbaine (chasseurs) : dit si un fugitif est dans un secteur. Avis de recherche (chasseurs) : montre un fugitif au hasard. En Rôle caché, le talkie laisse place à la fusée éclairante et au point de ralliement.</string>
     <string name="rules_missions_title">Les missions</string>
-    <string name="rules_missions">Des mini-jeux à réussir sur place. Celles des fugitifs agrandissent leur cercle et écartent une fausse zone d\'extraction. Les publiques vont au premier camp arrivé. Les relais donnent un objet. Le coffre-fort, unique, révèle la vraie sortie aux fugitifs ou tous les fugitifs aux chasseurs.</string>
+    <string name="rules_missions">Des mini-jeux à réussir sur place. Celles des fugitifs agrandissent leur cercle et écartent une fausse zone d\'extraction. Les publiques vont au premier camp arrivé. Les relais donnent un objet. Le coffre-fort, unique, révèle la vraie sortie aux fugitifs ou tous les fugitifs aux chasseurs. Le checkpoint est réservé aux chasseurs. L\'hôte peut aussi préparer une mission spéciale, dont la réponse se lit sur place.</string>
     <string name="rules_captures_title">Les captures</string>
     <string name="rules_captures">À moins de 40 m, un chasseur appuie sur « Chercher un contact ». Il a alors 60 secondes pour obtenir le code du fugitif : à la main, par QR code ou en collant les deux téléphones. Pas besoin de toucher l\'autre joueur.</string>
-    <string name="rules_extraction_title">L\'extraction (Classique)</string>
+    <string name="rules_extraction_title">L\'extraction (Classique et Rôle caché)</string>
     <string name="rules_extraction">Trois zones apparaissent, une seule est la vraie. À partir de la moitié de la chasse, les fugitifs gagnent en tenant la vraie pendant 2 minutes. Un chasseur sur place bloque la jauge. Aux trois quarts, les fausses disparaissent. Au bout du temps, les chasseurs gagnent.</string>
     <string name="rules_infected_title">Le mode Infecté</string>
     <string name="rules_infected">Un seul chasseur au départ. Chaque fugitif capturé rejoint la meute. S\'il reste un fugitif libre à la fin du temps, les fugitifs gagnent.</string>
@@ -538,4 +538,145 @@
     <string name="news_seen_by_fugitives">Les fugitifs viennent de te voir.</string>
     <string name="sensor_ringing">Intrus !</string>
     <string name="trail_contact">%1$s, il y a %2$d min</string>
+    <string name="mode_hidden">Rôle caché</string>
+    <string name="lobby_hidden_hint">En mode Rôle caché, les camps sont tirés au sort au lancement et restent secrets. Il faut au moins trois joueurs.</string>
+    <string name="error_too_few_players">Le mode Rôle caché demande au moins trois joueurs.</string>
+    <string name="game_hint_hidden_wait">Personne ne connaît les rôles des autres. Disperse-toi et garde le tien secret.</string>
+    <string name="game_hint_hidden">À chaque révélation, tout le monde apparaît. Approche-toi d\'un joueur et allume la radio pour savoir s\'il est avec toi.</string>
+    <string name="radio_search">Allumer la radio</string>
+    <string name="radio_busy">Attends quelques secondes avant de chercher à nouveau.</string>
+    <string name="news_radio_searching">Radio allumée : recherche d\'un joueur à moins de 40 m…</string>
+    <string name="news_ally">%1$s est dans ton camp.</string>
+    <string name="news_opponent">%1$s est dans le camp adverse !</string>
+    <string name="item_flare">Fusée éclairante</string>
+    <string name="item_flare_effect">Choisis un endroit sur la carte : tous les joueurs à moins de 150 m y sont montrés à tout le monde, avec leur camp.</string>
+    <string name="item_rally">Point de ralliement</string>
+    <string name="item_rally_effect">Choisis un endroit sur la carte : seuls tes alliés y voient un cercle pendant 5 minutes.</string>
+    <string name="flare_aim">Touche l\'endroit de la carte à éclairer.</string>
+    <string name="rally_aim">Touche le lieu du rendez-vous sur la carte.</string>
+    <string name="flare_hunter">%1$s, chasseur</string>
+    <string name="flare_fugitive">%1$s, fugitif</string>
+    <string name="news_flare_nothing">Fusée éclairante : personne à cet endroit.</string>
+    <string name="news_rally_active">Point de ralliement posé. Seuls tes alliés le voient.</string>
+    <plurals name="news_lit">
+        <item quantity="one">Fusée éclairante : %1$d joueur démasqué.</item>
+        <item quantity="many">Fusée éclairante : %1$d joueurs démasqués.</item>
+        <item quantity="other">Fusée éclairante : %1$d joueurs démasqués.</item>
+    </plurals>
+    <string name="pact_title">Pacte du QG : %1$s pour répondre</string>
+    <string name="pact_gain">Tu gagnes : %1$s</string>
+    <string name="pact_cost">En échange : %1$s</string>
+    <string name="pact_accept">Accepter</string>
+    <string name="pact_refuse">Refuser</string>
+    <string name="pact_expired">Le QG n\'attend plus ta réponse.</string>
+    <string name="news_pact_signed">Pacte conclu. Le QG tient parole, tiens la tienne.</string>
+    <string name="pact_gain_immunity">personne ne peut te capturer pendant 3 minutes.</string>
+    <string name="pact_gain_ghost">les pouvoirs adverses ne te voient plus pendant 90 secondes.</string>
+    <string name="pact_gain_recharge">tes pouvoirs sont rechargés, ultime compris.</string>
+    <string name="pact_gain_truce">aucun pouvoir des chasseurs n\'atteint les fugitifs pendant 3 minutes.</string>
+    <string name="pact_gain_spot">les chasseurs apparaissent sur la carte de ton équipe pendant 10 secondes.</string>
+    <string name="pact_gain_exit">la vraie zone d\'extraction, pour toute ton équipe.</string>
+    <string name="pact_gain_talkie">un talkie pour toute ton équipe.</string>
+    <string name="pact_gain_blur">un cercle deux fois plus grand à ta prochaine révélation.</string>
+    <string name="pact_cost_tracer">les chasseurs te voient 10 secondes toutes les 2 minutes, pendant 6 minutes.</string>
+    <string name="pact_cost_slow">ton prochain contact avec un chasseur durera 90 secondes au lieu de 60.</string>
+    <string name="pact_cost_cap">un cercle de 100 m te suit sur la carte des chasseurs pendant 2 minutes.</string>
+    <string name="pact_cost_snitch">pendant 5 minutes, chaque pouvoir que tu utilises te montre aux chasseurs.</string>
+    <string name="pact_cost_mute">plus de vocal pour toi jusqu\'à la fin de la partie.</string>
+    <string name="pact_cost_bribe">tous les cercles seront deux fois plus petits aux deux prochaines révélations.</string>
+    <string name="pact_cost_precise">tous les cercles seront deux fois plus petits à la prochaine révélation.</string>
+    <string name="pact_cost_traitor">un de tes équipiers est montré aux chasseurs pendant 15 secondes.</string>
+    <string name="mission_patrol">Checkpoint</string>
+    <string name="mission_patrol_purpose">Réservé aux chasseurs. À la clé : un scan immédiat des fugitifs.</string>
+    <string name="mission_special">Mission spéciale</string>
+    <string name="mission_alibi_rules">Retiens ta fausse identité en 15 secondes, puis réponds à cinq questions. À la moindre contradiction, les chasseurs te repèrent.</string>
+    <string name="mission_alibi_lost">Tu t\'es contredit : les chasseurs te voient pendant 10 secondes.</string>
+    <string name="mission_checkpoint_rules">Retiens les consignes en 10 secondes : elles disparaissent ensuite. Arrête ou laisse passer cinq personnes, avec une seule erreur permise.</string>
+    <string name="mission_question_rules">La réponse se trouve sur place.</string>
+    <string name="mission_question_lost">Mauvaise réponse. Tu as cinq essais en tout.</string>
+    <string name="mission_question_answer">Ta réponse</string>
+    <string name="mission_question_send">Répondre</string>
+    <string name="mission_reading">Plus que %1$d s pour retenir.</string>
+    <string name="mission_question_score">Question %1$d sur %2$d.</string>
+    <string name="mission_checkpoint_score">Personne %1$d sur %2$d. Erreurs permises : %3$d.</string>
+    <string name="checkpoint_pass">Laisser passer</string>
+    <string name="checkpoint_stop">Arrêter</string>
+    <string name="checkpoint_rule_papers">Arrête qui n\'a pas ses papiers.</string>
+    <string name="checkpoint_rule_bag">Arrête qui porte un sac.</string>
+    <string name="checkpoint_rule_hat">Arrête qui porte un chapeau.</string>
+    <string name="checkpoint_rule_coat">Arrête qui porte un manteau %1$s.</string>
+    <string name="checkpoint_coat">Manteau %1$s</string>
+    <string name="checkpoint_bag">Porte un sac</string>
+    <string name="checkpoint_no_bag">Les mains vides</string>
+    <string name="checkpoint_hat">Porte un chapeau</string>
+    <string name="checkpoint_no_hat">Tête nue</string>
+    <string name="checkpoint_papers">Papiers en règle</string>
+    <string name="checkpoint_no_papers">Aucun papier</string>
+    <string name="coat_red">rouge</string>
+    <string name="coat_blue">bleu</string>
+    <string name="coat_black">noir</string>
+    <string name="coat_yellow">jaune</string>
+    <string name="alibi_fact">%1$s : %2$s</string>
+    <string name="alibi_name">Nom</string>
+    <string name="alibi_job">Métier</string>
+    <string name="alibi_home">Adresse</string>
+    <string name="alibi_errand">Raison de ta présence</string>
+    <string name="alibi_drink">Boisson préférée</string>
+    <string name="alibi_pet">Animal</string>
+    <string name="alibi_name_question">Comment t\'appelles-tu ?</string>
+    <string name="alibi_job_question">Quel est ton métier ?</string>
+    <string name="alibi_home_question">Où habites-tu ?</string>
+    <string name="alibi_errand_question">Que fais-tu ici ?</string>
+    <string name="alibi_drink_question">Qu\'est-ce que je te sers ?</string>
+    <string name="alibi_pet_question">Tu as un animal ?</string>
+    <string-array name="alibi_names">
+        <item>Camille Morel</item>
+        <item>Dominique Roux</item>
+        <item>Alix Garnier</item>
+        <item>Claude Perrin</item>
+    </string-array>
+    <string-array name="alibi_jobs">
+        <item>Boulangerie</item>
+        <item>Comptabilité</item>
+        <item>Menuiserie</item>
+        <item>Photographie</item>
+    </string-array>
+    <string-array name="alibi_homes">
+        <item>Rue des Lilas</item>
+        <item>Place du Marché</item>
+        <item>Quai des Brumes</item>
+        <item>Impasse du Moulin</item>
+    </string-array>
+    <string-array name="alibi_errands">
+        <item>Rendez-vous chez le dentiste</item>
+        <item>Achat de timbres</item>
+        <item>Visite à ma tante</item>
+        <item>Retour de la piscine</item>
+    </string-array>
+    <string-array name="alibi_drinks">
+        <item>Thé vert</item>
+        <item>Café noir</item>
+        <item>Jus de pomme</item>
+        <item>Chocolat chaud</item>
+    </string-array>
+    <string-array name="alibi_pets">
+        <item>Un chat</item>
+        <item>Un chien</item>
+        <item>Une tortue</item>
+        <item>Un perroquet</item>
+    </string-array>
+    <string name="special_none">Facultative : un lieu et une question de ton choix.</string>
+    <string name="special_ready">Prête pour la prochaine partie</string>
+    <string name="special_needs_zone">Choisis d\'abord la zone de jeu.</string>
+    <string name="special_hint">Touche un lieu public de la zone, puis écris une question dont la réponse se lit sur place. Tu ne pourras pas la jouer toi-même.</string>
+    <string name="special_replace">Une mission est déjà prête. Tu peux en préparer une autre à sa place, ou la retirer.</string>
+    <string name="special_outside">Choisis un lieu dans la zone de jeu.</string>
+    <string name="special_incomplete">Il faut un lieu sur la carte, une question et une réponse avec des lettres ou des chiffres.</string>
+    <string name="special_question">Question : année gravée sur la fontaine ?</string>
+    <string name="special_answer">Réponse attendue</string>
+    <string name="special_remove">Retirer la mission</string>
+    <string name="rules_hidden_title">Le mode Rôle caché</string>
+    <string name="rules_hidden">Comme en Classique, mais les camps sont tirés au sort et personne ne connaît celui des autres : pas de vocal, pas d\'équipiers sur la carte, et chaque révélation montre tout le monde. À moins de 40 m, allume la radio pour savoir si un joueur est avec toi. Si un chasseur tombe sur un fugitif, il a 60 secondes pour le capturer.</string>
+    <string name="rules_pact_title">Le pacte du QG</string>
+    <string name="rules_pact">Une fois par partie, le QG contacte un fugitif au hasard et lui propose un avantage contre une contrepartie. Il a 90 secondes pour accepter ou refuser. Les autres n\'en savent rien.</string>
 </resources>

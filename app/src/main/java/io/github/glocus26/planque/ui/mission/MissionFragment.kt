@@ -2,6 +2,7 @@ package io.github.glocus26.planque.ui.mission
 
 import android.os.Bundle
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -9,13 +10,19 @@ import androidx.navigation.fragment.findNavController
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentMissionBinding
+import io.github.glocus26.planque.databinding.ViewChoiceBinding
 import io.github.glocus26.planque.databinding.ViewWireBinding
+import io.github.glocus26.planque.domain.AlibiGame
+import io.github.glocus26.planque.domain.CheckpointGame
 import io.github.glocus26.planque.domain.DefuseGame
 import io.github.glocus26.planque.domain.MiniGame
+import io.github.glocus26.planque.domain.Mission
+import io.github.glocus26.planque.domain.QuestionGame
 import io.github.glocus26.planque.domain.SafeGame
 import io.github.glocus26.planque.domain.SequenceGame
 import io.github.glocus26.planque.domain.SignalGame
 import io.github.glocus26.planque.domain.SyncGame
+import io.github.glocus26.planque.domain.TimedGame
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
@@ -44,6 +51,10 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
             binding.safe.game?.let { showScore(binding, it) }
             viewModel.check()
         }
+        binding.answerSend.setOnClickListener { viewModel.answer(binding.answer.text.toString()) }
+        binding.answer.setOnEditorActionListener { _, action, _ ->
+            (action == EditorInfo.IME_ACTION_DONE).also { if (it) viewModel.answer(binding.answer.text.toString()) }
+        }
         // Pendant le dessin, l'écran ne doit pas changer : la suite attend la fin de l'image.
         binding.signal.onAdvanced = { binding.signal.post { followSignal(binding) } }
         collectWhileStarted(viewModel.state) { render(binding, it) }
@@ -64,7 +75,7 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
         binding.message.setText(
             when (stage) {
                 Stage.Briefing, is Stage.Playing -> mission.challenge.rulesRes
-                Stage.Lost -> R.string.mission_lost
+                Stage.Lost -> mission.challenge.lostRes
                 Stage.Sending -> R.string.mission_sending
                 is Stage.Refused -> stage.error.missionRes
                 is Stage.Won -> stage.reward.messageRes
@@ -74,13 +85,16 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
         if (stage is Stage.Won && stage.clue) {
             binding.message.text = getString(R.string.reward_with_clue, binding.message.text)
         }
+        // La question se lit avant de partir la chercher, puis en répondant.
+        val question = state.question.takeIf { mission.kind == Mission.Kind.SPECIAL && (stage is Stage.Briefing || stage is Stage.Playing) }
+        if (question != null) binding.message.text = question
         showGame(binding, state, (stage as? Stage.Playing)?.game)
         showAction(binding, state)
     }
 
     private fun showGame(binding: FragmentMissionBinding, state: MissionUiState, game: MiniGame?) {
         binding.content.keepScreenOn = game != null
-        binding.score.isVisible = game != null
+        binding.score.isVisible = game != null && game != QuestionGame
         binding.sync.isVisible = game is SyncGame
         binding.sync.game = game as? SyncGame
         binding.signal.isVisible = game is SignalGame
@@ -90,6 +104,8 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
         binding.safe.game = game as? SafeGame
         binding.safeTry.isVisible = game is SafeGame
         binding.defuse.isVisible = game is DefuseGame
+        binding.quiz.isVisible = game is AlibiGame || game is CheckpointGame
+        binding.questionForm.isVisible = game == QuestionGame
         when (game) {
             is SyncGame -> showScore(binding, game)
             is SequenceGame -> {
@@ -105,7 +121,9 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
             }
             is SafeGame -> showScore(binding, game)
             is DefuseGame -> showBomb(binding, game)
-            is SignalGame, null -> Unit
+            is AlibiGame -> showAlibi(binding, game)
+            is CheckpointGame -> showCheckpoint(binding, game)
+            is SignalGame, QuestionGame, null -> Unit
         }
     }
 
@@ -132,7 +150,53 @@ class MissionFragment : Fragment(R.layout.fragment_mission) {
             ViewWireBinding.inflate(layoutInflater, binding.wires, true).apply {
                 name.text = getString(R.string.wire_line, index + 1, getString(wire.nameRes))
                 line.setBackgroundColor(requireContext().getColor(wire.colorRes))
-                root.setOnClickListener { viewModel.cut(index) }
+                root.setOnClickListener { viewModel.choose(index) }
+            }
+        }
+    }
+
+    private fun showAlibi(binding: FragmentMissionBinding, game: AlibiGame) {
+        val question = game.question
+        if (question == null) {
+            binding.score.text = getString(R.string.mission_reading, game.secondsLeft)
+            val identity = game.facts.entries.joinToString("\n") { (topic, value) ->
+                getString(R.string.alibi_fact, getString(topic.nameRes), variant(topic, value))
+            }
+            showQuiz(binding, game, identity, emptyList())
+        } else {
+            binding.score.text = getString(R.string.mission_question_score, game.answered + 1, AlibiGame.QUESTIONS)
+            showQuiz(binding, game, getString(question.topic.questionRes), question.choices.map { variant(question.topic, it) })
+        }
+    }
+
+    private fun variant(topic: AlibiGame.Topic, value: Int) = resources.getStringArray(topic.variantsRes)[value]
+
+    private fun showCheckpoint(binding: FragmentMissionBinding, game: CheckpointGame) {
+        val subject = game.subject
+        if (subject == null) {
+            binding.score.text = getString(R.string.mission_reading, game.secondsLeft)
+            showQuiz(binding, game, requireContext().describeCheckpoint(game.rules), emptyList())
+        } else {
+            val missesLeft = (CheckpointGame.MISTAKES_ALLOWED - game.mistakes).coerceAtLeast(0)
+            binding.score.text =
+                getString(R.string.mission_checkpoint_score, game.checked + 1, CheckpointGame.SUBJECTS, missesLeft)
+            // Dans l'ordre de CheckpointGame.PASS et STOP.
+            val choices = listOf(getString(R.string.checkpoint_pass), getString(R.string.checkpoint_stop))
+            showQuiz(binding, game, requireContext().describe(subject), choices)
+        }
+    }
+
+    /** Ne redessine qu'à l'étape suivante, pour ne pas perdre un appui en cours. */
+    private fun showQuiz(binding: FragmentMissionBinding, game: TimedGame, statement: String, choices: List<String>) {
+        val shown = game to game.step
+        if (binding.choices.tag == shown) return
+        binding.choices.tag = shown
+        binding.statement.text = statement
+        binding.choices.removeAllViews()
+        choices.forEachIndexed { index, choice ->
+            ViewChoiceBinding.inflate(layoutInflater, binding.choices, true).root.apply {
+                text = choice
+                setOnClickListener { viewModel.choose(index) }
             }
         }
     }

@@ -24,8 +24,8 @@ data class Timeline(
     /** Ce qui s'ajoute à la carte pendant la chasse, dans l'ordre. Le serveur tait le reste jusque-là. */
     fun stages(role: Role): List<Moment> = buildList {
         val hunt = settings.durationMinutes * MINUTE
-        if (settings.missionCount > 0) add(Moment(Stage.MISSIONS, releaseAt + hunt / 6))
-        if (settings.mode == GameMode.CLASSIC) {
+        if (settings.missionCount > 0 || settings.specialMission) add(Moment(Stage.MISSIONS, releaseAt + hunt / 6))
+        if (settings.mode.hasExtraction) {
             add(Moment(Stage.ZONES, releaseAt + hunt / 3 + if (role == Role.HUNTER) HUNTERS_DELAY else 0))
             add(Moment(Stage.ZONES_OPEN, zonesOpenAt))
             add(Moment(Stage.LAST_ZONE, releaseAt + hunt * 3 / 4))

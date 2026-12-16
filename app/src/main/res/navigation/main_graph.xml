@@ -130,6 +130,13 @@
             app:popEnterAnim="@anim/screen_fade_in"
             app:popExitAnim="@anim/screen_fade_out" />
         <action
+            android:id="@+id/action_lobby_to_special"
+            app:destination="@id/specialMissionFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
             android:id="@+id/action_lobby_to_settings"
             app:destination="@id/gameSettingsFragment"
             app:enterAnim="@anim/screen_enter"
@@ -226,6 +233,10 @@
     <fragment
         android:id="@+id/gameSettingsFragment"
         android:name="io.github.glocus26.planque.ui.lobby.GameSettingsFragment" />
+
+    <fragment
+        android:id="@+id/specialMissionFragment"
+        android:name="io.github.glocus26.planque.ui.lobby.SpecialMissionFragment" />
 
     <fragment
         android:id="@+id/settingsFragment"

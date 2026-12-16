@@ -37,13 +37,15 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/mode_classic"
-                        style="@style/Choice"
-                        android:text="@string/mode_classic" />
+                        style="@style/Choice" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/mode_infected"
-                        style="@style/Choice"
-                        android:text="@string/mode_infected" />
+                        style="@style/Choice" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/mode_hidden"
+                        style="@style/Choice" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
 
                 <TextView

@@ -53,6 +53,10 @@ class OnlineTeamChannel @Inject constructor(private val server: GameServer) : Te
                 json.decodeFromJsonElement<HeadingDto>(message.content).let { TeamEvent.CompassHeading(it.probe, it.bearing) }
             is TeamMessage.Watched -> TeamEvent.Watched(json.decodeFromJsonElement<WatchedDto>(message.content).probe)
             is TeamMessage.Decoy -> TeamEvent.DecoyFound(json.decodeFromJsonElement<DecoyDto>(message.content).playerId)
+            is TeamMessage.Radio -> json.decodeFromJsonElement<RadioDto>(message.content)
+                .let { TeamEvent.Identified(it.probe, it.playerId, it.ally) }
+            is TeamMessage.Flare -> json.decodeFromJsonElement<FlareDto>(message.content)
+                .let { TeamEvent.Lit(it.playerId, it.role.toDomain(), Zone.Circle(it.center.toDomain(), it.radius)) }
             is TeamMessage.Alarm -> TeamEvent.Alarm(json.decodeFromJsonElement<AlarmDto>(message.content).sensor)
         }
     } catch (_: IllegalArgumentException) {
@@ -114,6 +118,17 @@ private data class WatchedDto(val probe: String)
 
 @Serializable
 private data class DecoyDto(@SerialName("player_id") val playerId: String)
+
+@Serializable
+private data class RadioDto(val probe: String, @SerialName("player_id") val playerId: String, val ally: Boolean)
+
+@Serializable
+private data class FlareDto(
+    @SerialName("player_id") val playerId: String,
+    val role: RoleDto,
+    val center: PointDto,
+    val radius: Int,
+)
 
 @Serializable
 private data class AlarmDto(val sensor: String)

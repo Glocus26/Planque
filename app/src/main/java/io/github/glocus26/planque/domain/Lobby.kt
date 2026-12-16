@@ -2,7 +2,17 @@ package io.github.glocus26.planque.domain
 
 enum class Role { HUNTER, FUGITIVE }
 
-enum class GameMode { CLASSIC, INFECTED }
+enum class GameMode {
+    CLASSIC,
+    INFECTED,
+
+    /** Comme [CLASSIC], mais personne ne connaît le camp des autres. */
+    HIDDEN,
+    ;
+
+    /** Les fugitifs peuvent gagner en tenant une zone. */
+    val hasExtraction: Boolean get() = this != INFECTED
+}
 
 data class GameSettings(
     val mode: GameMode,
@@ -12,12 +22,15 @@ data class GameSettings(
     /** Objets posés dans la zone ; 0 pour jouer sans. */
     val itemCount: Int = 0,
     val missionCount: Int = 0,
+    /** L'hôte a préparé une mission à lui. Elle se règle à part : voir [SpecialMission]. */
+    val specialMission: Boolean = false,
 )
 
 data class Player(
     val id: String,
     val nickname: String,
-    val role: Role,
+    /** null tant que ce camp est un secret. */
+    val role: Role?,
     val ready: Boolean,
     /** Heure du serveur. En Infecté, le joueur capturé est devenu chasseur. */
     val capturedAt: Long? = null,
@@ -70,14 +83,18 @@ data class Lobby(
     /** Le camp gagnant, une fois la partie finie. Au bout du temps, il dépend du mode. */
     val result: Role
         get() = winner ?: when (settings.mode) {
-            GameMode.CLASSIC -> Role.HUNTER
+            GameMode.CLASSIC, GameMode.HIDDEN -> Role.HUNTER
             GameMode.INFECTED -> Role.FUGITIVE
         }
+
+    /** Pour une partie à rôles cachés en cours : l'heure à laquelle le serveur les dévoilera. */
+    val rolesShownAt: Long?
+        get() = timeline?.endAt?.takeIf { pausedAt == null && endedAt == null && players.any { it.role == null } }
 
     /** Endroits à trouver dans la carte avant de lancer. */
     val placesNeeded: Int
         get() = settings.itemCount + settings.missionCount +
-            if (settings.mode == GameMode.CLASSIC) EXTRACTION_ZONES else 0
+            if (settings.mode.hasExtraction) EXTRACTION_ZONES else 0
 
     private companion object {
         const val EXTRACTION_ZONES = 3

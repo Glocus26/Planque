@@ -3,9 +3,12 @@ package io.github.glocus26.planque.ui.game
 import android.content.Context
 import androidx.annotation.StringRes
 import io.github.glocus26.planque.R
+import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.ItemsState.News
+import io.github.glocus26.planque.domain.Lobby
+import io.github.glocus26.planque.domain.Pact
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Timeline.Stage
 import io.github.glocus26.planque.ui.agent.powerText
@@ -20,6 +23,43 @@ val ItemKind.nameRes: Int
         ItemKind.BEACON -> R.string.item_beacon
         ItemKind.CAMERA -> R.string.item_camera
         ItemKind.WANTED -> R.string.item_wanted
+        ItemKind.FLARE -> R.string.item_flare
+        ItemKind.RALLY -> R.string.item_rally
+    }
+
+/** Ce que le joueur doit montrer sur la carte. */
+@get:StringRes
+val ItemKind.aimRes: Int
+    get() = when (this) {
+        ItemKind.FLARE -> R.string.flare_aim
+        ItemKind.RALLY -> R.string.rally_aim
+        else -> R.string.camera_aim
+    }
+
+@get:StringRes
+val Pact.Gain.textRes: Int
+    get() = when (this) {
+        Pact.Gain.IMMUNITY -> R.string.pact_gain_immunity
+        Pact.Gain.GHOST -> R.string.pact_gain_ghost
+        Pact.Gain.RECHARGE -> R.string.pact_gain_recharge
+        Pact.Gain.TRUCE -> R.string.pact_gain_truce
+        Pact.Gain.SPOT -> R.string.pact_gain_spot
+        Pact.Gain.EXIT -> R.string.pact_gain_exit
+        Pact.Gain.TALKIE -> R.string.pact_gain_talkie
+        Pact.Gain.BLUR -> R.string.pact_gain_blur
+    }
+
+@get:StringRes
+val Pact.Cost.textRes: Int
+    get() = when (this) {
+        Pact.Cost.TRACER -> R.string.pact_cost_tracer
+        Pact.Cost.SLOW -> R.string.pact_cost_slow
+        Pact.Cost.CAP -> R.string.pact_cost_cap
+        Pact.Cost.SNITCH -> R.string.pact_cost_snitch
+        Pact.Cost.MUTE -> R.string.pact_cost_mute
+        Pact.Cost.BRIBE -> R.string.pact_cost_bribe
+        Pact.Cost.PRECISE -> R.string.pact_cost_precise
+        Pact.Cost.TRAITOR -> R.string.pact_cost_traitor
     }
 
 @get:StringRes
@@ -32,6 +72,8 @@ val ItemKind.effectRes: Int
         ItemKind.BEACON -> R.string.item_beacon_effect
         ItemKind.CAMERA -> R.string.item_camera_effect
         ItemKind.WANTED -> R.string.item_wanted_effect
+        ItemKind.FLARE -> R.string.item_flare_effect
+        ItemKind.RALLY -> R.string.item_rally_effect
     }
 
 @get:StringRes
@@ -48,15 +90,19 @@ val ItemError.messageRes: Int
         ItemError.RETREAT -> R.string.power_retreat
         ItemError.NO_CONTACT -> R.string.capture_no_contact
         ItemError.WRONG_CODE -> R.string.capture_wrong_code
+        ItemError.RADIO_BUSY -> R.string.radio_busy
+        ItemError.WRONG_ANSWER -> R.string.mission_question_lost
+        ItemError.PACT_EXPIRED -> R.string.pact_expired
     }
 
-fun Context.describe(news: News, role: Role): String = when (news) {
+fun Context.describe(news: News, role: Role, lobby: Lobby): String = when (news) {
     is News.Picked -> getString(R.string.news_picked, getString(news.kind.nameRes), getString(news.kind.effectRes))
     is News.Gone -> getString(R.string.news_gone, getString(news.kind.nameRes))
     is News.Activated -> getString(
         when (news.kind) {
             ItemKind.JAMMER -> R.string.news_jammer_active
             ItemKind.WANTED -> R.string.news_wanted_active
+            ItemKind.RALLY -> R.string.news_rally_active
             else -> R.string.news_beacon_active
         },
     )
@@ -65,12 +111,21 @@ fun Context.describe(news: News, role: Role): String = when (news) {
         when (news.kind) {
             ItemKind.RADAR -> R.string.news_radar_nothing
             ItemKind.CAMERA -> R.string.news_camera_nothing
+            ItemKind.FLARE -> R.string.news_flare_nothing
             else -> R.string.news_compass_nothing
         },
     )
     is News.Spotted -> resources.getQuantityString(R.plurals.news_spotted, news.count, news.count)
     is News.PublicMission -> getString(if (news.ours) R.string.news_mission_ours else R.string.news_mission_theirs)
-    News.SearchingContact -> getString(R.string.news_contact_searching)
+    News.SearchingContact -> getString(
+        if (lobby.settings.mode == GameMode.HIDDEN) R.string.news_radio_searching else R.string.news_contact_searching,
+    )
+    is News.Identified -> news.allies.entries.mapNotNull { (id, ally) ->
+        val name = lobby.players.find { it.id == id }?.nickname ?: return@mapNotNull null
+        getString(if (ally) R.string.news_ally else R.string.news_opponent, name)
+    }.joinToString(" ")
+    is News.Lit -> resources.getQuantityString(R.plurals.news_lit, news.count, news.count)
+    News.PactSigned -> getString(R.string.news_pact_signed)
     News.NoContact -> getString(R.string.news_no_contact)
     is News.PowerUsed -> getString(R.string.news_power_used, getString(news.agent.powerText(role, news.ultimate).name))
     News.Watched -> getString(R.string.news_camera_found)

@@ -295,4 +295,51 @@ class GameItemsTest {
         assertEquals(News.DecoyFound, items.state.value.news)
         follow.cancel()
     }
+
+    @Test
+    fun `the pact is opened on time, retried, then dropped`() = runTest {
+        val pact = Pact(Pact.Gain.TRUCE, Pact.Cost.CAP, until = 150_000)
+        server.answer = ItemAnswer(TeamItems(false, emptyList(), emptyList(), pactAt = 60_000))
+        server.offers += ItemAnswer(items = null, error = ItemError.NETWORK)
+        server.offers += ItemAnswer(items = null, pact = pact)
+        val follow = follow()
+        advanceTimeBy(60_000)
+        assertTrue("open pact" !in server.requests)
+        advanceTimeBy(11_001)
+        assertEquals(pact, items.state.value.pact)
+
+        val known = server.answer
+        server.answer = ItemAnswer(items = null, error = ItemError.NETWORK)
+        assertEquals(ItemError.NETWORK, items.answerPact(true))
+        assertEquals(pact, items.state.value.pact)
+        server.answer = known
+        assertNull(items.answerPact(true))
+        assertNull(items.state.value.pact)
+        assertEquals(News.PactSigned, items.state.value.news)
+        follow.cancel()
+    }
+
+    @Test
+    fun `the radio names those who answer its owner only`() = runTest {
+        val follow = follow()
+        moveTo(100.0)
+        assertNull(items.contact())
+        items.on(TeamEvent.Identified("autre", "u9", ally = true))
+        assertEquals(News.SearchingContact, items.state.value.news)
+        follow.cancel()
+    }
+
+    @Test
+    fun `a flare shows everyone with their side`() = runTest {
+        val follow = follow()
+        moveTo(100.0)
+        val flare = Item("f1", ItemKind.FLARE, center)
+        assertNull(items.use(flare, at = center))
+        assertEquals(News.Searching(ItemKind.FLARE), items.state.value.news)
+        items.on(TeamEvent.Lit("u2", Role.HUNTER, Zone.Circle(center, 40)))
+        items.on(TeamEvent.Lit("u3", Role.FUGITIVE, Zone.Circle(center, 40)))
+        assertEquals(News.Lit(2), items.state.value.news)
+        assertEquals(listOf(Role.HUNTER, Role.FUGITIVE), items.state.value.contacts.map { it.role })
+        follow.cancel()
+    }
 }

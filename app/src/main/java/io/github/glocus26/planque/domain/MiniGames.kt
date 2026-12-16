@@ -20,8 +20,27 @@ sealed interface MiniGame {
             Mission.Challenge.SIGNAL -> SignalGame()
             Mission.Challenge.DEFUSE -> DefuseGame()
             Mission.Challenge.SAFE -> SafeGame()
+            Mission.Challenge.ALIBI -> AlibiGame()
+            Mission.Challenge.CHECKPOINT -> CheckpointGame()
+            Mission.Challenge.QUESTION -> QuestionGame
         }
     }
+}
+
+/** Mini-jeu à choix, qui avance avec le temps. */
+sealed interface TimedGame : MiniGame {
+    /** Change avec ce qu'il y a à montrer. */
+    val step: Int
+
+    /** Avant l'échec ou l'étape suivante ; 0 quand rien ne presse. */
+    val secondsLeft: Int
+    fun advance(millis: Long)
+    fun choose(index: Int)
+}
+
+/** La réponse se trouve sur place, et seul le serveur la connaît. */
+data object QuestionGame : MiniGame {
+    override val outcome = MiniGame.Outcome.PLAYING
 }
 
 /** Une aiguille fait le tour d'un cadran : il faut l'arrêter dans un secteur, de plus en plus étroit. */
@@ -164,7 +183,7 @@ class SignalGame(random: Random = Random.Default) : MiniGame {
 }
 
 /** Trois bombes à la suite, en une minute. Chacune a sa notice : la première consigne qui s'applique désigne le fil. */
-class DefuseGame(private val random: Random = Random.Default) : MiniGame {
+class DefuseGame(private val random: Random = Random.Default) : TimedGame {
 
     enum class Wire { RED, BLUE, YELLOW, GREEN, WHITE }
 
@@ -191,7 +210,8 @@ class DefuseGame(private val random: Random = Random.Default) : MiniGame {
 
     private var elapsed = 0L
     private var exploded = false
-    val secondsLeft: Int get() = ((LIMIT - elapsed + 999) / 1000).toInt().coerceAtLeast(0)
+    override val step: Int get() = defused
+    override val secondsLeft: Int get() = ((LIMIT - elapsed + 999) / 1000).toInt().coerceAtLeast(0)
 
     override val outcome: MiniGame.Outcome
         get() = when {
@@ -200,13 +220,14 @@ class DefuseGame(private val random: Random = Random.Default) : MiniGame {
             else -> MiniGame.Outcome.PLAYING
         }
 
-    fun advance(millis: Long) {
+    override fun advance(millis: Long) {
         if (outcome == MiniGame.Outcome.PLAYING) elapsed += millis
     }
 
-    fun cut(wire: Int) {
+    /** Coupe le fil [index]. */
+    override fun choose(index: Int) {
         if (outcome != MiniGame.Outcome.PLAYING) return
-        if (wire != bomb.answer) {
+        if (index != bomb.answer) {
             exploded = true
             return
         }
@@ -296,5 +317,130 @@ class SafeGame(private val random: Random = Random.Default) : MiniGame {
         const val ROUNDS = 3
         const val MISSES_ALLOWED = 2
         private const val HEARD_FROM = 5f
+    }
+}
+
+/** Une fausse identité à retenir, puis des questions où il ne faut pas se contredire. */
+class AlibiGame(random: Random = Random.Default) : TimedGame {
+
+    enum class Topic { NAME, JOB, HOME, ERRAND, DRINK, PET }
+
+    /** [choices] : variantes proposées, dont la bonne. */
+    data class Question(val topic: Topic, val choices: List<Int>)
+
+    /** Pour chaque sujet, la variante de cette identité. */
+    val facts: Map<Topic, Int> = Topic.entries.associateWith { random.nextInt(VARIANTS) }
+    private val questions = Topic.entries.shuffled(random).take(QUESTIONS).map { topic ->
+        val right = facts.getValue(topic)
+        val wrong = (0 until VARIANTS).filter { it != right }.shuffled(random).take(CHOICES - 1)
+        Question(topic, (wrong + right).shuffled(random))
+    }
+
+    private var elapsed = 0L
+    private var mistaken = false
+    var answered = 0
+        private set
+
+    /** null tant que l'identité est affichée. */
+    val question: Question? get() = if (elapsed < READING) null else questions.getOrNull(answered)
+    override val step: Int get() = if (elapsed < READING) 0 else answered + 1
+    override val secondsLeft: Int get() = ((READING - elapsed + 999) / 1000).toInt().coerceAtLeast(0)
+
+    override val outcome: MiniGame.Outcome
+        get() = when {
+            mistaken -> MiniGame.Outcome.LOST
+            answered == QUESTIONS -> MiniGame.Outcome.WON
+            else -> MiniGame.Outcome.PLAYING
+        }
+
+    override fun advance(millis: Long) {
+        elapsed += millis
+    }
+
+    override fun choose(index: Int) {
+        val asked = question?.takeIf { outcome == MiniGame.Outcome.PLAYING } ?: return
+        if (asked.choices.getOrNull(index) == facts[asked.topic]) answered++ else mistaken = true
+    }
+
+    companion object {
+        const val QUESTIONS = 5
+
+        /** Autant que de textes pour chaque sujet. */
+        const val VARIANTS = 4
+        private const val CHOICES = 3
+        private const val READING = 15_000L
+    }
+}
+
+/** Des passants à laisser passer ou à arrêter, selon des consignes qui ne restent pas affichées. */
+class CheckpointGame(random: Random = Random.Default) : TimedGame {
+
+    enum class Coat { RED, BLUE, BLACK, YELLOW }
+
+    data class Subject(val coat: Coat, val bag: Boolean, val hat: Boolean, val papers: Boolean)
+
+    /** Ce qui vaut d'être arrêté. */
+    sealed interface Rule {
+        data object Papers : Rule
+        data object Bag : Rule
+        data object Hat : Rule
+        data class Wearing(val coat: Coat) : Rule
+    }
+
+    val rules: List<Rule> =
+        listOf(Rule.Papers, Rule.Wearing(Coat.entries.random(random)), listOf(Rule.Bag, Rule.Hat).random(random))
+            .shuffled(random)
+
+    /** Toujours au moins deux de chaque : répondre au hasard ou toujours pareil ne suffit pas. */
+    private val subjects = listOf(true, true, false, false, random.nextBoolean()).shuffled(random).map { wanted ->
+        generateSequence {
+            Subject(Coat.entries.random(random), random.nextBoolean(), random.nextBoolean(), random.nextBoolean())
+        }.first { isWanted(it) == wanted }
+    }
+
+    private var elapsed = 0L
+    var checked = 0
+        private set
+    var mistakes = 0
+        private set
+
+    /** null tant que les consignes sont affichées. */
+    val subject: Subject? get() = if (elapsed < READING) null else subjects.getOrNull(checked)
+    override val step: Int get() = if (elapsed < READING) 0 else checked + 1
+    override val secondsLeft: Int get() = ((READING - elapsed + 999) / 1000).toInt().coerceAtLeast(0)
+
+    override val outcome: MiniGame.Outcome
+        get() = when {
+            mistakes > MISTAKES_ALLOWED -> MiniGame.Outcome.LOST
+            checked == SUBJECTS -> MiniGame.Outcome.WON
+            else -> MiniGame.Outcome.PLAYING
+        }
+
+    fun isWanted(subject: Subject): Boolean = rules.any { rule ->
+        when (rule) {
+            Rule.Papers -> !subject.papers
+            Rule.Bag -> subject.bag
+            Rule.Hat -> subject.hat
+            is Rule.Wearing -> subject.coat == rule.coat
+        }
+    }
+
+    override fun advance(millis: Long) {
+        elapsed += millis
+    }
+
+    /** [PASS] ou [STOP]. */
+    override fun choose(index: Int) {
+        val current = subject?.takeIf { outcome == MiniGame.Outcome.PLAYING } ?: return
+        if (isWanted(current) != (index == STOP)) mistakes++
+        checked++
+    }
+
+    companion object {
+        const val PASS = 0
+        const val STOP = 1
+        const val SUBJECTS = 5
+        const val MISTAKES_ALLOWED = 1
+        private const val READING = 10_000L
     }
 }

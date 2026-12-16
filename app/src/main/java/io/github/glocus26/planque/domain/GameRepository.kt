@@ -30,13 +30,16 @@ interface GameRepository {
     suspend fun updateSettings(settings: GameSettings): GameError?
     suspend fun updateZone(zone: Zone): GameError?
 
+    /** null pour la retirer. */
+    suspend fun setSpecialMission(mission: SpecialMission?): GameError?
+
     /** [places] : endroits où le serveur peut poser les objets, au moins autant que les réglages en demandent. */
     suspend fun start(places: List<GeoPoint>): GameError?
 
     /** Ramène tout le monde au salon. */
     suspend fun stop(): GameError?
 
-    /** Pour un fugitif, à l'heure de la révélation [index]. Le serveur brouille [position] avant de la montrer. */
+    /** Pour un fugitif, ou pour tous en Rôle caché, à l'heure de la révélation [index]. Le serveur brouille [position] avant de la montrer. */
     suspend fun sendSignature(index: Int, position: GeoPoint): GameError?
 
     /** Suit la partie en temps réel jusqu'à l'annulation. À lancer tant que l'app est visible. */
@@ -81,6 +84,9 @@ enum class GameError {
 
     /** Il faut au moins un chasseur et un fugitif. */
     ROLES_MISSING,
+
+    /** Le mode Rôle caché en demande au moins trois. */
+    TOO_FEW_PLAYERS,
 
     /** Pas assez d'endroits où poser les objets : carte absente, ou zone sans rues. */
     PLACES_MISSING,

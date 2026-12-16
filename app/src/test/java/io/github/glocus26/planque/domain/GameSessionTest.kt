@@ -67,6 +67,7 @@ class GameSessionTest {
             override fun itemPicked() = Unit
             override fun missionNearby() = Unit
             override fun contact() = Unit
+            override fun pactOffered() = Unit
             override fun alarm() = Unit
             override fun stageReached() = Unit
             override fun locationLost() = Unit
@@ -267,6 +268,18 @@ class GameSessionTest {
         runCurrent()
         assertTrue(session.state.value.running && !session.state.value.paused)
         assertEquals(listOf("paused", "resumed"), alerts.filter { it.endsWith("ed") && it != "captured" })
+        run.cancel()
+    }
+
+    @Test
+    fun `with hidden roles, hunters are revealed too and nobody shares a position`() = runTest {
+        val game = running(Role.HUNTER)
+        games.state.value = game.copy(lobby = game.lobby.copy(settings = game.lobby.settings.copy(mode = GameMode.HIDDEN)))
+        positions.emit(Event.Moved(center, 5f))
+        val run = launch { session().run() }
+        advanceTimeBy(10 * minute + 1)
+        assertEquals(listOf("signature 1"), games.requests)
+        assertEquals(emptyList<GeoPoint>(), sent)
         run.cancel()
     }
 }

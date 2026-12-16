@@ -144,8 +144,34 @@ class MissionViewModelTest {
         val viewModel = open()
         viewModel.start()
         advanceTimeBy(30_100)
-        assertEquals(30, viewModel.state.value.defusing?.secondsLeft)
+        assertEquals(30, viewModel.state.value.progress?.secondsLeft)
         advanceTimeBy(30_000)
         assertEquals(Stage.Lost, viewModel.stage)
+    }
+
+    @Test
+    fun `a wrong answer to the special mission waits, a lost one can be sent again`() = runTest(dispatcher) {
+        val special = Mission("m1", Mission.Kind.SPECIAL, Mission.Challenge.QUESTION, here)
+        server.answer = known(listOf(special))
+        val viewModel = open()
+        viewModel.start()
+        server.answer = known(listOf(special)).copy(error = ItemError.WRONG_ANSWER)
+        viewModel.answer(" 1898 ")
+        runCurrent()
+        assertEquals("answer m1 1898", server.requests.last())
+        assertEquals(Stage.Lost, viewModel.stage)
+        assertTrue(viewModel.state.value.retrySeconds > 0)
+
+        advanceTimeBy(15_001)
+        viewModel.start()
+        server.answer = ItemAnswer(items = null, error = ItemError.NETWORK)
+        viewModel.answer("1897")
+        runCurrent()
+        assertEquals(Stage.Refused(ItemError.NETWORK), viewModel.stage)
+        server.answer = known(emptyList()).copy(reward = MissionReward.EXIT)
+        viewModel.send()
+        runCurrent()
+        assertEquals("answer m1 1897", server.requests.last())
+        assertEquals(Stage.Won(MissionReward.EXIT), viewModel.stage)
     }
 }

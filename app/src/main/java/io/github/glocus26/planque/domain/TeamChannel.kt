@@ -37,6 +37,12 @@ sealed interface TeamEvent {
         val minutesAgo: Int? = null,
     ) : TeamEvent
 
+    /** Rôle caché : [playerId] a répondu à la radio de celui qui a lancé [probeId]. */
+    data class Identified(val probeId: String, val playerId: String, val ally: Boolean) : TeamEvent
+
+    /** Rôle caché : une fusée éclairante montre ce joueur à tout le monde. */
+    data class Lit(val playerId: String, val role: Role, val area: Zone.Circle) : TeamEvent
+
     /** Un adversaire est dans le cercle d'une alarme du camp. */
     data class Alarm(val sensorId: String) : TeamEvent
 

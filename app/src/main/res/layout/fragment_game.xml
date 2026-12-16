@@ -126,6 +126,62 @@
                     android:visibility="gone" />
 
                 <LinearLayout
+                    android:id="@+id/pact"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/pact_title"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:textAppearance="@style/Text.Planque.Label"
+                        android:textColor="@color/item" />
+
+                    <TextView
+                        android:id="@+id/pact_gain"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:textAppearance="@style/Text.Planque"
+                        android:textColor="@color/text_primary" />
+
+                    <TextView
+                        android:id="@+id/pact_cost"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:textAppearance="@style/Text.Planque"
+                        android:textColor="@color/danger" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/pact_refuse"
+                            style="@style/Button.Planque.Glass"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:text="@string/pact_refuse" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/pact_accept"
+                            style="@style/Button.Planque.Primary"
+                            android:layout_width="0dp"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="@string/pact_accept" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/capture_code"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

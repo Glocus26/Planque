@@ -31,6 +31,9 @@ data class LobbyDto(
     @SerialName("paused_at") val pausedAt: Long? = null,
     @SerialName("paused_by") val pausedBy: String? = null,
     @SerialName("launched_at") val launchedAt: Long? = null,
+    /** Seulement dans la réponse de get_lobby : le reste est envoyé tel quel à tous. */
+    @SerialName("own_role") val ownRole: RoleDto? = null,
+    val special: Boolean = false,
 ) {
     fun toDomain(): Lobby = Lobby(
         id = id,
@@ -44,6 +47,7 @@ data class LobbyDto(
             revealMinutes = settings.revealMinutes,
             itemCount = settings.items,
             missionCount = settings.missions,
+            specialMission = special,
         ),
         zone = zone?.toDomain(),
         players = players.map { it.toDomain() },
@@ -82,7 +86,7 @@ data class SettingsDto(
 data class PlayerDto(
     val id: String,
     val nickname: String,
-    val role: RoleDto,
+    val role: RoleDto?,
     val ready: Boolean,
     @SerialName("captured_at") val capturedAt: Long? = null,
     val catches: Int = 0,
@@ -90,7 +94,7 @@ data class PlayerDto(
     val avatar: String? = null,
     val plus: Boolean = false,
 ) {
-    fun toDomain(): Player = Player(id, nickname, role.toDomain(), ready, capturedAt, catches, agentOf(agent), profile())
+    fun toDomain(): Player = Player(id, nickname, role?.toDomain(), ready, capturedAt, catches, agentOf(agent), profile())
 
     /** Un avatar inconnu vient d'une version plus récente : les initiales le remplacent. */
     private fun profile() = Profile(Avatar.entries.find { it.name.lowercase() == avatar }, plus)
@@ -103,17 +107,22 @@ enum class ModeDto(val wire: String) {
 
     @SerialName("infected")
     INFECTED("infected"),
+
+    @SerialName("hidden")
+    HIDDEN("hidden"),
     ;
 
     fun toDomain(): GameMode = when (this) {
         CLASSIC -> GameMode.CLASSIC
         INFECTED -> GameMode.INFECTED
+        HIDDEN -> GameMode.HIDDEN
     }
 
     companion object {
         fun of(mode: GameMode): ModeDto = when (mode) {
             GameMode.CLASSIC -> CLASSIC
             GameMode.INFECTED -> INFECTED
+            GameMode.HIDDEN -> HIDDEN
         }
     }
 }

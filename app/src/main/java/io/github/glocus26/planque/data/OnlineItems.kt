@@ -11,6 +11,7 @@ import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.ItemRepository
 import io.github.glocus26.planque.domain.Mission
 import io.github.glocus26.planque.domain.MissionReward
+import io.github.glocus26.planque.domain.Pact
 import io.github.glocus26.planque.domain.PastPosition
 import io.github.glocus26.planque.domain.PositionAnswer
 import io.github.glocus26.planque.domain.Power
@@ -53,6 +54,19 @@ class OnlineItems @Inject constructor(private val server: GameServer) : ItemRepo
         put("p_id", missionId)
         putPosition(position)
     }
+
+    override suspend fun answerMission(missionId: String, answer: String, position: GeoPoint): ItemAnswer =
+        ask("answer_special_mission") {
+            put("p_id", missionId)
+            put("p_answer", answer)
+            putPosition(position)
+        }
+
+    override suspend fun failMission(missionId: String): ItemAnswer = ask("fail_mission") { put("p_id", missionId) }
+
+    override suspend fun openPact(): ItemAnswer = ask("open_pact")
+
+    override suspend fun answerPact(accept: Boolean): ItemAnswer = ask("answer_pact") { put("p_accept", accept) }
 
     override suspend fun startContact(probeId: String, position: GeoPoint): ItemAnswer = ask("start_contact") {
         put("p_probe", probeId)
@@ -149,6 +163,11 @@ private data class ItemsDto(
     val track: TrackDto? = null,
     val traps: List<TrapDto> = emptyList(),
     @SerialName("hacked_until") val hackedUntil: Long? = null,
+    val question: String? = null,
+    @SerialName("pact_at") val pactAt: Long? = null,
+    val gain: String? = null,
+    val cost: String? = null,
+    val until: Long? = null,
     val picked: String? = null,
     val gone: String? = null,
     val reward: String? = null,
@@ -172,24 +191,37 @@ private data class ItemsDto(
                 tracking = track?.toDomain(),
                 traps = traps.map { trap -> Trap(trap.id, trap.path.map { it.toDomain() }, trap.ours) },
                 hackedUntil = hackedUntil,
+                question = question,
+                pactAt = pactAt,
             )
         },
         picked = picked?.let(KINDS::get),
         gone = gone?.let(KINDS::get),
         reward = reward?.let(REWARDS::get),
         clue = clue,
+        pact = pact(),
         error = when (error) {
             null -> null
             "no_reveal_left" -> ItemError.NO_REVEAL_LEFT
             "already_active" -> ItemError.ALREADY_ACTIVE
             "no_contact" -> ItemError.NO_CONTACT
             "wrong_code" -> ItemError.WRONG_CODE
+            "wrong_answer" -> ItemError.WRONG_ANSWER
             "not_ready" -> ItemError.NOT_READY
             "no_trap" -> ItemError.NO_TRAP
             "retreat" -> ItemError.RETREAT
             else -> ItemError.UNAVAILABLE
         },
     )
+
+    /** null aussi pour un pacte que cette version de l'app ne connaît pas. */
+    private fun pact(): Pact? {
+        return Pact(
+            gain = GAINS[gain] ?: return null,
+            cost = COSTS[cost] ?: return null,
+            until = until ?: return null,
+        )
+    }
 }
 
 @Serializable
@@ -270,6 +302,8 @@ private val MISSION_KINDS = mapOf(
     "public" to Mission.Kind.PUBLIC,
     "relay" to Mission.Kind.RELAY,
     "vault" to Mission.Kind.VAULT,
+    "patrol" to Mission.Kind.PATROL,
+    "special" to Mission.Kind.SPECIAL,
 )
 
 private val CHALLENGES = mapOf(
@@ -278,6 +312,9 @@ private val CHALLENGES = mapOf(
     "signal" to Mission.Challenge.SIGNAL,
     "defuse" to Mission.Challenge.DEFUSE,
     "safe" to Mission.Challenge.SAFE,
+    "alibi" to Mission.Challenge.ALIBI,
+    "checkpoint" to Mission.Challenge.CHECKPOINT,
+    "question" to Mission.Challenge.QUESTION,
 )
 
 private val REWARDS = mapOf(
@@ -295,6 +332,29 @@ private val SENSORS = mapOf(
     "confine" to Sensor.Kind.CONFINEMENT,
     "blast" to Sensor.Kind.BLAST,
     "retreat" to Sensor.Kind.RETREAT,
+    "rally" to Sensor.Kind.RALLY,
+)
+
+private val GAINS = mapOf(
+    "immune" to Pact.Gain.IMMUNITY,
+    "ghost" to Pact.Gain.GHOST,
+    "recharge" to Pact.Gain.RECHARGE,
+    "truce" to Pact.Gain.TRUCE,
+    "spot" to Pact.Gain.SPOT,
+    "exit" to Pact.Gain.EXIT,
+    "talkie" to Pact.Gain.TALKIE,
+    "wide" to Pact.Gain.BLUR,
+)
+
+private val COSTS = mapOf(
+    "tracer" to Pact.Cost.TRACER,
+    "slow" to Pact.Cost.SLOW,
+    "cap" to Pact.Cost.CAP,
+    "snitch" to Pact.Cost.SNITCH,
+    "mute" to Pact.Cost.MUTE,
+    "bribe" to Pact.Cost.BRIBE,
+    "precise" to Pact.Cost.PRECISE,
+    "traitor" to Pact.Cost.TRAITOR,
 )
 
 private val KINDS = mapOf(
@@ -305,4 +365,6 @@ private val KINDS = mapOf(
     "beacon" to ItemKind.BEACON,
     "camera" to ItemKind.CAMERA,
     "wanted" to ItemKind.WANTED,
+    "flare" to ItemKind.FLARE,
+    "rally" to ItemKind.RALLY,
 )

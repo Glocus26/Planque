@@ -14,7 +14,6 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentGameSettingsBinding
 import io.github.glocus26.planque.domain.GameMode
-import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.padForSystemBars
@@ -31,11 +30,12 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
         filled = savedInstanceState != null
         binding.content.padForSystemBars()
         setUpHeader(binding.header, R.string.game_settings_title)
+        binding.mode.offer(*IntArray(GameMode.entries.size) { it }) { getString(GameMode.entries[it].nameRes) }
         binding.duration.offerMinutes(30, 45, 60, 90)
         binding.headStart.offerMinutes(2, 5, 10)
         binding.reveal.offerMinutes(3, 5, 10)
         binding.items.offer(0, 6, 12, 20) { if (it == 0) getString(R.string.game_settings_no_items) else it.toString() }
-        binding.missions.offer(0, 3, 6, 9) { if (it == 0) getString(R.string.game_settings_no_missions) else it.toString() }
+        binding.missions.offer(0, 4, 8, 12) { if (it == 0) getString(R.string.game_settings_no_missions) else it.toString() }
         collectWhileStarted(viewModel.state) { render(binding, it) }
     }
 
@@ -55,7 +55,7 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
         val current = game.lobby.settings
         if (!filled) {
             filled = true
-            binding.mode.check(if (current.mode == GameMode.CLASSIC) R.id.mode_classic else R.id.mode_infected)
+            binding.mode.select(current.mode.ordinal)
             binding.duration.select(current.durationMinutes)
             binding.headStart.select(current.headStartMinutes)
             binding.reveal.select(current.revealMinutes)
@@ -67,12 +67,8 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
         binding.save.isEnabled = !state.busy
         binding.save.setOnClickListener {
             viewModel.saveSettings(
-                GameSettings(
-                    mode = if (binding.mode.checkedButtonId == R.id.mode_infected) {
-                        GameMode.INFECTED
-                    } else {
-                        GameMode.CLASSIC
-                    },
+                current.copy(
+                    mode = binding.mode.selected()?.let(GameMode.entries::get) ?: current.mode,
                     durationMinutes = binding.duration.selected() ?: current.durationMinutes,
                     headStartMinutes = binding.headStart.selected() ?: current.headStartMinutes,
                     revealMinutes = binding.reveal.selected() ?: current.revealMinutes,

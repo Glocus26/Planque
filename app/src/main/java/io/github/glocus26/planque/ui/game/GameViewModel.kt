@@ -15,8 +15,8 @@ import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Item
 import io.github.glocus26.planque.domain.ItemError
-import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.ItemsState
+import io.github.glocus26.planque.domain.Pact
 import io.github.glocus26.planque.domain.Power
 import io.github.glocus26.planque.domain.Sensor
 import io.github.glocus26.planque.domain.ServerClock
@@ -66,6 +66,9 @@ data class GameUiState(
     /** Durée du piratage de l'écran. */
     val hackedSeconds: Long? = null,
     val sensors: List<Sensor> = emptyList(),
+    /** Offre du QG, et le temps qu'il reste pour répondre. */
+    val pact: Pact? = null,
+    val pactSeconds: Long = 0,
     val busy: Boolean = false,
     val error: GameError? = null,
     val itemError: ItemError? = null,
@@ -83,8 +86,8 @@ sealed interface Aim {
     /** Une direction à observer. */
     data object Power : Aim
 
-    /** Un secteur à surveiller. */
-    data class Camera(val item: Item) : Aim
+    /** Un endroit, pour un objet. */
+    data class Place(val item: Item) : Aim
 }
 
 data class Escape(val kind: Sensor.Kind, val seconds: Long)
@@ -159,8 +162,8 @@ class GameViewModel @Inject constructor(
         val timeline = game.lobby.timeline ?: return GameUiState(game, backToLobby = true)
         val now = timeline.gameTime(time)
         val phase = timeline.phaseAt(now)
-        val next = game.self?.takeIf { phase is Timeline.Phase.Hunt && !it.isOut }?.let { self ->
-            timeline.stages(self.role).firstOrNull { it.at > now }
+        val next = game.self?.takeIf { phase is Timeline.Phase.Hunt && !it.isOut }?.role?.let { role ->
+            timeline.stages(role).firstOrNull { it.at > now }
         }
         val encounters = live.items.items?.encounters.orEmpty().filter { it.expiresAt > now }
         return GameUiState(
@@ -188,6 +191,8 @@ class GameViewModel @Inject constructor(
             hackedSeconds = live.items.items?.hackedUntil?.takeIf { it > now && phase != Timeline.Phase.Over }
                 ?.let { secondsUntil(it, now) },
             sensors = live.items.items?.sensors.orEmpty().filter { it.until > now },
+            pact = live.items.pact,
+            pactSeconds = live.items.pact?.let { secondsUntil(it.until, now).coerceAtLeast(0) } ?: 0,
             session = live.session,
             items = live.items,
             busy = action.busy,
@@ -242,12 +247,14 @@ class GameViewModel @Inject constructor(
         }
     }
 
-    /** La caméra attend que le joueur touche la carte. */
+    /** Un objet qui vise attend que le joueur touche la carte. */
     fun use(item: Item) {
-        if (item.kind == ItemKind.CAMERA) aim.value = Aim.Camera(item) else act { items.use(item) }
+        if (item.kind.isAimed) aim.value = Aim.Place(item) else act { items.use(item) }
     }
 
     fun contact() = act { items.contact() }
+
+    fun answerPact(accept: Boolean) = act { items.answerPact(accept) }
 
     /** Un pouvoir qui vise attend que le joueur touche la carte. */
     fun usePower(ultimate: Boolean) {
@@ -262,7 +269,7 @@ class GameViewModel @Inject constructor(
         act {
             when (target) {
                 Aim.Power -> items.usePower(ultimate = false, towards = point)
-                is Aim.Camera -> items.use(target.item, at = point)
+                is Aim.Place -> items.use(target.item, at = point)
             }
         }
     }

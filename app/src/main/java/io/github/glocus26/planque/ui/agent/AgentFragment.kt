@@ -60,8 +60,8 @@ class AgentFragment : Fragment(R.layout.fragment_agent) {
         binding.message.isVisible = state.error != null
         state.error?.let { binding.message.setText(it.messageRes) }
 
-        // En Infecté, le rôle est tiré au sort et peut changer : les deux comptent.
-        val roles = if (game.lobby.settings.mode == GameMode.CLASSIC) listOf(self.role) else Role.entries
+        // Ailleurs qu'en Classique, le rôle est tiré au sort au lancement : les deux comptent.
+        val roles = if (game.lobby.settings.mode == GameMode.CLASSIC) listOfNotNull(self.role) else Role.entries
         for ((agent, card) in cards) {
             card.fugitive.isVisible = Role.FUGITIVE in roles
             card.fugitive.text = describe(agent, Role.FUGITIVE)

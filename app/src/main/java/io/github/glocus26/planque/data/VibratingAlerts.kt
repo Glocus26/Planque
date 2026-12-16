@@ -27,6 +27,7 @@ class VibratingAlerts @Inject constructor(
     override fun missionNearby() = alert(INFO, 0, 60)
     override fun locationLost() = leftZone()
     override fun stageReached() = alert(INFO, 0, 150, 100, 60)
+    override fun pactOffered() = alert(ATTENTION, 0, 60, 60, 60, 60, 60, 200, 500)
     override fun contact() = alert(DANGER, 0, 100, 60, 100, 60, 400)
     override fun alarm() = alert(DANGER, 0, 80, 80, 80, 80, 80, 80, 400)
     override fun spotted() = alert(DANGER, 0, 300, 100, 300)

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -226,6 +227,40 @@ class OnlineGameRepositoryTest {
             "settings":{"mode":"classic","duration_minutes":45,"head_start_minutes":5,"reveal_minutes":5},
             "players":[${players.joinToString { """{"id":"$it","nickname":"J $it","role":"hunter","ready":false}""" }}]}""",
         )
+    }
+
+    private fun hiddenLobby(version: Int, vararg extra: String) = JsonObject(
+        json(lobby(version, others = listOf("u2")).toString().replace("\"hunter\"", "null").replace("classic", "hidden")) +
+            json("""{"started_at":0,"launched_at":7,"server_time":0${extra.joinToString("") { ",$it" }}}"""),
+    )
+
+    @Test
+    fun `asks for its own role when others hide it, then keeps it`() = runTest(UnconfinedTestDispatcher()) {
+        enterGame()
+        val following = backgroundScope.launch { repository.keepInSync() }
+        server.reply = hiddenLobby(3, "\"own_role\":\"fugitive\"")
+        server.events.send(GameServerEvent.LobbyChanged(hiddenLobby(3)))
+        assertEquals("get_lobby {}", server.calls.last())
+        assertEquals(listOf(Role.FUGITIVE, null), joined.lobby.players.map { it.role })
+
+        val calls = server.calls.size
+        server.events.send(GameServerEvent.LobbyChanged(hiddenLobby(4)))
+        assertEquals(4L, joined.lobby.version)
+        assertEquals(listOf(Role.FUGITIVE, null), joined.lobby.players.map { it.role })
+        assertEquals(calls, server.calls.size)
+        following.cancel()
+    }
+
+    @Test
+    fun `fetches everyone's role at the end`() = runTest(UnconfinedTestDispatcher()) {
+        server.reply = hiddenLobby(3, "\"own_role\":\"fugitive\"")
+        repository.resume()
+        val following = backgroundScope.launch { repository.keepInSync() }
+        server.reply = lobby(version = 3, others = listOf("u2"))
+        assertNull(joined.lobby.players.last().role)
+        advanceTimeBy(51 * 60_000L)
+        assertEquals(Role.HUNTER, joined.lobby.players.last().role)
+        following.cancel()
     }
 }
 

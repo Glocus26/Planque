@@ -14,6 +14,9 @@ interface GameAlerts {
     /** Du nouveau sur la carte : missions ou zones d'extraction. */
     fun stageReached()
 
+    /** Le QG propose un pacte, pour peu de temps. */
+    fun pactOffered()
+
     /** Un adversaire est à portée : une capture est possible. */
     fun contact()
 

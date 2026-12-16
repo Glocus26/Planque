@@ -23,7 +23,7 @@ data class PlayerRow(
     val offline: Boolean,
     /** L'hôte peut changer le rôle des joueurs et les exclure. */
     val manageable: Boolean,
-    /** Connu avant le lancement. En Infecté, il est tiré au sort. */
+    /** Connu avant le lancement. Ailleurs qu'en Classique, il est tiré au sort. */
     val role: Role?,
 )
 

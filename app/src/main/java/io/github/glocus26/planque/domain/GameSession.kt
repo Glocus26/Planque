@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
@@ -57,6 +58,7 @@ class GameSession @Inject constructor(
         val zone: Zone?,
     ) {
         val trackKey get() = timeline.trackKey(gameId)
+        val hidden get() = timeline.settings.mode == GameMode.HIDDEN
     }
 
     /**
@@ -126,7 +128,8 @@ class GameSession @Inject constructor(
         val timeline = joined.lobby.timeline ?: return null
         val self = joined.self?.takeUnless { it.isOut } ?: return null
         if (timeline.endedAt != null) return null
-        return Running(joined.lobby.id, joined.ownId, self.role, timeline, joined.lobby.zone)
+        val role = self.role ?: return null
+        return Running(joined.lobby.id, joined.ownId, role, timeline, joined.lobby.zone)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -165,9 +168,11 @@ class GameSession @Inject constructor(
                 }
             }
         }
+        // En Rôle caché, une position dirait qui est dans quel camp.
+        val positions = if (game.hidden) emptyFlow() else usefulPositions(game.role)
         val rounds = games.state.mapNotNull { (it as? GameState.Joined)?.lobby?.teamRound }.distinctUntilChanged()
         rounds.flatMapLatest { round ->
-            team.exchange(game.gameId, round, game.ownId, game.role, usefulPositions(game.role))
+            team.exchange(game.gameId, round, game.ownId, game.role, positions)
         }.collect { event ->
             if (event !is TeamPosition) {
                 // Sans retenir les positions pendant les échanges avec le serveur.
@@ -216,7 +221,7 @@ class GameSession @Inject constructor(
 
     /** Insiste tant que la révélation suivante n'est pas arrivée : couper le réseau ne suffit pas à y échapper. */
     private suspend fun answerReveal(game: Running, index: Int) {
-        if (game.role != Role.FUGITIVE) return
+        if (game.role != Role.FUGITIVE && !game.hidden) return
         val known = (games.state.value as? GameState.Joined)?.lobby?.signatures?.find { it.playerId == game.ownId }
         if (known != null && known.index >= index) return
         val closesAt = minOf(game.timeline.revealAt(index + 1), game.timeline.endAt)

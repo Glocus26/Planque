@@ -8,6 +8,8 @@ import io.github.glocus26.planque.domain.OfflineMapStatus
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.ui.lobby.LobbyViewModel
+import io.github.glocus26.planque.ui.lobby.SpecialMissionUiState
+import io.github.glocus26.planque.ui.lobby.SpecialMissionViewModel
 import io.github.glocus26.planque.ui.lobby.playerRows
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
@@ -135,5 +137,21 @@ class LobbyViewModelTest {
         found = List(5) { GeoPoint(48.85 + it * 0.0005, 2.35) }
         viewModel.start()
         assertEquals(listOf("start 5"), games.requests)
+    }
+
+    @Test
+    fun `a special mission must be inside the zone and complete`() {
+        val zone = Zone.Circle(GeoPoint(48.85, 2.35), 500)
+        games.state.value = joinedGame().run { copy(lobby = lobby.copy(zone = zone)) }
+        val viewModel = SpecialMissionViewModel(games)
+        viewModel.onMapTapped(GeoPoint(48.9, 2.35))
+        assertEquals(SpecialMissionUiState.Problem.OUTSIDE_ZONE, viewModel.state.value.problem)
+        viewModel.save("Quelle année ?", "1897")
+        assertEquals(SpecialMissionUiState.Problem.INCOMPLETE, viewModel.state.value.problem)
+        viewModel.onMapTapped(zone.center)
+        games.answer.complete(null)
+        viewModel.save("Quelle année ?", "1897")
+        assertEquals(listOf("special Quelle année ?"), games.requests)
+        assertTrue(viewModel.state.value.closed)
     }
 }

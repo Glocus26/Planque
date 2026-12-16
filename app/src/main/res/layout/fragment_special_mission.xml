@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/map_ground">
+
+    <!-- Même identifiant que le décor de l'activité : le verre prend la source la plus proche. -->
+    <io.github.glocus26.planque.ui.map.GameMapView
+        android:id="@id/backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Garde le titre lisible par-dessus les noms de la carte. -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="132dp"
+        android:background="@drawable/map_header_veil" />
+
+    <FrameLayout
+        android:id="@+id/overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:padding="@dimen/screen_margin">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_header" />
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            android:id="@+id/panel"
+            style="@style/Glass.Card.Map">
+
+            <LinearLayout style="@style/MapPanel">
+
+                <TextView
+                    android:id="@+id/hint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:accessibilityLiveRegion="polite"
+                    android:textAppearance="@style/Text.Planque.Detail" />
+
+                <EditText
+                    android:id="@+id/question"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_field"
+                    android:fontFamily="@font/inter"
+                    android:importantForAutofill="no"
+                    android:maxLines="1"
+                    android:minHeight="52dp"
+                    android:paddingHorizontal="18dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:hint="@string/special_question"
+                    android:imeOptions="actionNext|flagNoExtractUi"
+                    android:inputType="text|textCapSentences"
+                    android:maxLength="120" />
+
+                <EditText
+                    android:id="@+id/answer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_field"
+                    android:fontFamily="@font/inter"
+                    android:importantForAutofill="no"
+                    android:maxLines="1"
+                    android:minHeight="52dp"
+                    android:paddingHorizontal="18dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_secondary"
+                    android:layout_marginTop="8dp"
+                    android:hint="@string/special_answer"
+                    android:imeOptions="actionDone|flagNoExtractUi"
+                    android:inputType="text|textNoSuggestions"
+                    android:maxLength="30" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/save"
+                    style="@style/Button.Planque.Primary"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/nickname_save" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/remove"
+                    style="@style/Button.Planque.Glass"
+                    android:text="@string/special_remove"
+                    android:textColor="@color/danger"
+                    android:visibility="gone" />
+
+                <TextView style="@style/MapCredits" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+    </FrameLayout>
+</FrameLayout>

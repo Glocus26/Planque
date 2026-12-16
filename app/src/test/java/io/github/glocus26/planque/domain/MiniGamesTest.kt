@@ -4,6 +4,7 @@ import io.github.glocus26.planque.domain.MiniGame.Outcome
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -106,11 +107,11 @@ class MiniGamesTest {
     @Test
     fun `defusing needs three right cuts within a minute`() {
         val won = DefuseGame(Random(1))
-        repeat(DefuseGame.BOMBS) { won.cut(won.bomb.answer) }
+        repeat(DefuseGame.BOMBS) { won.choose(won.bomb.answer) }
         assertEquals(Outcome.WON, won.outcome)
 
         val wrong = DefuseGame(Random(2))
-        wrong.cut(wrong.bomb.wires.indices.first { it != wrong.bomb.answer })
+        wrong.choose(wrong.bomb.wires.indices.first { it != wrong.bomb.answer })
         assertEquals(Outcome.LOST, wrong.outcome)
 
         val late = DefuseGame(Random(3))
@@ -141,5 +142,56 @@ class MiniGamesTest {
         val game = SafeGame(Random(1))
         repeat(3) { assertFalse(game.tryNumber()) }
         assertEquals(Outcome.LOST, game.outcome)
+    }
+
+    @Test
+    fun `an alibi holds until the first contradiction`() {
+        val game = AlibiGame(Random(4))
+        assertNull(game.question)
+        game.choose(0)
+        game.advance(15_000)
+        repeat(AlibiGame.QUESTIONS) {
+            val question = requireNotNull(game.question)
+            assertEquals(3, question.choices.distinct().size)
+            game.choose(question.choices.indexOf(game.facts[question.topic]))
+        }
+        assertEquals(MiniGame.Outcome.WON, game.outcome)
+
+        val wrong = AlibiGame(Random(4))
+        wrong.advance(15_000)
+        val question = requireNotNull(wrong.question)
+        wrong.choose(question.choices.indexOfFirst { it != wrong.facts[question.topic] })
+        assertEquals(MiniGame.Outcome.LOST, wrong.outcome)
+    }
+
+    @Test
+    fun `a checkpoint forgives one mistake and always mixes its subjects`() {
+        for (seed in 0..50) {
+            val game = CheckpointGame(Random(seed))
+            assertNull(game.subject)
+            game.advance(10_000)
+            var stopped = 0
+            repeat(CheckpointGame.SUBJECTS) {
+                val wanted = game.isWanted(requireNotNull(game.subject))
+                if (wanted) stopped++
+                // Une erreur sur le premier.
+                val right = if (wanted) CheckpointGame.STOP else CheckpointGame.PASS
+                game.choose(if (it == 0) 1 - right else right)
+            }
+            assertTrue(stopped in 2..3)
+            assertEquals(MiniGame.Outcome.WON, game.outcome)
+        }
+        val lost = CheckpointGame(Random(1))
+        lost.advance(10_000)
+        repeat(CheckpointGame.SUBJECTS) { lost.choose(CheckpointGame.PASS) }
+        assertEquals(MiniGame.Outcome.LOST, lost.outcome)
+    }
+
+    @Test
+    fun `a special mission needs a question and a readable answer`() {
+        val here = GeoPoint(48.85, 2.35)
+        assertEquals("Quelle année ?", SpecialMission.of(here, "  Quelle   année ? ", " 1897 ")?.question)
+        assertNull(SpecialMission.of(here, "?", "1897"))
+        assertNull(SpecialMission.of(here, "Quelle année ?", " ! "))
     }
 }

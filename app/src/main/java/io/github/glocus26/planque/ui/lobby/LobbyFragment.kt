@@ -51,6 +51,7 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
                 if (chosen) R.id.action_lobby_to_zone else R.id.action_lobby_to_zone_editor,
             )
         }
+        binding.specialRow.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_special) }
         binding.shuffle.setOnClickListener { viewModel.shuffleRoles() }
         binding.actions.leave.setOnClickListener { confirmLeave() }
         collectWhileStarted(viewModel.state) { render(binding, players, it) }
@@ -100,6 +101,16 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         binding.zoneRow.isClickable = zoneOpens
         binding.zoneChevron.isVisible = zoneOpens
 
+        binding.specialRow.isVisible = game.isHost
+        binding.specialRow.isEnabled = lobby.zone != null
+        binding.specialSummary.setText(
+            when {
+                lobby.zone == null -> R.string.special_needs_zone
+                lobby.settings.specialMission -> R.string.special_ready
+                else -> R.string.special_none
+            },
+        )
+
         binding.playersTitle.text = getString(
             R.string.lobby_players,
             lobby.players.size,
@@ -107,9 +118,14 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         )
         binding.shuffle.isVisible = game.isHost && lobby.players.size > 1 && lobby.settings.mode == GameMode.CLASSIC
         binding.shuffle.isEnabled = !state.busy
-        val infected = lobby.settings.mode == GameMode.INFECTED
-        binding.playersHint.isVisible = game.isHost || infected
-        binding.playersHint.setText(if (infected) R.string.lobby_infected_hint else R.string.lobby_players_hint)
+        binding.playersHint.isVisible = game.isHost || lobby.settings.mode != GameMode.CLASSIC
+        binding.playersHint.setText(
+            when (lobby.settings.mode) {
+                GameMode.CLASSIC -> R.string.lobby_players_hint
+                GameMode.INFECTED -> R.string.lobby_infected_hint
+                GameMode.HIDDEN -> R.string.lobby_hidden_hint
+            },
+        )
         players.submitList(game.playerRows())
 
         val ready = game.self?.ready == true
@@ -133,12 +149,7 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
 
     private fun summary(settings: GameSettings): String = getString(
         R.string.lobby_settings_summary,
-        getString(
-            when (settings.mode) {
-                GameMode.CLASSIC -> R.string.mode_classic
-                GameMode.INFECTED -> R.string.mode_infected
-            },
-        ),
+        getString(settings.mode.nameRes),
         settings.durationMinutes,
         settings.headStartMinutes,
         settings.revealMinutes,

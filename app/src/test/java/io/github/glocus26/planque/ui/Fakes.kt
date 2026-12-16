@@ -21,6 +21,7 @@ import io.github.glocus26.planque.domain.Player
 import io.github.glocus26.planque.domain.PositionAnswer
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Settings
+import io.github.glocus26.planque.domain.SpecialMission
 import io.github.glocus26.planque.domain.SettingsRepository
 import io.github.glocus26.planque.domain.Access
 import io.github.glocus26.planque.domain.DeviceAccess
@@ -141,6 +142,7 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun kick(playerId: String) = request("kick $playerId")
     override suspend fun updateSettings(settings: GameSettings) = request("settings ${settings.durationMinutes}")
     override suspend fun updateZone(zone: Zone) = request("zone ${zone.outline.size}")
+    override suspend fun setSpecialMission(mission: SpecialMission?) = request("special ${mission?.question}")
     override suspend fun start(places: List<GeoPoint>) = request("start ${places.size}")
     override suspend fun stop() = request("stop")
     override suspend fun sendSignature(index: Int, position: GeoPoint) = request("signature $index")
@@ -170,6 +172,17 @@ class FakeItemRepository : ItemRepository {
         return answer
     }
     override suspend fun finishMission(missionId: String, position: GeoPoint) = answer.also { requests += "finish $missionId" }
+    override suspend fun answerMission(missionId: String, answer: String, position: GeoPoint) =
+        this.answer.also { requests += "answer $missionId $answer" }
+    override suspend fun failMission(missionId: String) = answer.also { requests += "fail $missionId" }
+
+    /** Réponses à l'ouverture du pacte, une par appel. */
+    val offers = ArrayDeque<ItemAnswer>()
+    override suspend fun openPact(): ItemAnswer {
+        requests += "open pact"
+        return offers.removeFirst()
+    }
+    override suspend fun answerPact(accept: Boolean) = answer.also { requests += "pact $accept" }
     override suspend fun startContact(probeId: String, position: GeoPoint) = answer.also { requests += "contact" }
     override suspend fun capture(code: CaptureCode) = answer.also { requests += "capture ${code.value}" }
     override suspend fun holdZone(zoneId: String, position: GeoPoint) = answer.also { requests += "hold $zoneId" }
@@ -200,6 +213,7 @@ object SilentAlerts : GameAlerts {
     override fun itemPicked() = Unit
     override fun missionNearby() = Unit
     override fun contact() = Unit
+    override fun pactOffered() = Unit
     override fun alarm() = Unit
     override fun stageReached() = Unit
     override fun locationLost() = Unit

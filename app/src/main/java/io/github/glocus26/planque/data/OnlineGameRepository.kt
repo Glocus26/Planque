@@ -1,26 +1,5 @@
 package io.github.glocus26.planque.data
 
-import java.io.IOException
-import javax.inject.Inject
-import javax.inject.Singleton
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonObjectBuilder
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.decodeFromJsonElement
-import kotlinx.serialization.json.encodeToJsonElement
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.put
 import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.domain.GameError
@@ -34,7 +13,32 @@ import io.github.glocus26.planque.domain.Profile
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.Signature
+import io.github.glocus26.planque.domain.SpecialMission
 import io.github.glocus26.planque.domain.Zone
+import java.io.IOException
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 
 @Singleton
 class OnlineGameRepository @Inject constructor(
@@ -125,6 +129,13 @@ class OnlineGameRepository @Inject constructor(
         put("p_zone", json.encodeToJsonElement(ZoneDto.of(zone)))
     }
 
+    override suspend fun setSpecialMission(mission: SpecialMission?): GameError? = request("set_special_mission") {
+        put("p_lat", mission?.point?.latitude)
+        put("p_lng", mission?.point?.longitude)
+        put("p_question", mission?.question)
+        put("p_answer", mission?.answer)
+    }
+
     override suspend fun start(places: List<GeoPoint>): GameError? = request("start_game") {
         put("p_places", json.encodeToJsonElement(places.map(PointDto::of)))
     }
@@ -146,7 +157,8 @@ class OnlineGameRepository @Inject constructor(
             }
     }
 
-    private suspend fun follow(gameId: String, userId: String) {
+    private suspend fun follow(gameId: String, userId: String) = coroutineScope {
+        val reveal = launch { waitForRoles() }
         try {
             server.events(gameId, userId).collect { event ->
                 when (event) {
@@ -164,11 +176,30 @@ class OnlineGameRepository @Inject constructor(
                     is GameServerEvent.SignatureRevealed -> parseSignature(event.signature)?.let { signature ->
                         updateJoined(gameId) { it.copy(lobby = it.lobby.reveal(signature)) }
                     }
-                    is GameServerEvent.LobbyChanged -> parse(event.lobby)?.let { show(userId, it, entering = false) }
+                    is GameServerEvent.LobbyChanged -> parse(event.lobby, userId)?.let {
+                        if (it.hidesRoleOf(userId)) resumeForSure() else show(userId, it, entering = false)
+                    }
                 }
             }
         } finally {
+            reveal.cancel()
             updateJoined(gameId) { it.copy(connected = false, onlineIds = emptySet()) }
+        }
+    }
+
+    /** Au bout du temps, le serveur dévoile les rôles cachés sans prévenir personne. */
+    private suspend fun waitForRoles() =
+        _state.map { (it as? GameState.Joined)?.lobby?.rolesShownAt }.distinctUntilChanged().collectLatest { at ->
+            if (at == null) return@collectLatest
+            delay(at + SERVER_MARGIN - clock.now())
+            resumeForSure()
+        }
+
+    private suspend fun resumeForSure() {
+        while (true) {
+            val error = resume()
+            if (error != GameError.OFFLINE && error != GameError.SERVER) return
+            delay(RETRY_DELAY)
         }
     }
 
@@ -195,7 +226,7 @@ class OnlineGameRepository @Inject constructor(
         }
     }
 
-    private fun apply(userId: String, response: JsonObject): GameError? {
+    private suspend fun apply(userId: String, response: JsonObject): GameError? {
         val code = response["error"]?.jsonPrimitive?.contentOrNull
         if (code != null) {
             val error = ERRORS[code] ?: GameError.SERVER
@@ -204,7 +235,10 @@ class OnlineGameRepository @Inject constructor(
             }
             return error
         }
-        val lobby = parse(response) ?: return GameError.SERVER
+        val lobby = parse(response, userId) ?: return GameError.SERVER
+        if (lobby.hidesRoleOf(userId) && OWN_ROLE !in response) {
+            return apply(userId, server.call("get_lobby", NO_PARAMETERS))
+        }
         show(userId, lobby, entering = true)
         return null
     }
@@ -235,13 +269,23 @@ class OnlineGameRepository @Inject constructor(
     }
 
     /** null si la réponse est illisible, par exemple envoyée par un serveur plus récent. */
-    private fun parse(lobby: JsonObject): Lobby? = try {
+    private fun parse(lobby: JsonObject, userId: String): Lobby? = try {
         val dto = json.decodeFromJsonElement<LobbyDto>(lobby)
         dto.serverTime?.let(clock::observe)
-        dto.toDomain()
+        dto.toDomain().withRole(userId, dto.ownRole?.toDomain())
     } catch (_: IllegalArgumentException) {
         null
     }
+
+    /** En Rôle caché, les messages partagés taisent aussi le rôle de celui qui les lit. */
+    private fun Lobby.withRole(userId: String, told: Role?): Lobby {
+        if (!hidesRoleOf(userId)) return this
+        val known = (_state.value as? GameState.Joined)
+            ?.takeIf { it.lobby.id == id && it.lobby.launchedAt == launchedAt }?.self?.role
+        return copy(players = players.map { if (it.id == userId) it.copy(role = told ?: known) else it })
+    }
+
+    private fun Lobby.hidesRoleOf(userId: String): Boolean = players.any { it.id == userId && it.role == null }
 
     private fun parseSignature(signature: JsonObject): Signature? = try {
         json.decodeFromJsonElement<SignatureDto>(signature).toDomain()
@@ -251,6 +295,11 @@ class OnlineGameRepository @Inject constructor(
 
     private companion object {
         val NO_PARAMETERS = JsonObject(emptyMap())
+        const val OWN_ROLE = "own_role"
+        const val RETRY_DELAY = 10_000L
+
+        /** Les deux horloges ne sont pas accordées à la milliseconde. */
+        const val SERVER_MARGIN = 1_000L
         val ERRORS = mapOf(
             "not_found" to GameError.GAME_NOT_FOUND,
             "too_many_attempts" to GameError.TOO_MANY_ATTEMPTS,
@@ -260,6 +309,7 @@ class OnlineGameRepository @Inject constructor(
             "already_started" to GameError.ALREADY_STARTED,
             "zone_missing" to GameError.ZONE_MISSING,
             "roles_missing" to GameError.ROLES_MISSING,
+            "too_few_players" to GameError.TOO_FEW_PLAYERS,
             "places_missing" to GameError.PLACES_MISSING,
         )
     }

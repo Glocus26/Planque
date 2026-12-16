@@ -45,6 +45,9 @@ data class Sensor(
 
         /** Le joueur, soufflé par une explosion, doit s'en éloigner avant de chercher un contact. */
         RETREAT,
+
+        /** Point de ralliement. */
+        RALLY,
     }
 }
 

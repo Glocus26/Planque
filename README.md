@@ -4,7 +4,7 @@ Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit, libre, sans pub.
 
 ## État
 
-En développement. La version 0.10 permet de créer une partie, de la rejoindre par code ou QR code,
+En développement. La version 0.12 permet de créer une partie, de la rejoindre par code ou QR code,
 et de la préparer ensemble dans un salon en temps réel : rôles, réglages et zone de jeu dessinée sur
 la carte, qui se télécharge pour fonctionner hors ligne. Une fois la partie lancée, chaque camp voit
 ses équipiers en direct, et les fugitifs sont révélés à intervalles réguliers par un cercle de 150 m.
@@ -15,7 +15,8 @@ prochaine révélation. Les missions sont des mini-jeux à réussir sur place po
 
 Pour capturer, un chasseur à moins de 40 m d'un fugitif a 60 s pour obtenir son code, à la main ou par
 QR code. En Classique, les fugitifs gagnent en tenant la vraie zone d'extraction parmi trois, les
-chasseurs en capturant tout le monde ou au bout du temps. En Infecté, chaque capturé devient chasseur.
+chasseurs en capturant tout le monde ou au bout du temps. En Infecté, chaque capturé devient chasseur. En Rôle
+caché, les camps sont secrets : une radio de proximité dit si le joueur d'à côté est un allié.
 Deux téléphones avec NFC se capturent aussi dos à dos. À la fin, chacun peut revoir son trajet et ceux de
 son camp, gardés sur son seul téléphone jusqu'à la partie suivante.
 
@@ -28,8 +29,12 @@ chasse, trois zones d'extraction fermées après un tiers. Elles ouvrent à la m
 ne reste que la vraie.
 
 Chaque joueur choisit un agent au salon, ou s'en remet au hasard : Fantom (détection), Eliott
-(surveillance), Éclaireur (reconnaissance) ou Lapin (diversion). Chacun a une capacité qui se recharge
+(surveillance), Éclaireur (reconnaissance), Lapin (diversion),
+Artificier (pièges) ou Prank (leurres). Chacun a une capacité qui se recharge
 et un ultime par partie, différents pour un fugitif et pour un chasseur.
+
+Une fois par partie, le QG propose un pacte secret à un fugitif : un avantage contre une contrepartie. L'hôte
+peut aussi préparer une mission spéciale, un lieu et une question dont la réponse se lit sur place.
 
 N'importe quel joueur peut mettre la partie en pause pour tous, en cas de problème : le temps s'arrête et tout
 reprend où on en était. Les règles et les consignes de sécurité sont dans l'app. Planque+ ajoute un badge et

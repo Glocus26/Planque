@@ -265,6 +265,58 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:accessibilityHeading="true"
+                    android:text="@string/rules_hidden_title"
+                    android:textAppearance="@style/Text.Planque.Title" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/rules_hidden"
+                    android:textAppearance="@style/Text.Planque" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            style="@style/Glass.Card"
+            android:layout_marginTop="14dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
+                    android:text="@string/rules_pact_title"
+                    android:textAppearance="@style/Text.Planque.Title" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/rules_pact"
+                    android:textAppearance="@style/Text.Planque" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            style="@style/Glass.Card"
+            android:layout_marginTop="14dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:accessibilityHeading="true"
                     android:text="@string/rules_agents_title"
                     android:textAppearance="@style/Text.Planque.Title" />
 

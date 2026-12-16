@@ -17,6 +17,7 @@ App Android de chasse à l'homme GPS. Kotlin, vues XML, MVVM, Hilt ; module `gla
 - Vocal : `VoiceChat` (domaine, testé) décide quand se connecter, `LiveKitVoiceLink` transporte. Le micro ne s'ouvre que bouton maintenu. La fonction Edge `voice` signe l'accès au seul salon donné par `voice_access()`.
 - Objets et missions : `GameItems` (domaine, testé) suit, ramasse et utilise, le serveur décide. Les mini-jeux (`MiniGames.kt`) sont purs et testés, les vues ne font que dessiner. Le téléphone de l'hôte propose des endroits lus dans les tuiles gardées (`StreetPlaces`). Un camp n'apprend jamais un ramassage de l'autre avant d'être sur place.
 - Captures et extraction : le serveur décide de tout (contact, code, zone tenue, victoire). Au bout du temps, le gagnant se déduit du mode (`Lobby.result`). Un capturé du mode Classique est hors jeu (`Player.isOut`) et perd l'accès au canal de son camp. Le droit d'écoute n'est vérifié qu'à l'abonnement : le canal `team:<id>:<tour>:<rôle>` change à chaque changement de camp, capture ou départ (`Lobby.teamRound`).
+- Écran éteint : tout doit marcher téléphone en poche. `enableLifecycleCallbacks = false` dans `SupabaseGameServer` est indispensable : sinon la session se fige dès que l'app quitte l'écran et les requêtes attendent.
 - 4G et batterie : exigence forte. Pas d'animation ni d'envoi réseau en continu sans nécessité.
 - Ne jamais versionner de secret (clés Supabase, LiveKit, keystore).
 - Garder la notice Apache 2.0 du shader (`glass/NOTICE`).

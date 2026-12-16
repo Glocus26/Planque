@@ -36,7 +36,11 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
 
     private val client = createSupabaseClient(url, publishableKey) {
         defaultLogLevel = LogLevel.WARNING
-        install(Auth)
+        install(Auth) {
+            // Par défaut, la session s'arrête dès que l'app quitte l'écran et toutes les requêtes l'attendent :
+            // plus aucune révélation ni aucun objet écran éteint.
+            enableLifecycleCallbacks = false
+        }
         install(Postgrest)
         install(Functions)
     }

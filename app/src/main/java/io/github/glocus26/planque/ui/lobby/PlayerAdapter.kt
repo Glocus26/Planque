@@ -3,11 +3,13 @@ package io.github.glocus26.planque.ui.lobby
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.ItemPlayerBinding
+import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Nickname
 import io.github.glocus26.planque.domain.Player
@@ -20,6 +22,8 @@ data class PlayerRow(
     val offline: Boolean,
     /** L'hôte peut changer le rôle des joueurs et les exclure. */
     val manageable: Boolean,
+    /** Connu avant le lancement. En Infecté, il est tiré au sort. */
+    val role: Role?,
 )
 
 fun GameState.Joined.playerRows(): List<PlayerRow> = lobby.players.map { player ->
@@ -29,7 +33,8 @@ fun GameState.Joined.playerRows(): List<PlayerRow> = lobby.players.map { player 
         isSelf = player.id == ownId,
         // Sans connexion, on ne sait rien de la présence des autres.
         offline = connected && onlineIds.isNotEmpty() && player.id != ownId && player.id !in onlineIds,
-        manageable = isHost,
+        manageable = isHost && (lobby.settings.mode == GameMode.CLASSIC || player.id != ownId),
+        role = player.role.takeIf { lobby.settings.mode == GameMode.CLASSIC },
     )
 }
 
@@ -45,7 +50,7 @@ class PlayerAdapter(private val onClick: (PlayerRow) -> Unit) :
 
         fun bind(row: PlayerRow) {
             val context = binding.root.context
-            val hunter = row.player.role == Role.HUNTER
+            val hunter = row.role == Role.HUNTER
             binding.initials.text = Nickname.initialsOf(row.player.nickname)
             binding.initials.setBackgroundResource(if (hunter) R.drawable.bg_avatar_hunter else R.drawable.bg_avatar)
             binding.initials.setTextColor(context.getColor(if (hunter) R.color.on_hunter else R.color.on_fugitive))
@@ -53,10 +58,11 @@ class PlayerAdapter(private val onClick: (PlayerRow) -> Unit) :
                 if (row.isSelf) context.getString(R.string.lobby_self, row.player.nickname) else row.player.nickname
 
             val details = listOfNotNull(
-                context.getString(if (hunter) R.string.role_hunter else R.string.role_fugitive),
+                row.role?.let { context.getString(if (hunter) R.string.role_hunter else R.string.role_fugitive) },
                 context.getString(R.string.lobby_host).takeIf { row.isHost },
                 context.getString(R.string.lobby_player_offline).takeIf { row.offline },
             )
+            binding.detail.isVisible = details.isNotEmpty()
             binding.detail.text = details.joinToString(" · ")
             binding.readyMark.isInvisible = !row.player.ready
             binding.root.alpha = if (row.offline) OFFLINE_ALPHA else 1f

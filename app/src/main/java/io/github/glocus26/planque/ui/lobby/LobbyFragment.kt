@@ -143,15 +143,18 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
 
     private fun managePlayer(row: PlayerRow) {
         val player = row.player
-        val otherRole = if (player.role == Role.HUNTER) Role.FUGITIVE else Role.HUNTER
-        val changeRole = getString(
-            if (otherRole == Role.HUNTER) R.string.lobby_make_hunter else R.string.lobby_make_fugitive,
-        )
-        val actions = if (row.isSelf) arrayOf(changeRole) else arrayOf(changeRole, getString(R.string.lobby_kick))
+        val actions = buildList {
+            when (row.role) {
+                Role.HUNTER -> add(R.string.lobby_make_fugitive to { viewModel.setRole(player.id, Role.FUGITIVE) })
+                Role.FUGITIVE -> add(R.string.lobby_make_hunter to { viewModel.setRole(player.id, Role.HUNTER) })
+                null -> Unit
+            }
+            if (!row.isSelf) add(R.string.lobby_kick to { viewModel.kick(player.id) })
+        }
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(player.nickname)
-            .setItems(actions) { _, index ->
-                if (index == 0) viewModel.setRole(player.id, otherRole) else viewModel.kick(player.id)
+            .setItems(actions.map { (label, _) -> getString(label) }.toTypedArray()) { _, index ->
+                actions[index].second()
             }
             .show()
     }

@@ -51,7 +51,7 @@ class GameViewModelTest {
     private fun viewModel(): GameViewModel {
         val clock = ServerClock(elapsed = { 0 }, fallback = { now })
         val items = GameItems(itemServer, clock, SilentAlerts)
-        val session = GameSession(games, { emptyFlow() }, { _, _, _, _, _ -> emptyFlow() }, clock, SilentAlerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()), items)
+        val session = GameSession(games, { emptyFlow() }, { _, _, _, _, _ -> emptyFlow() }, clock, SilentAlerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()), items, noRecord())
         return GameViewModel(games, session, items, clock, access)
     }
 
@@ -105,7 +105,7 @@ class GameViewModelTest {
         val items = GameItems(itemServer, clock, SilentAlerts)
         val session = GameSession(
             games, { flowOf(LocationTracker.Event.Moved(place, 5f)) }, { _, _, _, _, _ -> emptyFlow() },
-            clock, SilentAlerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()), items,
+            clock, SilentAlerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()), items, noRecord(),
         )
         val run = launch { session.run() }
         runCurrent()

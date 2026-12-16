@@ -34,6 +34,15 @@
                     android:fontFeatureSettings="tnum"
                     android:textAppearance="@style/Text.Planque" />
 
+                <TextView
+                    android:id="@+id/nfc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/capture_nfc"
+                    android:textAppearance="@style/Text.Planque.Detail"
+                    android:visibility="gone" />
+
                 <EditText
                     android:id="@+id/code"
                     android:layout_width="match_parent"

@@ -23,6 +23,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         val binding = FragmentHomeBinding.bind(view)
         binding.content.padForSystemBars()
         binding.player.setOnClickListener { open(R.id.action_home_to_nickname) }
+        binding.update.setOnClickListener { open(R.id.action_home_to_settings) }
         binding.settings.setOnClickListener { open(R.id.action_home_to_settings) }
         binding.join.setOnClickListener { enter { open(R.id.action_home_to_join) } }
         collectWhileStarted(viewModel.state) { render(binding, it) }
@@ -51,6 +52,8 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         }
         binding.create.isEnabled = !state.creating
+        binding.update.isVisible = state.update != null
+        state.update?.let { binding.update.text = getString(R.string.update_home, it) }
         binding.message.isVisible = state.error != null
         state.error?.let { binding.message.setText(it.messageRes) }
         if (state.openLobby) {

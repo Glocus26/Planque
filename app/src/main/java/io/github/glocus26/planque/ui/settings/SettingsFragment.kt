@@ -1,6 +1,7 @@
 package io.github.glocus26.planque.ui.settings
 
 import android.os.Bundle
+import android.text.format.Formatter
 import android.view.View
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -9,6 +10,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.BuildConfig
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentSettingsBinding
+import io.github.glocus26.planque.domain.UpdateState
 import io.github.glocus26.planque.glass.GlassSettings
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.navigateFrom
@@ -31,6 +33,8 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.licensesRow.setOnClickListener {
             navigateFrom(R.id.settingsFragment, R.id.action_settings_to_licenses)
         }
+        binding.updateRow.setOnClickListener { viewModel.continueUpdate() }
+        collectWhileStarted(viewModel.update) { showUpdate(binding, it) }
         binding.version.text = getString(R.string.settings_version, BuildConfig.VERSION_NAME)
         binding.glassSwitch.isEnabled = glassSupported
         binding.glassDetail.setText(
@@ -45,6 +49,26 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
                 binding.glassSwitch.isChecked = glassSupported && state.settings.glassEnabled
                 binding.message.isVisible = state.saveFailed
             }
+        }
+    }
+
+    private fun showUpdate(binding: FragmentSettingsBinding, state: UpdateState) {
+        binding.updateRow.isEnabled = state !is UpdateState.Unavailable && state !is UpdateState.Checking &&
+            state !is UpdateState.Downloading
+        binding.updateDetail.text = when (state) {
+            UpdateState.Unavailable -> getString(R.string.update_development)
+            UpdateState.Unknown -> getString(R.string.update_check)
+            UpdateState.Checking -> getString(R.string.update_checking)
+            UpdateState.UpToDate -> getString(R.string.update_none)
+            is UpdateState.Available -> getString(
+                R.string.update_available,
+                state.release.version,
+                Formatter.formatShortFileSize(requireContext(), state.release.sizeBytes),
+            )
+            is UpdateState.Downloading -> getString(R.string.update_downloading, state.percent)
+            is UpdateState.Confirming -> getString(R.string.update_confirming)
+            is UpdateState.Failed ->
+                getString(if (state.release == null) R.string.update_check_failed else R.string.update_failed)
         }
     }
 }

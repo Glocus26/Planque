@@ -19,6 +19,7 @@ import io.github.glocus26.planque.data.AndroidDeviceAccess
 import io.github.glocus26.planque.data.AndroidLocationTracker
 import io.github.glocus26.planque.data.AndroidNetworkStatus
 import io.github.glocus26.planque.data.DataStoreSettingsRepository
+import io.github.glocus26.planque.data.FileTrackStore
 import io.github.glocus26.planque.data.GameServer
 import io.github.glocus26.planque.data.LiveKitVoiceLink
 import io.github.glocus26.planque.data.NetworkStatus
@@ -37,9 +38,12 @@ import io.github.glocus26.planque.domain.LocationTracker
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.SettingsRepository
 import io.github.glocus26.planque.domain.TeamChannel
+import io.github.glocus26.planque.domain.TrackStore
 import io.github.glocus26.planque.domain.VoiceCues
 import io.github.glocus26.planque.domain.VoiceLink
+import java.io.File
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -85,6 +89,11 @@ abstract class AppModule {
                 corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
                 produceFile = { context.preferencesDataStoreFile("settings") },
             )
+
+        @Provides
+        @Singleton
+        fun trackStore(@ApplicationContext context: Context): TrackStore =
+            FileTrackStore(File(context.filesDir, "tracks"), Dispatchers.IO)
 
         @Provides
         @Singleton

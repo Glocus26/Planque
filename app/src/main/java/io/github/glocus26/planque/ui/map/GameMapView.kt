@@ -66,6 +66,7 @@ class GameMapView @JvmOverloads constructor(
     private var signatures = emptyList<Area>()
     private var markers = emptyList<Marker>()
     private var items = emptyList<Spot>()
+    private var trails = emptyList<Trail>()
     private var pendingCamera: ((MapLibreMap) -> Unit)? = null
     private var draggedHandle: Int? = null
 
@@ -106,6 +107,7 @@ class GameMapView @JvmOverloads constructor(
                 drawSignatures()
                 drawMarkers()
                 drawItems()
+                drawTrails()
             }
             pendingCamera?.invoke(ready)
             pendingCamera = null
@@ -127,6 +129,15 @@ class GameMapView @JvmOverloads constructor(
     data class Spot(val point: GeoPoint, val label: String, val ring: Boolean = false)
 
     data class Marker(val point: GeoPoint, val label: String, val role: Role, val own: Boolean)
+
+    /** Le chemin parcouru par un joueur. */
+    data class Trail(val points: List<GeoPoint>, val role: Role)
+
+    fun showTrails(next: List<Trail>) {
+        if (next == trails) return
+        trails = next
+        drawTrails()
+    }
 
     fun showSignatures(areas: List<Area>) {
         if (areas == signatures) return
@@ -270,6 +281,16 @@ class GameMapView @JvmOverloads constructor(
         style.addSource(GeoJsonSource(SIGNATURES))
         style.addSource(GeoJsonSource(MARKERS))
         style.addSource(GeoJsonSource(ITEMS))
+        style.addSource(GeoJsonSource(TRAILS))
+        style.addLayer(
+            LineLayer("trails", TRAILS).withProperties(
+                PropertyFactory.lineColor(areaColor),
+                PropertyFactory.lineWidth(3f),
+                PropertyFactory.lineOpacity(0.75f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+            ),
+        )
         style.addLayer(
             FillLayer("signature-fill", SIGNATURES).withProperties(
                 PropertyFactory.fillColor(areaColor),
@@ -373,6 +394,15 @@ class GameMapView @JvmOverloads constructor(
         style?.getSourceAs<GeoJsonSource>(ITEMS)?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
+    private fun drawTrails() {
+        val features = trails.filter { it.points.size > 1 }.map { trail ->
+            Feature.fromGeometry(LineString.fromLngLats(trail.points.map { it.toGeoJson() })).apply {
+                addStringProperty(COLOR, hexColor(trail.role))
+            }
+        }
+        style?.getSourceAs<GeoJsonSource>(TRAILS)?.setGeoJson(FeatureCollection.fromFeatures(features))
+    }
+
     private fun hexColor(role: Role): String =
         hexColor(if (role == Role.HUNTER) R.color.hunter else R.color.fugitive)
 
@@ -389,6 +419,7 @@ class GameMapView @JvmOverloads constructor(
         const val SIGNATURES = "signatures"
         const val MARKERS = "markers"
         const val ITEMS = "items"
+        const val TRAILS = "trails"
         const val STROKE = "stroke"
         const val LABEL = "label"
         const val COLOR = "color"

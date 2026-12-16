@@ -4,7 +4,7 @@ Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit, libre, sans pub.
 
 ## État
 
-En développement. La version 0.8 permet de créer une partie, de la rejoindre par code ou QR code,
+En développement. La version 0.9 permet de créer une partie, de la rejoindre par code ou QR code,
 et de la préparer ensemble dans un salon en temps réel : rôles, réglages et zone de jeu dessinée sur
 la carte, qui se télécharge pour fonctionner hors ligne. Une fois la partie lancée, chaque camp voit
 ses équipiers en direct, et les fugitifs sont révélés à intervalles réguliers par un cercle de 150 m.
@@ -16,11 +16,12 @@ prochaine révélation. Les missions sont des mini-jeux à réussir sur place po
 Pour capturer, un chasseur à moins de 40 m d'un fugitif a 60 s pour obtenir son code, à la main ou par
 QR code. En Classique, les fugitifs gagnent en tenant la vraie zone d'extraction parmi trois, les
 chasseurs en capturant tout le monde ou au bout du temps. En Infecté, chaque capturé devient chasseur.
-La capture par NFC n'existe pas encore.
+Deux téléphones avec NFC se capturent aussi dos à dos. À la fin, chacun peut revoir son trajet et ceux de
+son camp, gardés sur son seul téléphone jusqu'à la partie suivante.
 
 Au premier lancement, Planque demande la localisation précise et le droit d'installer ses mises à jour,
 tous deux obligatoires, puis le micro et la caméra, facultatifs. Sans localisation allumée, on ne peut ni
-créer, ni rejoindre, ni jouer. L'app ne sait pas encore chercher ses mises à jour.
+créer, ni rejoindre, ni jouer.
 
 La carte se remplit peu à peu : les objets au départ des chasseurs, les missions après un sixième de la
 chasse, trois zones d'extraction fermées après un tiers. Elles ouvrent à la moitié, et aux trois quarts il
@@ -41,6 +42,15 @@ Il faut un JDK 21 et le SDK Android (plateforme 37).
 
 L'APK se trouve dans `app/build/outputs/apk/debug/`. Android 8 minimum ; l'effet Liquid Glass
 demande Android 13, les versions plus anciennes affichent des surfaces opaques.
+
+### Publier une version
+
+1. Une seule fois : `scripts/creer-cle.ps1` crée la clé de signature. Elle reste hors du dépôt, et sa perte
+   empêche toute mise à jour.
+2. `scripts/publier.ps1` construit l'APK signé et le publie sur GitHub.
+
+L'app publiée cherche elle-même la dernière version, vérifie son empreinte et propose de l'installer. Il faut
+pour cela que le dépôt soit public.
 
 ## Serveur
 

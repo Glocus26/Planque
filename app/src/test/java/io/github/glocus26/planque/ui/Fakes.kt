@@ -24,6 +24,14 @@ import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
 import io.github.glocus26.planque.domain.Access
 import io.github.glocus26.planque.domain.DeviceAccess
+import io.github.glocus26.planque.domain.Release
+import io.github.glocus26.planque.domain.ReleaseInstaller
+import io.github.glocus26.planque.domain.ReleaseSource
+import io.github.glocus26.planque.domain.TrackRecorder
+import io.github.glocus26.planque.domain.TrackStep
+import io.github.glocus26.planque.domain.TrackStore
+import io.github.glocus26.planque.domain.Updates
+import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.TeamItems
 import io.github.glocus26.planque.domain.VoiceCues
 import io.github.glocus26.planque.domain.VoiceLink
@@ -61,6 +69,28 @@ fun joinedGame(hostId: String = "u1", vararg playerIds: String = arrayOf("u1", "
         players = playerIds.map { Player(it, "Joueur $it", Role.FUGITIVE, ready = false) },
     ),
     ownId = "u1",
+)
+
+class FakeTrackStore : TrackStore {
+    val steps = mutableListOf<TrackStep>()
+    override suspend fun add(game: String, steps: List<TrackStep>) {
+        this.steps += steps
+    }
+    override suspend fun load(game: String): List<TrackStep> = steps
+}
+
+fun noRecord() = TrackRecorder(FakeTrackStore(), ServerClock(elapsed = { 0 }, fallback = { 0 }))
+
+/** Comme dans une version de développement. */
+fun noUpdates() = Updates(
+    source = object : ReleaseSource {
+        override suspend fun latest(): Release? = null
+    },
+    installer = object : ReleaseInstaller {
+        override suspend fun install(release: Release, onProgress: (Int) -> Unit) = Unit
+    },
+    currentVersion = "0.0.0",
+    enabled = false,
 )
 
 class FakeDeviceAccess(

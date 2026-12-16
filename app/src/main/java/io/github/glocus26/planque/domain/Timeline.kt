@@ -60,6 +60,9 @@ data class Timeline(
         )
     }
 
+    /** Une même partie peut être relancée plusieurs fois depuis le salon. */
+    fun trackKey(gameId: String): String = "$gameId-$startedAt"
+
     sealed interface Phase {
         data class HeadStart(val releaseAt: Long) : Phase
 

@@ -10,6 +10,8 @@ import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Nickname
 import io.github.glocus26.planque.domain.SettingsRepository
+import io.github.glocus26.planque.domain.UpdateState
+import io.github.glocus26.planque.domain.Updates
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +29,8 @@ data class HomeUiState(
     /** Les autorisations obligatoires sont accordées et la localisation allumée. */
     val canJoin: Boolean = false,
     val error: GameError? = null,
+    /** Version plus récente à installer. */
+    val update: String? = null,
     /** La partie vient d'être créée : ouvrir le lobby. */
     val openLobby: Boolean = false,
 ) {
@@ -42,6 +46,7 @@ class HomeViewModel @Inject constructor(
     private val games: GameRepository,
     settings: SettingsRepository,
     private val access: DeviceAccess,
+    updates: Updates,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState())
@@ -69,6 +74,13 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             access.state.collect { current -> _state.update { it.copy(canJoin = current.canJoin) } }
         }
+        viewModelScope.launch {
+            updates.state.collect { current ->
+                _state.update { it.copy(update = (current as? UpdateState.Available)?.release?.version) }
+            }
+        }
+        // Une recherche par lancement de l'app suffit.
+        if (updates.state.value == UpdateState.Unknown) viewModelScope.launch { updates.check() }
         // Sans réseau, l'accueil reste utilisable : l'échec n'a pas à être signalé ici.
         if (games.state.value == GameState.Unknown) viewModelScope.launch { games.resume() }
     }

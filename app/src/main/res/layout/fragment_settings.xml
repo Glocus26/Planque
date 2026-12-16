@@ -85,6 +85,26 @@
                 </LinearLayout>
 
                 <LinearLayout
+                    android:id="@+id/update_row"
+                    style="@style/SettingsRow.Clickable">
+
+                    <LinearLayout style="@style/SettingsTexts">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/update_title"
+                            android:textAppearance="@style/Text.Planque.Label" />
+
+                        <TextView
+                            android:id="@+id/update_detail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/Text.Planque.Detail" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
                     android:id="@+id/licenses_row"
                     style="@style/SettingsRow.Clickable">
 

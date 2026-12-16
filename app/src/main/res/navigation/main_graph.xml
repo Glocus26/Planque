@@ -150,6 +150,13 @@
             app:popEnterAnim="@anim/screen_fade_in"
             app:popExitAnim="@anim/screen_fade_out" />
         <action
+            android:id="@+id/action_game_to_replay"
+            app:destination="@id/replayFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
             android:id="@+id/action_game_to_capture"
             app:destination="@id/captureFragment"
             app:enterAnim="@anim/screen_enter"
@@ -176,6 +183,10 @@
             app:popEnterAnim="@anim/screen_fade_in"
             app:popExitAnim="@anim/screen_fade_out" />
     </fragment>
+
+    <fragment
+        android:id="@+id/replayFragment"
+        android:name="io.github.glocus26.planque.ui.replay.ReplayFragment" />
 
     <fragment
         android:id="@+id/missionFragment"

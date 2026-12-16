@@ -42,6 +42,7 @@ class GameSession @Inject constructor(
     private val alerts: GameAlerts,
     private val voice: VoiceChat,
     private val items: GameItems,
+    private val tracks: TrackRecorder,
 ) {
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
@@ -52,7 +53,9 @@ class GameSession @Inject constructor(
         val role: Role,
         val timeline: Timeline,
         val zone: Zone?,
-    )
+    ) {
+        val trackKey get() = timeline.trackKey(gameId)
+    }
 
     /**
      * Accompagne la partie lancée. Rend la main quand elle finit, est arrêtée, ou que le joueur la quitte
@@ -76,6 +79,7 @@ class GameSession @Inject constructor(
                     launch { trackOwnPosition(game) }
                     launch { shareWithTeam(game) }
                     launch { followTimeline(game) }
+                    launch { tracks.record(game.trackKey, game.ownId, game.role, _state) }
                     launch { items.follow(game.role, game.timeline, _state.map { it.own }.distinctUntilChanged()) }
                     launch { voice.followTeam(items.state.map { it.items?.voiceUnlocked }) }
                 }

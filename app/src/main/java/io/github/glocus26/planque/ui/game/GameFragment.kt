@@ -307,6 +307,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             .setTitle(R.string.result_title)
             .setMessage(lines.joinToString("\n"))
             .setPositiveButton(R.string.result_close, null)
+            .setNeutralButton(R.string.replay_open) { _, _ -> navigateFrom(R.id.gameFragment, R.id.action_game_to_replay) }
             .show()
     }
 

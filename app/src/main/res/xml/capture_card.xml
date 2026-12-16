@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- F0 puis PLANQUE en ASCII, comme dans CaptureApdu. -->
+<host-apdu-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/capture_nfc_service"
+    android:requireDeviceUnlock="false">
+    <aid-group
+        android:category="other"
+        android:description="@string/capture_nfc_service">
+        <aid-filter android:name="F0504C414E515545" />
+    </aid-group>
+</host-apdu-service>

@@ -7,6 +7,7 @@ import io.github.glocus26.planque.ui.FakeVoiceCues
 import io.github.glocus26.planque.ui.FakeVoiceLink
 import io.github.glocus26.planque.ui.SilentAlerts
 import io.github.glocus26.planque.ui.joinedGame
+import io.github.glocus26.planque.ui.noRecord
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -75,6 +76,7 @@ class GameSessionTest {
         },
         voice = VoiceChat(games, voice, FakeVoiceCues()),
         items = GameItems(FakeItemRepository(), ServerClock(elapsed = { currentTime }, fallback = { currentTime }), SilentAlerts),
+        tracks = noRecord(),
     )
 
     private fun at(metersNorth: Double, accuracy: Float = 5f) =

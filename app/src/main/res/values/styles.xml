@@ -76,6 +76,42 @@
         <item name="android:textColor">@color/talk_text</item>
         <item name="backgroundTint">@color/talk_fill</item>
     </style>
+    <!-- Barre du bas en partie : une icône, et dessous un mot ou une durée. -->
+    <style name="Button.Planque.Dock" parent="Button.Planque.Primary">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">62dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:paddingStart">2dp</item>
+        <item name="android:paddingEnd">2dp</item>
+        <item name="android:paddingTop">4dp</item>
+        <item name="android:paddingBottom">4dp</item>
+        <item name="android:fontFamily">@font/inter_semibold</item>
+        <item name="android:textStyle">normal</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/dock_text</item>
+        <item name="iconTint">@color/dock_text</item>
+        <item name="iconGravity">top</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconPadding">3dp</item>
+        <item name="backgroundTint">@color/dock_fill</item>
+        <item name="cornerRadius">20dp</item>
+    </style>
+    <style name="HudChip" parent="">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_chip</item>
+        <item name="android:drawablePadding">5dp</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">32dp</item>
+        <item name="android:paddingHorizontal">9dp</item>
+        <item name="android:textAppearance">@style/Text.Planque.Label</item>
+        <item name="android:textSize">14sp</item>
+    </style>
     <style name="Button.Planque.Icon" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
@@ -128,6 +164,10 @@
     <style name="Glass.Card.Map">
         <item name="android:layout_width">@dimen/map_panel_width</item>
         <item name="android:layout_gravity">bottom|end</item>
+    </style>
+    <!-- Bas de l'écran de partie : seulement aussi haut que ses boutons. -->
+    <style name="Glass.Card.Game">
+        <item name="glassCornerRadius">26dp</item>
     </style>
     <style name="Glass.Button">
         <item name="glassCornerRadius">18dp</item>

@@ -8,18 +8,20 @@ import androidx.core.content.getSystemService
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.BuildConfig
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentSettingsBinding
 import io.github.glocus26.planque.domain.UpdateState
 import io.github.glocus26.planque.glass.GlassSettings
+import io.github.glocus26.planque.ui.common.CardButton
+import io.github.glocus26.planque.ui.common.CardLine
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.navigateFrom
 import io.github.glocus26.planque.ui.common.openAppSettings
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
+import io.github.glocus26.planque.ui.common.showCard
 
 @AndroidEntryPoint
 class SettingsFragment : Fragment(R.layout.fragment_settings) {
@@ -66,12 +68,23 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
     private fun explainBattery() {
         val context = requireContext()
         val allowed = context.getSystemService<PowerManager>()?.isIgnoringBatteryOptimizations(context.packageName) == true
-        MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.settings_battery)
-            .setMessage(if (allowed) R.string.battery_allowed else R.string.battery_help)
-            .setNegativeButton(R.string.result_close, null)
-            .setPositiveButton(R.string.battery_open) { _, _ -> openAppSettings() }
-            .show()
+        val steps = listOf(
+            CardLine(R.drawable.ic_battery, getString(R.string.battery_step_open)),
+            CardLine(R.drawable.ic_check, getString(R.string.battery_step_choose)),
+            CardLine(
+                R.drawable.ic_warning,
+                getString(R.string.battery_step_samsung),
+                getString(R.string.battery_step_samsung_detail),
+            ),
+        )
+        context.showCard(
+            icon = if (allowed) R.drawable.ic_check else R.drawable.ic_battery,
+            title = getString(R.string.settings_battery),
+            text = getString(if (allowed) R.string.battery_allowed else R.string.battery_why),
+            lines = if (allowed) emptyList() else steps,
+            cancel = CardButton(R.string.result_close),
+            confirm = CardButton(R.string.battery_open) { openAppSettings() },
+        )
     }
 
     private fun showUpdate(binding: FragmentSettingsBinding, state: UpdateState) {

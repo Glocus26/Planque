@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/map_ground">
@@ -19,32 +20,39 @@
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="132dp"
+        android:layout_height="120dp"
         android:background="@drawable/map_header_veil" />
 
     <FrameLayout
         android:id="@+id/overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipChildren="false"
         android:clipToPadding="false"
-        android:padding="@dimen/screen_margin">
+        android:padding="@dimen/game_margin">
 
-        <include
-            android:id="@+id/header"
-            layout="@layout/view_header" />
+        <LinearLayout
+            android:id="@+id/top"
+            android:layout_width="@dimen/game_hud_width"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:clipChildren="false"
+            android:orientation="vertical">
 
-        <io.github.glocus26.planque.glass.GlassFrameLayout
-            android:id="@+id/panel"
-            style="@style/Glass.Card.Map">
-
-            <LinearLayout style="@style/MapPanel">
+            <io.github.glocus26.planque.glass.GlassFrameLayout
+                android:id="@+id/hud"
+                style="@style/Glass.Card.Game">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:baselineAligned="false"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:paddingStart="16dp"
+                    android:paddingTop="8dp"
+                    android:paddingEnd="4dp"
+                    android:paddingBottom="8dp">
 
                     <LinearLayout
                         android:layout_width="0dp"
@@ -56,265 +64,325 @@
                             android:id="@+id/main_label"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:accessibilityHeading="true"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:textAppearance="@style/Text.Planque.Detail" />
 
                         <TextView
                             android:id="@+id/main_timer"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
                             android:fontFeatureSettings="tnum"
+                            android:maxLines="1"
                             android:textAppearance="@style/Text.Planque.Title" />
                     </LinearLayout>
 
-                    <LinearLayout
-                        android:id="@+id/reveal"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                    <TextView
+                        android:id="@+id/reveal_chip"
+                        style="@style/HudChip"
+                        android:visibility="gone" />
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/game_next_reveal"
-                            android:textAppearance="@style/Text.Planque.Detail" />
+                    <TextView
+                        android:id="@+id/stage_chip"
+                        style="@style/HudChip"
+                        android:layout_marginStart="6dp"
+                        android:visibility="gone" />
 
-                        <TextView
-                            android:id="@+id/reveal_timer"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:fontFeatureSettings="tnum"
-                            android:textAppearance="@style/Text.Planque.Title" />
-                    </LinearLayout>
-
-                    <io.github.glocus26.planque.glass.GlassFrameLayout
-                        style="@style/Glass.Round"
-                        android:layout_marginStart="8dp">
-
-                        <ImageButton
-                            android:id="@+id/locate"
-                            style="@style/Button.Planque.Icon"
-                            android:contentDescription="@string/zone_locate"
-                            android:src="@drawable/ic_locate" />
-                    </io.github.glocus26.planque.glass.GlassFrameLayout>
+                    <ImageButton
+                        android:id="@+id/menu"
+                        style="@style/Button.Planque.Icon"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:background="?selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/game_menu"
+                        android:src="@drawable/ic_more" />
                 </LinearLayout>
+            </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+            <io.github.glocus26.planque.glass.GlassFrameLayout
+                android:id="@+id/note_glass"
+                style="@style/Glass.Card"
+                android:layout_width="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:visibility="gone"
+                app:glassCornerRadius="20dp">
 
                 <TextView
-                    android:id="@+id/warning"
-                    style="@style/ErrorMessage"
-                    android:layout_marginTop="10dp"
-                    android:gravity="start"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/news"
-                    android:layout_width="match_parent"
+                    android:id="@+id/note"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
                     android:accessibilityLiveRegion="polite"
-                    android:textAppearance="@style/Text.Planque.Detail"
-                    android:textColor="@color/item"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/extraction"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:fontFeatureSettings="tnum"
+                    android:drawablePadding="8dp"
+                    android:gravity="center_vertical"
+                    android:minHeight="40dp"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="8dp"
                     android:textAppearance="@style/Text.Planque.Label"
-                    android:visibility="gone" />
+                    android:textSize="14sp" />
+            </io.github.glocus26.planque.glass.GlassFrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/panel"
+            android:layout_width="@dimen/map_panel_width"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|end"
+            android:clipChildren="false"
+            android:orientation="vertical">
+
+            <io.github.glocus26.planque.glass.GlassFrameLayout
+                style="@style/Glass.Round"
+                android:layout_gravity="end">
+
+                <ImageButton
+                    android:id="@+id/locate"
+                    style="@style/Button.Planque.Icon"
+                    android:contentDescription="@string/zone_locate"
+                    android:src="@drawable/ic_locate" />
+            </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+            <!-- Seulement ce qui demande une décision maintenant. -->
+            <io.github.glocus26.planque.glass.GlassFrameLayout
+                android:id="@+id/card"
+                style="@style/Glass.Card.Game"
+                android:layout_marginTop="8dp"
+                android:visibility="gone">
 
                 <LinearLayout
-                    android:id="@+id/pact"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
                     android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <TextView
-                        android:id="@+id/pact_title"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:fontFeatureSettings="tnum"
-                        android:textAppearance="@style/Text.Planque.Label"
-                        android:textColor="@color/item" />
-
-                    <TextView
-                        android:id="@+id/pact_gain"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:textAppearance="@style/Text.Planque"
-                        android:textColor="@color/text_primary" />
-
-                    <TextView
-                        android:id="@+id/pact_cost"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:textAppearance="@style/Text.Planque"
-                        android:textColor="@color/danger" />
+                    android:padding="12dp">
 
                     <LinearLayout
+                        android:id="@+id/pact"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="vertical"
+                        android:visibility="gone">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/pact_refuse"
-                            style="@style/Button.Planque.Glass"
+                        <TextView
+                            android:id="@+id/pact_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:fontFeatureSettings="tnum"
+                            android:textAppearance="@style/Text.Planque.Label"
+                            android:textColor="@color/item" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                        <LinearLayout
                             android:layout_width="0dp"
+                            android:layout_height="match_parent"
                             android:layout_weight="1"
-                            android:text="@string/pact_refuse" />
+                            android:background="@drawable/bg_tile"
+                            android:orientation="vertical"
+                            android:padding="12dp">
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/pact_accept"
-                            style="@style/Button.Planque.Primary"
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/pact_gain"
+                                android:textAppearance="@style/Text.Planque.Detail"
+                                android:textColor="@color/fugitive" />
+
+                            <TextView
+                                android:id="@+id/pact_gain_value"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Planque.Title"
+                                android:textSize="20sp" />
+
+                            <TextView
+                                android:id="@+id/pact_gain_text"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Planque.Detail" />
+                        </LinearLayout>
+
+                        <LinearLayout
                             android:layout_width="0dp"
+                            android:layout_height="match_parent"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:text="@string/pact_accept" />
+                            android:background="@drawable/bg_tile"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/pact_cost"
+                                android:textAppearance="@style/Text.Planque.Detail"
+                                android:textColor="@color/danger" />
+
+                            <TextView
+                                android:id="@+id/pact_cost_value"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Planque.Title"
+                                android:textSize="20sp" />
+
+                            <TextView
+                                android:id="@+id/pact_cost_text"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Planque.Detail" />
+                        </LinearLayout>
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/pact_refuse"
+                                style="@style/Button.Planque.Glass"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:text="@string/pact_refuse" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/pact_accept"
+                                style="@style/Button.Planque.Primary"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:minHeight="52dp"
+                                android:text="@string/pact_accept" />
+                        </LinearLayout>
                     </LinearLayout>
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/capture_code"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:visibility="gone">
-
-                    <io.github.glocus26.planque.ui.common.QrCodeView
-                        android:id="@+id/capture_qr"
-                        android:layout_width="132dp"
-                        android:layout_height="132dp"
-                        android:background="@drawable/bg_qr"
-                        android:contentDescription="@string/capture_qr" />
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:id="@+id/capture_code"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
 
-                        <TextView
-                            android:id="@+id/capture_digits"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textAppearance="@style/Text.Planque.Title.Code" />
+                        <io.github.glocus26.planque.ui.common.QrCodeView
+                            android:id="@+id/capture_qr"
+                            android:layout_width="120dp"
+                            android:layout_height="120dp"
+                            android:background="@drawable/bg_qr"
+                            android:contentDescription="@string/capture_qr" />
 
-                        <TextView
-                            android:id="@+id/capture_detail"
-                            android:layout_width="match_parent"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:fontFeatureSettings="tnum"
-                            android:textAppearance="@style/Text.Planque.Detail" />
+                            android:layout_marginStart="16dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/capture_timer"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:fontFeatureSettings="tnum"
+                                android:textAppearance="@style/Text.Planque.Title"
+                                android:textColor="@color/danger" />
+
+                            <TextView
+                                android:id="@+id/capture_digits"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Planque.Title.Code" />
+
+                            <TextView
+                                android:id="@+id/capture_detail"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Planque.Detail" />
+                        </LinearLayout>
                     </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/results"
+                        style="@style/Button.Planque.Glass"
+                        android:text="@string/result_show"
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_trophy"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/text_primary" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/mission"
+                        style="@style/Button.Planque.Primary"
+                        android:backgroundTint="@color/item"
+                        android:minHeight="52dp"
+                        android:textColor="@color/night"
+                        android:visibility="gone"
+                        app:icon="@drawable/ic_flag"
+                        app:iconGravity="textStart"
+                        app:iconTint="@color/night" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/action"
+                        style="@style/Button.Planque.Primary"
+                        android:minHeight="52dp"
+                        android:visibility="gone"
+                        app:iconGravity="textStart" />
                 </LinearLayout>
+            </io.github.glocus26.planque.glass.GlassFrameLayout>
 
-                <TextView
-                    android:id="@+id/hint"
+            <io.github.glocus26.planque.glass.GlassFrameLayout
+                android:id="@+id/dock"
+                style="@style/Glass.Card.Game"
+                android:layout_marginTop="8dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/dock_buttons"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:textAppearance="@style/Text.Planque.Detail" />
+                    android:orientation="horizontal"
+                    android:padding="6dp">
 
-                <include
-                    android:id="@+id/voice"
-                    layout="@layout/view_voice"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
+                <io.github.glocus26.planque.ui.voice.TalkButton
+                    android:id="@+id/dock_talk"
+                    style="@style/Button.Planque.Dock"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/skip"
+                    style="@style/Button.Planque.Dock"
+                    android:contentDescription="@string/game_skip"
+                    android:text="@string/game_skip_short"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_release" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/ability"
+                    style="@style/Button.Planque.Dock"
+                    android:visibility="gone" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/ultimate"
+                    style="@style/Button.Planque.Dock"
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/contact"
-                    style="@style/Button.Planque.Primary"
-                    android:layout_marginTop="12dp"
+                    style="@style/Button.Planque.Dock"
                     android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/results"
-                    style="@style/Button.Planque.Glass"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/result_show"
-                    android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/mission"
-                    style="@style/Button.Planque.Primary"
-                    android:layout_marginTop="12dp"
-                    android:backgroundTint="@color/item"
-                    android:textColor="@color/night"
-                    android:visibility="gone" />
-
-                <LinearLayout
-                    android:id="@+id/powers"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="horizontal"
-                    android:visibility="gone">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/ability"
-                        style="@style/Button.Planque.Glass"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:fontFeatureSettings="tnum"
-                        android:paddingHorizontal="4dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/ultimate"
-                        style="@style/Button.Planque.Glass"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:fontFeatureSettings="tnum"
-                        android:paddingHorizontal="4dp" />
-                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/items"
-                    style="@style/Button.Planque.Glass"
-                    android:layout_marginTop="4dp"
-                    android:textColor="@color/item"
+                    style="@style/Button.Planque.Dock"
                     android:visibility="gone" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/action"
-                    style="@style/Button.Planque.Primary"
-                    android:layout_marginTop="14dp"
-                    android:visibility="gone" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="horizontal">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/pause"
-                        style="@style/Button.Planque.Glass"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="@string/pause_action" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/leave"
-                        style="@style/Button.Planque.Glass"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:textColor="@color/danger" />
                 </LinearLayout>
-            </LinearLayout>
-        </io.github.glocus26.planque.glass.GlassFrameLayout>
+            </io.github.glocus26.planque.glass.GlassFrameLayout>
+        </LinearLayout>
     </FrameLayout>
 
     <FrameLayout

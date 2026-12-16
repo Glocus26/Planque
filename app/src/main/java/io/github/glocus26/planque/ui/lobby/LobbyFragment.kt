@@ -7,7 +7,6 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentLobbyBinding
@@ -18,11 +17,14 @@ import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.ui.agent.nameRes
 import io.github.glocus26.planque.ui.agent.styleRes
+import io.github.glocus26.planque.ui.common.CardButton
+import io.github.glocus26.planque.ui.common.CardLine
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.navigateFrom
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
+import io.github.glocus26.planque.ui.common.showCard
 import io.github.glocus26.planque.ui.map.describe
 import io.github.glocus26.planque.ui.voice.VoicePanel
 import io.github.glocus26.planque.ui.voice.VoiceViewModel
@@ -172,29 +174,38 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
             }
             if (!row.isSelf) add(R.string.lobby_kick to { viewModel.kick(player.id) })
         }
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(player.nickname)
-            .setItems(actions.map { (label, _) -> getString(label) }.toTypedArray()) { _, index ->
-                actions[index].second()
-            }
-            .show()
+        requireContext().showCard(
+            icon = R.drawable.ic_person,
+            title = player.nickname,
+            lines = actions.map { (label, action) ->
+                val kick = label == R.string.lobby_kick
+                CardLine(
+                    icon = if (kick) R.drawable.ic_close else R.drawable.ic_flag,
+                    text = getString(label),
+                    color = if (kick) R.color.danger else R.color.text_primary,
+                    onClick = action,
+                )
+            },
+        )
     }
 
     private fun confirmStart() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.lobby_start_title)
-            .setMessage(R.string.lobby_start_not_ready)
-            .setNegativeButton(R.string.lobby_wait, null)
-            .setPositiveButton(R.string.lobby_start) { _, _ -> viewModel.start() }
-            .show()
+        requireContext().showCard(
+            icon = R.drawable.ic_release,
+            title = getString(R.string.lobby_start_title),
+            text = getString(R.string.lobby_start_not_ready),
+            cancel = CardButton(R.string.lobby_wait),
+            confirm = CardButton(R.string.lobby_start_short) { viewModel.start() },
+        )
     }
 
     private fun confirmLeave() {
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle(R.string.lobby_leave_title)
-            .setMessage(R.string.lobby_leave_detail)
-            .setNegativeButton(R.string.lobby_stay, null)
-            .setPositiveButton(R.string.lobby_leave) { _, _ -> viewModel.leave() }
-            .show()
+        requireContext().showCard(
+            icon = R.drawable.ic_exit,
+            title = getString(R.string.lobby_leave_title),
+            text = getString(R.string.lobby_leave_detail),
+            cancel = CardButton(R.string.lobby_stay),
+            confirm = CardButton(R.string.game_leave_short) { viewModel.leave() },
+        )
     }
 }

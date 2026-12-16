@@ -1,6 +1,7 @@
 package io.github.glocus26.planque.ui.game
 
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.domain.GameMode
@@ -27,6 +28,35 @@ val ItemKind.nameRes: Int
         ItemKind.RALLY -> R.string.item_rally
     }
 
+@get:DrawableRes
+val ItemKind.iconRes: Int
+    get() = when (this) {
+        ItemKind.TALKIE -> R.drawable.ic_talkie
+        ItemKind.RADAR -> R.drawable.ic_radar
+        ItemKind.COMPASS -> R.drawable.ic_compass
+        ItemKind.JAMMER -> R.drawable.ic_jammer
+        ItemKind.BEACON -> R.drawable.ic_beacon
+        ItemKind.CAMERA -> R.drawable.ic_camera
+        ItemKind.WANTED -> R.drawable.ic_wanted
+        ItemKind.FLARE -> R.drawable.ic_flare
+        ItemKind.RALLY -> R.drawable.ic_flag
+    }
+
+/** Durées et distances, séparées par des barres. */
+@get:StringRes
+val ItemKind.factsRes: Int
+    get() = when (this) {
+        ItemKind.TALKIE -> R.string.item_talkie_facts
+        ItemKind.RADAR -> R.string.item_radar_facts
+        ItemKind.COMPASS -> R.string.item_compass_facts
+        ItemKind.JAMMER -> R.string.item_jammer_facts
+        ItemKind.BEACON -> R.string.item_beacon_facts
+        ItemKind.CAMERA -> R.string.item_camera_facts
+        ItemKind.WANTED -> R.string.item_wanted_facts
+        ItemKind.FLARE -> R.string.item_flare_facts
+        ItemKind.RALLY -> R.string.item_rally_facts
+    }
+
 /** Ce que le joueur doit montrer sur la carte. */
 @get:StringRes
 val ItemKind.aimRes: Int
@@ -36,6 +66,7 @@ val ItemKind.aimRes: Int
         else -> R.string.camera_aim
     }
 
+/** Le chiffre ou le mot à retenir, une barre, puis ce que ça change. */
 @get:StringRes
 val Pact.Gain.textRes: Int
     get() = when (this) {
@@ -134,7 +165,7 @@ fun Context.describe(news: News, role: Role, lobby: Lobby): String = when (news)
     is News.StageReached -> getString(
         when (news.stage) {
             Stage.MISSIONS -> R.string.news_missions
-            Stage.ZONES -> if (role == Role.HUNTER) R.string.news_zones_hunter else R.string.news_zones_fugitive
+            Stage.ZONES -> R.string.news_zones_fugitive
             Stage.ZONES_OPEN -> R.string.news_zones_open
             Stage.LAST_ZONE -> R.string.news_last_zone
         },

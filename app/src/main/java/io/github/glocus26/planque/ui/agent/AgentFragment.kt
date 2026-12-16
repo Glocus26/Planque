@@ -18,6 +18,7 @@ import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.ui.common.collectWhileStarted
+import io.github.glocus26.planque.ui.common.facts
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
@@ -37,6 +38,7 @@ class AgentFragment : Fragment(R.layout.fragment_agent) {
         val cards = Agent.entries.associateWith { agent ->
             ItemAgentBinding.inflate(layoutInflater, binding.agents, true).apply {
                 name.setText(agent.nameRes)
+                icon.setImageResource(agent.iconRes)
                 style.setText(agent.styleRes)
                 choose.setOnClickListener { viewModel.chooseAgent(agent) }
             }
@@ -88,6 +90,8 @@ class AgentFragment : Fragment(R.layout.fragment_agent) {
             }
             append("\n")
             append(getString(power.effect))
+            val facts = requireContext().facts(power.facts)
+            if (facts.isNotEmpty()) append("\n").append(facts.joinToString(" · "))
         }
     }
 }

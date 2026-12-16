@@ -9,6 +9,8 @@ App Android de chasse à l'homme GPS. Kotlin, vues XML, MVVM, Hilt ; module `gla
 - Code et noms en anglais, commentaires en français et seulement s'ils expliquent un pourquoi.
 - `domain` : Kotlin pur, sans import Android. Les ViewModel exposent un `StateFlow` et se testent avec de faux dépôts.
 - Pas de faux contenu : une fonction absente n'a pas de bouton, ou l'app dit clairement qu'elle manque.
+- Écran de partie : la carte d'abord. `GameHud` montre le temps en haut et une rangée d'icônes en bas ; une phrase passe quelques secondes dans la bulle (`explain`), elle ne reste pas. Seul ce qui demande une décision ouvre une carte.
+- Fenêtres : toujours `showCard`, avec une icône, une phrase, et les chiffres en pastilles (`…_facts`, séparés par des barres).
 - Un `GlassFrameLayout` ne doit jamais être placé dans sa propre `GlassSource`.
 - Carte : les tuiles de la zone sont gardées par `TileStore` et passent avant le réseau (`StoredTiles`). Les crédits OpenStreetMap restent visibles sur chaque carte, sauf en partie (choix de l'utilisateur) : ils sont sur l'éditeur de zone, le replay et dans Licences.
 - Partie en cours : `GameSession` (domaine, testé en temps virtuel) tourne dans `GameService`, écran éteint compris. Le serveur ne fixe que l'heure de départ, `Timeline` en déduit tout, à l'heure de `ServerClock`.

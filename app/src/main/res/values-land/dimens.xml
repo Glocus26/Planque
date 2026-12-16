@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <dimen name="map_panel_width">340dp</dimen>
+    <dimen name="game_hud_width">340dp</dimen>
 </resources>

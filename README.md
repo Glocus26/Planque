@@ -50,8 +50,7 @@ lui, le reste du jeu fonctionne et l'app dit que le vocal est indisponible.
 
 1. Dans Supabase, ajouter trois secrets aux fonctions Edge : `LIVEKIT_URL` (`wss://…`),
    `LIVEKIT_API_KEY` et `LIVEKIT_API_SECRET`. Ils ne vont nulle part ailleurs.
-2. Déployer `supabase/functions/voice/index.ts` sous le nom `voice`, en désactivant la vérification
-   du JWT par Supabase : la fonction fait contrôler le joueur par la base.
+2. Déployer `supabase/functions/voice/index.ts` sous le nom `voice`, en gardant la vérification du JWT.
 
 Chaque joueur connecté consomme des minutes LiveKit, même en silence. Il peut couper le vocal.
 

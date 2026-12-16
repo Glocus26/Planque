@@ -13,6 +13,9 @@ interface GameRepository {
     suspend fun leave(): GameError?
     suspend fun setReady(ready: Boolean): GameError?
 
+    /** null pour s'en remettre au hasard. */
+    suspend fun chooseAgent(agent: Agent?): GameError?
+
     /** Réservé à l'hôte, comme les actions suivantes. */
     suspend fun setRole(playerId: String, role: Role): GameError?
     suspend fun shuffleRoles(): GameError?

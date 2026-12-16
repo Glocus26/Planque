@@ -16,6 +16,8 @@ import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.OfflineMapStatus
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Zone
+import io.github.glocus26.planque.ui.agent.nameRes
+import io.github.glocus26.planque.ui.agent.styleRes
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.navigateFrom
@@ -40,6 +42,7 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         binding.players.adapter = players
         binding.players.itemAnimator = null
         binding.invite.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_invite) }
+        binding.agentRow.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_agent) }
         binding.settingsRow.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_settings) }
         binding.zoneRow.setOnClickListener {
             val chosen = viewModel.state.value.game?.lobby?.zone != null
@@ -78,6 +81,13 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         binding.connection.isVisible = !game.connected
         binding.message.isVisible = state.error != null
         state.error?.let { binding.message.setText(it.messageRes) }
+
+        val agent = game.self?.agent
+        binding.agentSummary.text = if (agent == null) {
+            getString(R.string.agent_random)
+        } else {
+            getString(R.string.agent_summary, getString(agent.nameRes), getString(agent.styleRes))
+        }
 
         binding.settingsSummary.text = summary(lobby.settings)
         binding.settingsRow.isEnabled = game.isHost

@@ -51,6 +51,7 @@ class OnlineTeamChannel @Inject constructor(private val server: GameServer) : Te
             is TeamMessage.Contact -> json.decodeFromJsonElement<ContactDto>(message.content).toDomain()
             is TeamMessage.Heading ->
                 json.decodeFromJsonElement<HeadingDto>(message.content).let { TeamEvent.CompassHeading(it.probe, it.bearing) }
+            is TeamMessage.Alarm -> TeamEvent.Alarm(json.decodeFromJsonElement<AlarmDto>(message.content).sensor)
         }
     } catch (_: IllegalArgumentException) {
         null
@@ -89,10 +90,15 @@ private data class ExtractionDto(
 private data class ProbeDto(val id: String)
 
 @Serializable
-private data class ContactDto(val center: PointDto, val radius: Int) {
+private data class ContactDto(
+    val center: PointDto,
+    val radius: Int,
+    @SerialName("player_id") val playerId: String? = null,
+    @SerialName("minutes_ago") val minutesAgo: Int? = null,
+) {
     fun toDomain(): TeamEvent.RadarContact? =
         if (center.latitude in -90.0..90.0 && center.longitude in -180.0..180.0 && radius in 1..1000) {
-            TeamEvent.RadarContact(Zone.Circle(center.toDomain(), radius))
+            TeamEvent.RadarContact(Zone.Circle(center.toDomain(), radius), playerId, minutesAgo)
         } else {
             null
         }
@@ -100,3 +106,6 @@ private data class ContactDto(val center: PointDto, val radius: Int) {
 
 @Serializable
 private data class HeadingDto(val probe: String, val bearing: Int)
+
+@Serializable
+private data class AlarmDto(val sensor: String)

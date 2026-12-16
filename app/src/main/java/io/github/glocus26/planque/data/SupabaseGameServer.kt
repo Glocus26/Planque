@@ -152,6 +152,7 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
             receive(PROBE_EVENT, TeamMessage::Probe)
             receive(CONTACT_EVENT, TeamMessage::Contact)
             receive(HEADING_EVENT, TeamMessage::Heading)
+            receive(ALARM_EVENT, TeamMessage::Alarm)
             launch {
                 channel.status.collect { if (it == RealtimeChannel.Status.SUBSCRIBED) send(TeamMessage.Joined) }
             }
@@ -179,6 +180,7 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
         const val PROBE_EVENT = "probe"
         const val CONTACT_EVENT = "contact"
         const val HEADING_EVENT = "heading"
+        const val ALARM_EVENT = "alarm"
         const val LOBBY_EVENT = "lobby"
         const val SIGNATURE_EVENT = "signature"
     }

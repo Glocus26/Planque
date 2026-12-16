@@ -66,6 +66,8 @@ class GameSessionTest {
             override fun itemPicked() = Unit
             override fun missionNearby() = Unit
             override fun contact() = Unit
+            override fun alarm() = Unit
+            override fun spotted() = Unit
             override fun captured() { alerts += "captured" }
             override fun gameOver() { alerts += "over" }
         },

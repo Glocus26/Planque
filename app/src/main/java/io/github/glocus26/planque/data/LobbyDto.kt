@@ -78,8 +78,9 @@ data class PlayerDto(
     val ready: Boolean,
     @SerialName("captured_at") val capturedAt: Long? = null,
     val catches: Int = 0,
+    val agent: String? = null,
 ) {
-    fun toDomain(): Player = Player(id, nickname, role.toDomain(), ready, capturedAt, catches)
+    fun toDomain(): Player = Player(id, nickname, role.toDomain(), ready, capturedAt, catches, agentOf(agent))
 }
 
 @Serializable

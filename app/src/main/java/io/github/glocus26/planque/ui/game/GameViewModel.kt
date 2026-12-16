@@ -3,18 +3,23 @@ package io.github.glocus26.planque.ui.game
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.Encounter
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameItems
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.GameSession
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Item
 import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.ItemsState
+import io.github.glocus26.planque.domain.Power
+import io.github.glocus26.planque.domain.Sensor
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.SessionState
 import io.github.glocus26.planque.domain.Timeline
+import io.github.glocus26.planque.ui.game.PowersState.Status
 import io.github.glocus26.planque.ui.map.GameMapView
 import javax.inject.Inject
 import kotlinx.coroutines.delay
@@ -42,6 +47,13 @@ data class GameUiState(
     val encounterSeconds: Long = 0,
     val session: SessionState = SessionState(),
     val items: ItemsState = ItemsState(),
+    /** null si le joueur ne peut pas en utiliser en ce moment. */
+    val powers: PowersState? = null,
+    /** Le joueur doit montrer une direction sur la carte. */
+    val aiming: Boolean = false,
+    /** Temps pour sortir du confinement où se trouve le joueur. */
+    val confinementSeconds: Long? = null,
+    val sensors: List<Sensor> = emptyList(),
     val busy: Boolean = false,
     val error: GameError? = null,
     val itemError: ItemError? = null,
@@ -49,6 +61,15 @@ data class GameUiState(
     val backToLobby: Boolean = false,
     val closed: Boolean = false,
 )
+
+data class PowersState(val agent: Agent, val ability: Status, val ultimate: Status) {
+    sealed interface Status {
+        data object Ready : Status
+        data class Active(val seconds: Long) : Status
+        data class Recharging(val seconds: Long) : Status
+        data object Used : Status
+    }
+}
 
 @HiltViewModel
 class GameViewModel @Inject constructor(
@@ -62,12 +83,14 @@ class GameViewModel @Inject constructor(
         val busy: Boolean = false,
         val error: GameError? = null,
         val itemError: ItemError? = null,
+        val aiming: Boolean = false,
     )
 
     /** Ce que le service de partie tient à jour. */
     private data class Live(val session: SessionState, val items: ItemsState)
 
     private val action = MutableStateFlow(Action())
+    private val aiming = MutableStateFlow(false)
     private val resumeFailed = MutableStateFlow(false)
 
     /** Endroit de la carte à retrouver quand l'écran est recréé. */
@@ -75,7 +98,14 @@ class GameViewModel @Inject constructor(
 
     /** Le chrono ne tourne que si l'écran est visible. */
     val state: StateFlow<GameUiState> =
-        combine(games.state, combine(session.state, items.state, ::Live), action, resumeFailed, seconds(), ::describe)
+        combine(
+            games.state,
+            combine(session.state, items.state, ::Live),
+            combine(action, aiming) { action, aiming -> action.copy(aiming = aiming) },
+            resumeFailed,
+            seconds(),
+            ::describe,
+        )
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), GameUiState())
 
     init {
@@ -110,6 +140,13 @@ class GameViewModel @Inject constructor(
                 .takeIf { live.items.items?.zones.orEmpty().isNotEmpty() },
             encounters = encounters,
             encounterSeconds = encounters.maxOfOrNull { secondsUntil(it.expiresAt, now) } ?: 0,
+            powers = live.items.items?.power?.takeIf { phase is Timeline.Phase.Hunt && live.session.running }?.let { describe(it, now) },
+            aiming = action.aiming && phase is Timeline.Phase.Hunt,
+            confinementSeconds = live.items.items?.sensors.orEmpty().firstNotNullOfOrNull { sensor ->
+                val here = live.session.own?.point
+                sensor.closesAt?.takeIf { it > now && !sensor.ours && here != null && here in sensor.area }
+            }?.let { secondsUntil(it, now) },
+            sensors = live.items.items?.sensors.orEmpty().filter { it.until > now },
             session = live.session,
             items = live.items,
             busy = action.busy,
@@ -117,6 +154,16 @@ class GameViewModel @Inject constructor(
             itemError = action.itemError,
         )
     }
+
+    private fun describe(power: Power, now: Long) = PowersState(
+        agent = power.agent,
+        ability = active(power.abilityUntil, now)
+            ?: if (power.readyAt > now) Status.Recharging(secondsUntil(power.readyAt, now)) else Status.Ready,
+        ultimate = active(power.ultimateUntil, now) ?: if (power.ultimateUsed) Status.Used else Status.Ready,
+    )
+
+    private fun active(until: Long?, now: Long): Status? =
+        until?.takeIf { it > now }?.let { Status.Active(secondsUntil(it, now)) }
 
     private fun secondsUntil(time: Long, now: Long): Long = (time - now + 999) / 1000
 
@@ -135,6 +182,22 @@ class GameViewModel @Inject constructor(
     fun use(item: Item) = act { items.use(item) }
 
     fun contact() = act { items.contact() }
+
+    /** Un pouvoir qui vise attend que le joueur touche la carte. */
+    fun usePower(ultimate: Boolean) {
+        val agent = items.state.value.items?.power?.agent ?: return
+        if (agent.needsDirection(ultimate)) aiming.value = true else act { items.usePower(ultimate) }
+    }
+
+    fun aimAt(point: GeoPoint) {
+        if (!aiming.value || action.value.busy) return
+        aiming.value = false
+        act { items.usePower(ultimate = false, towards = point) }
+    }
+
+    fun stopAiming() {
+        aiming.value = false
+    }
 
     private fun act(request: suspend () -> ItemError?) {
         if (action.value.busy) return

@@ -29,7 +29,16 @@ sealed interface TeamEvent {
     data class Probe(val id: String) : TeamEvent
 
     /** Un adversaire est quelque part dans [area]. */
-    data class RadarContact(val area: Zone.Circle) : TeamEvent
+    data class RadarContact(
+        val area: Zone.Circle,
+        /** Connu pour un pouvoir, pas pour un radar de poche. */
+        val playerId: String? = null,
+        /** Pour un pistage : ancienneté de la position. */
+        val minutesAgo: Int? = null,
+    ) : TeamEvent
+
+    /** Un adversaire est dans le cercle d'une alarme du camp. */
+    data class Alarm(val sensorId: String) : TeamEvent
 
     data class CompassHeading(val probeId: String, val bearing: Int) : TeamEvent
 }

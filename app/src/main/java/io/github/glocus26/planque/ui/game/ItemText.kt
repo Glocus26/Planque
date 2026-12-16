@@ -6,6 +6,8 @@ import io.github.glocus26.planque.R
 import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.ItemsState.News
+import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.ui.agent.powerText
 
 @get:StringRes
 val ItemKind.nameRes: Int
@@ -35,11 +37,13 @@ val ItemError.messageRes: Int
         ItemError.NO_REVEAL_LEFT -> R.string.item_error_no_reveal
         ItemError.ALREADY_ACTIVE -> R.string.item_error_active
         ItemError.UNAVAILABLE -> R.string.item_error_unavailable
+        ItemError.NOT_READY -> R.string.power_error_not_ready
+        ItemError.POWER_UNAVAILABLE -> R.string.power_error_unavailable
         ItemError.NO_CONTACT -> R.string.capture_no_contact
         ItemError.WRONG_CODE -> R.string.capture_wrong_code
     }
 
-fun Context.describe(news: News): String = when (news) {
+fun Context.describe(news: News, role: Role): String = when (news) {
     is News.Picked -> getString(R.string.news_picked, getString(news.kind.nameRes), getString(news.kind.effectRes))
     is News.Gone -> getString(R.string.news_gone, getString(news.kind.nameRes))
     is News.Activated -> getString(
@@ -53,6 +57,9 @@ fun Context.describe(news: News): String = when (news) {
     is News.PublicMission -> getString(if (news.ours) R.string.news_mission_ours else R.string.news_mission_theirs)
     News.SearchingContact -> getString(R.string.news_contact_searching)
     News.NoContact -> getString(R.string.news_no_contact)
+    is News.PowerUsed -> getString(R.string.news_power_used, getString(news.agent.powerText(role, news.ultimate).name))
+    News.AlarmRinging -> getString(R.string.news_alarm)
+    News.SeenByOpponents -> getString(if (role == Role.HUNTER) R.string.news_seen_by_fugitives else R.string.news_seen_by_hunters)
     is News.Heading -> getString(R.string.news_heading, resources.getStringArray(R.array.directions)[directionOf(news.bearing)])
 }
 

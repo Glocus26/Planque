@@ -1,19 +1,31 @@
 package io.github.glocus26.planque.ui
 
+import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameItems
 import io.github.glocus26.planque.domain.GameSession
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Item
+import io.github.glocus26.planque.domain.ItemAnswer
 import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.ItemKind
+import io.github.glocus26.planque.domain.LocationTracker
+import io.github.glocus26.planque.domain.Power
 import io.github.glocus26.planque.domain.ServerClock
+import io.github.glocus26.planque.domain.TeamItems
 import io.github.glocus26.planque.domain.Timeline.Phase
 import io.github.glocus26.planque.domain.VoiceChat
+import io.github.glocus26.planque.domain.moved
 import io.github.glocus26.planque.ui.game.GameViewModel
+import io.github.glocus26.planque.ui.game.PowersState
+import io.github.glocus26.planque.ui.game.PowersState.Status
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -21,6 +33,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GameViewModelTest {
 
     @get:Rule
@@ -76,6 +89,35 @@ class GameViewModelTest {
         assertEquals(ItemError.NO_POSITION, viewModel.state.first { it.itemError == ItemError.NO_POSITION }.itemError)
         assertEquals(listOf("use i1"), itemServer.requests)
         assertNull(viewModel.state.first { it.itemError == null }.itemError)
+    }
+
+    @Test
+    fun `waits for a direction before using the band`() = runTest {
+        now = 6 * 60_000
+        val place = GeoPoint(48.85, 2.35)
+        itemServer.answer = ItemAnswer(
+            TeamItems(true, emptyList(), emptyList(), power = Power(Agent.SCOUT, readyAt = 7 * 60_000, ultimateUsed = true)),
+        )
+        val clock = ServerClock(elapsed = { 0 }, fallback = { now })
+        val items = GameItems(itemServer, clock, SilentAlerts)
+        val session = GameSession(
+            games, { flowOf(LocationTracker.Event.Moved(place, 5f)) }, { _, _, _, _, _ -> emptyFlow() },
+            clock, SilentAlerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()), items,
+        )
+        val run = launch { session.run() }
+        runCurrent()
+        val viewModel = GameViewModel(games, session, items, clock)
+        val powers = viewModel.state.first { it.powers != null }.powers
+        assertEquals(PowersState(Agent.SCOUT, Status.Recharging(60), Status.Used), powers)
+
+        viewModel.aimAt(place.moved(300.0, 0.0)) // un simple toucher de la carte
+        viewModel.usePower(ultimate = false)
+        assertTrue(viewModel.state.first { it.aiming }.aiming)
+        assertTrue(itemServer.requests.none { it.startsWith("ability") })
+        viewModel.aimAt(place.moved(300.0, 0.0))
+        runCurrent()
+        assertTrue("ability 0" in itemServer.requests)
+        run.cancel()
     }
 
     @Test

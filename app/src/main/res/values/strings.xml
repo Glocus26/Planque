@@ -144,7 +144,7 @@
     <string name="item_error_network">Pas de réponse du serveur. Réessaie dans un instant.</string>
     <string name="item_error_no_position">Le GPS cherche encore ta position. Réessaie dans un instant.</string>
     <string name="item_error_no_reveal">Il n\'y a plus de révélation avant la fin de la partie.</string>
-    <string name="item_error_active">Le même objet agit déjà sur la prochaine révélation.</string>
+    <string name="item_error_active">Le même effet agit déjà sur la prochaine révélation.</string>
     <string name="item_error_unavailable">Cet objet n\'est plus utilisable.</string>
     <string name="news_picked">Trouvé : %1$s. %2$s</string>
     <string name="news_gone">%1$s : l\'autre camp est passé avant toi.</string>
@@ -158,7 +158,7 @@
         <item quantity="many">%1$d adversaires repérés.</item>
         <item quantity="other">%1$d adversaires repérés.</item>
     </plurals>
-    <string name="news_heading">Boussole : l\'adversaire le plus proche est vers %1$s.</string>
+    <string name="news_heading">L\'adversaire le plus proche est vers %1$s.</string>
     <string-array name="directions">
         <item>le nord</item>
         <item>le nord-est</item>
@@ -297,4 +297,74 @@
     <string name="error_roles_missing">Il faut au moins un chasseur et un fugitif.</string>
     <string name="error_places_missing">Pas assez de rues pour placer les zones d\'extraction, les objets et les missions. Télécharge la carte, agrandis la zone ou réduis leur nombre.</string>
     <string name="error_save">Enregistrement impossible. Vérifie l\'espace libre, puis réessaie.</string>
+    <string name="agent_title">Ton agent</string>
+    <string name="agent_detail">Chaque agent a une capacité qui se recharge et un ultime à utiliser une seule fois par partie. Plusieurs joueurs peuvent prendre le même.</string>
+    <string name="agent_random">Tiré au sort au lancement</string>
+    <string name="agent_summary">%1$s · %2$s</string>
+    <string name="agent_choose">Choisir</string>
+    <string name="agent_chosen">Choisi</string>
+    <string name="agent_leave_to_chance">M\'en remettre au hasard</string>
+    <string name="agent_as_fugitive">En fugitif\n%1$s : %2$s\n\nUltime, %3$s : %4$s</string>
+    <string name="agent_as_hunter">En chasseur\n%1$s : %2$s\n\nUltime, %3$s : %4$s</string>
+    <string name="agent_phantom">Fantom</string>
+    <string name="agent_phantom_style">Détection</string>
+    <string name="agent_watcher">Eliott</string>
+    <string name="agent_watcher_style">Surveillance</string>
+    <string name="agent_scout">Éclaireur</string>
+    <string name="agent_scout_style">Reconnaissance</string>
+    <string name="agent_rabbit">Lapin</string>
+    <string name="agent_rabbit_style">Diversion</string>
+
+    <string name="power_blur">Brouillage</string>
+    <string name="power_blur_effect">Pendant 60 secondes, une révélation montre un cercle deux fois plus grand autour de toi.</string>
+    <string name="power_silence">Silence satellite</string>
+    <string name="power_silence_effect">La prochaine révélation n\'a pas lieu, pour toute l\'équipe.</string>
+    <string name="power_lock">Verrouillage</string>
+    <string name="power_lock_effect">Donne pendant 10 secondes la direction du fugitif le plus proche.</string>
+    <string name="power_radar">Radar</string>
+    <string name="power_radar_effect">Montre tout de suite un cercle de 200 m de large autour de chaque fugitif.</string>
+    <string name="power_alarm">Alarme</string>
+    <string name="power_alarm_effect">Pose ici un cercle de 200 m. Pendant 5 minutes, il prévient ton équipe dès qu\'un chasseur y entre.</string>
+    <string name="power_hacked">Caméras piratées</string>
+    <string name="power_hacked_effect">Montre tous les chasseurs à ton équipe pendant 30 secondes.</string>
+    <string name="power_camera">Caméra</string>
+    <string name="power_camera_effect">Pose ici un cercle de 200 m. Pendant 5 minutes, il prévient ton équipe dès qu\'un fugitif y entre.</string>
+    <string name="power_confine">Confinement</string>
+    <string name="power_confine_effect">Pose ici une zone de 175 m visible par tous. Un fugitif encore dedans après 20 secondes est repéré trois fois, où qu\'il aille.</string>
+    <string name="power_spyglass">Longue-vue</string>
+    <string name="power_spyglass_effect">Observe une bande de 100 m de large dans la direction de ton choix. Les chasseurs qui s\'y trouvent sont repérés 10 secondes et leurs caméras dévoilées.</string>
+    <string name="power_offline">Déconnexion</string>
+    <string name="power_offline_effect">Pendant 90 secondes, tu échappes aux révélations, aux radars et aux caméras. Un chasseur tout près peut quand même te capturer.</string>
+    <string name="power_drone">Drone</string>
+    <string name="power_drone_effect">Survole une bande de 100 m de large dans la direction de ton choix. Les fugitifs qui s\'y trouvent sont repérés 10 secondes et leurs alarmes dévoilées.</string>
+    <string name="power_trail">Pistage</string>
+    <string name="power_trail_effect">Montre où était chaque fugitif il y a 1, 2 et 3 minutes.</string>
+    <string name="power_bait">Regardez-moi !</string>
+    <string name="power_bait_effect">Pendant une minute, les chasseurs te voient dès que tu cours, mais les cercles de ton équipe disparaissent.</string>
+    <string name="power_show">Le Grand Show</string>
+    <string name="power_show_effect">Les chasseurs te voient dès que tu cours. 30 secondes de course écartent une fausse zone d\'extraction, 1 minute agrandit les cercles de ton équipe jusqu\'à la fin, 2 minutes repèrent tous les chasseurs. Tu as 4 minutes.</string>
+    <string name="power_sprint">Pointe</string>
+    <string name="power_sprint_effect">Cours 150 m en moins d\'une minute pour déclencher une révélation immédiate.</string>
+    <string name="power_drive">Battue</string>
+    <string name="power_drive_effect">Pendant une minute, un fugitif qui reste sur place est repéré.</string>
+
+    <string name="power_button">%1$s\n%2$s</string>
+    <string name="power_ready">Prêt</string>
+    <string name="power_ultimate_ready">Ultime prêt</string>
+    <string name="power_active">Actif %1$s</string>
+    <string name="power_recharging">Dans %1$s</string>
+    <string name="power_used">Déjà utilisé</string>
+    <string name="power_ran_meters">%1$d m sur 150</string>
+    <string name="power_ran_seconds">%1$d s de course</string>
+    <string name="power_aim">Touche la carte dans la direction à observer.</string>
+    <string name="power_aim_cancel">Annuler</string>
+    <string name="power_confined">Confinement : sors du cercle dans %1$s</string>
+    <string name="power_error_not_ready">Ce pouvoir n\'est pas encore prêt.</string>
+    <string name="power_error_unavailable">Ce pouvoir n\'est pas utilisable maintenant.</string>
+    <string name="news_power_used">%1$s activé.</string>
+    <string name="news_alarm">Un adversaire est entré dans un de vos cercles.</string>
+    <string name="news_seen_by_hunters">Les chasseurs te voient.</string>
+    <string name="news_seen_by_fugitives">Les fugitifs te voient.</string>
+    <string name="sensor_ringing">Intrus !</string>
+    <string name="trail_contact">%1$s, il y a %2$d min</string>
 </resources>

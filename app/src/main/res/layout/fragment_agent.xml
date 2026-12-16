@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_margin">
+
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_header" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/agent_detail"
+            android:textAppearance="@style/Text.Planque" />
+
+        <TextView
+            android:id="@+id/message"
+            style="@style/ErrorMessage"
+            android:layout_marginTop="10dp"
+            android:gravity="start"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/agents"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:orientation="vertical" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/random"
+            style="@style/Button.Planque.Glass"
+            android:layout_marginTop="14dp"
+            android:text="@string/agent_leave_to_chance"
+            android:visibility="gone" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

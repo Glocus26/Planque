@@ -87,6 +87,32 @@
                     </LinearLayout>
 
                     <LinearLayout
+                        android:id="@+id/agent_row"
+                        style="@style/SettingsRow.Clickable">
+
+                        <LinearLayout style="@style/SettingsTexts">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/agent_title"
+                                android:textAppearance="@style/Text.Planque.Label" />
+
+                            <TextView
+                                android:id="@+id/agent_summary"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Planque.Detail" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_chevron" />
+                    </LinearLayout>
+
+                    <LinearLayout
                         android:id="@+id/zone_row"
                         style="@style/SettingsRow.Clickable">
 

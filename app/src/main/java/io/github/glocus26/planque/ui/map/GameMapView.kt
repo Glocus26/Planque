@@ -121,7 +121,7 @@ class GameMapView @JvmOverloads constructor(
     }
 
     /** [role] : le camp du joueur qui s'y trouve, null pour un lieu. */
-    data class Area(val circle: Zone.Circle, val label: String, val role: Role?)
+    data class Area(val zone: Zone, val label: String, val role: Role?)
 
     /** Un objet (point plein) ou une mission (anneau). */
     data class Spot(val point: GeoPoint, val label: String, val ring: Boolean = false)
@@ -340,7 +340,7 @@ class GameMapView @JvmOverloads constructor(
 
     private fun drawSignatures() {
         val features = signatures.map { area ->
-            val outline = area.circle.outline.map { it.toGeoJson() }
+            val outline = area.zone.outline.map { it.toGeoJson() }
             Feature.fromGeometry(Polygon.fromLngLats(listOf(outline + outline.first()))).apply {
                 addStringProperty(LABEL, area.label)
                 addStringProperty(COLOR, area.role?.let(::hexColor) ?: hexColor(R.color.item))

@@ -15,6 +15,7 @@ import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
@@ -27,12 +28,15 @@ import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.SessionState.LocationProblem
 import io.github.glocus26.planque.domain.Timeline.Phase
 import io.github.glocus26.planque.domain.Zone
+import io.github.glocus26.planque.ui.agent.PowerText
+import io.github.glocus26.planque.ui.agent.powerText
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.navigateFrom
 import io.github.glocus26.planque.ui.common.openAppSettings
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setUpHeader
+import io.github.glocus26.planque.ui.game.PowersState.Status
 import io.github.glocus26.planque.ui.map.FRANCE
 import io.github.glocus26.planque.ui.map.GameMapView
 import io.github.glocus26.planque.ui.map.MapEngine
@@ -79,6 +83,7 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.locate.setOnClickListener {
             viewModel.state.value.session.own?.let { own -> binding.backdrop.moveTo(own.point) }
         }
+        binding.backdrop.onTap = viewModel::aimAt
         collectWhileStarted(viewModel.state) { render(binding, it) }
         voicePanel.attach(binding.voice)
     }
@@ -135,18 +140,25 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.revealTimer.text = DateUtils.formatElapsedTime(state.nextRevealSeconds ?: 0)
 
         val out = game.self?.isOut == true && phase != Phase.Over
-        binding.hint.setText(if (out) R.string.game_hint_captured else hint(phase, hunter, game.isHost))
+        binding.hint.setText(
+            when {
+                out -> R.string.game_hint_captured
+                state.aiming -> R.string.power_aim
+                else -> hint(phase, hunter, game.isHost)
+            },
+        )
         showEncounter(binding, state, game, hunter, phase)
         showExtraction(binding, state, phase)
         binding.results.isVisible = phase == Phase.Over
         binding.results.setOnClickListener { showResults(game) }
         val warning = warning(state, game, phase)
         binding.warning.isVisible = warning != null
-        warning?.let { binding.warning.setText(it) }
+        binding.warning.text = warning
 
         val news = state.items.news
         binding.news.isVisible = news != null
-        news?.let { binding.news.text = requireContext().describe(it) }
+        news?.let { binding.news.text = requireContext().describe(it, if (hunter) Role.HUNTER else Role.FUGITIVE) }
+        showPowers(binding, state, if (hunter) Role.HUNTER else Role.FUGITIVE)
         val owned = state.items.items?.owned.orEmpty()
         binding.items.isVisible = owned.isNotEmpty() && phase != Phase.Over
         binding.items.isEnabled = !state.busy
@@ -215,6 +227,45 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.captureDetail.text = getString(R.string.capture_caught_by, names.joinToString(), state.encounterSeconds)
     }
 
+    private fun showPowers(binding: FragmentGameBinding, state: GameUiState, role: Role) {
+        val powers = state.powers
+        binding.powers.isVisible = powers != null
+        if (powers == null) return
+        val ran = state.items.ran
+        fun show(button: MaterialButton, ultimate: Boolean, status: Status) {
+            val text = powers.agent.powerText(role, ultimate)
+            val detail = when (status) {
+                Status.Ready -> getString(if (ultimate) R.string.power_ultimate_ready else R.string.power_ready)
+                is Status.Active -> if (ran != null) {
+                    getString(if (role == Role.HUNTER) R.string.power_ran_meters else R.string.power_ran_seconds, ran)
+                } else {
+                    getString(R.string.power_active, DateUtils.formatElapsedTime(status.seconds))
+                }
+                is Status.Recharging -> getString(R.string.power_recharging, DateUtils.formatElapsedTime(status.seconds))
+                Status.Used -> getString(R.string.power_used)
+            }
+            button.text = getString(R.string.power_button, getString(text.name), detail)
+            button.isEnabled = status == Status.Ready && !state.busy
+            button.setOnClickListener { confirmPower(text, ultimate) }
+        }
+        show(binding.ability, ultimate = false, powers.ability)
+        show(binding.ultimate, ultimate = true, powers.ultimate)
+        if (state.aiming) {
+            binding.ability.setText(R.string.power_aim_cancel)
+            binding.ability.isEnabled = true
+            binding.ability.setOnClickListener { viewModel.stopAiming() }
+        }
+    }
+
+    private fun confirmPower(text: PowerText, ultimate: Boolean) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(text.name)
+            .setMessage(text.effect)
+            .setNegativeButton(R.string.item_keep, null)
+            .setPositiveButton(R.string.item_use) { _, _ -> viewModel.usePower(ultimate) }
+            .show()
+    }
+
     private fun showExtraction(binding: FragmentGameBinding, state: GameUiState, phase: Phase) {
         val opens = state.zonesOpenSeconds
         val progress = state.items.extraction
@@ -270,7 +321,21 @@ class GameFragment : Fragment(R.layout.fragment_game) {
                 names[signature.playerId]?.let { name ->
                     GameMapView.Area(Zone.Circle(signature.center, signature.radiusMeters), name, Role.FUGITIVE)
                 }
-            } + state.items.contacts.map { GameMapView.Area(it.area, getString(R.string.radar_contact), opponent) } +
+            } + state.items.contacts.map { contact ->
+                val name = contact.playerId?.let(names::get) ?: getString(R.string.radar_contact)
+                val label = contact.minutesAgo?.let { getString(R.string.trail_contact, name, it) } ?: name
+                GameMapView.Area(contact.area, label, opponent)
+            } + state.sensors.map { sensor ->
+                val ringing = sensor.id in state.items.ringing
+                val label = when {
+                    sensor.closesAt != null -> R.string.power_confine
+                    ringing -> R.string.sensor_ringing
+                    role == Role.HUNTER == sensor.ours -> R.string.power_camera
+                    else -> R.string.power_alarm
+                }
+                // Une alarme qui sonne prend la couleur de l'intrus.
+                GameMapView.Area(sensor.area, getString(label), if (sensor.ours == ringing) opponent else role)
+            } + listOfNotNull(state.items.band?.let { GameMapView.Area(it, "", role) }) +
                 state.items.items?.zones.orEmpty().filterNot { it.ruledOut }.map {
                     val circle = Zone.Circle(it.point, ExtractionZone.RADIUS_METERS)
                     GameMapView.Area(circle, getString(R.string.extraction_zone), role = null)
@@ -312,7 +377,17 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         Phase.Over -> if (isHost) R.string.game_hint_over_host else R.string.game_hint_over_guest
     }
 
-    private fun warning(state: GameUiState, game: GameState.Joined, phase: Phase): Int? = when {
+    private fun warning(state: GameUiState, game: GameState.Joined, phase: Phase): String? {
+        val problem = problem(state, game, phase)
+        return when {
+            problem != null -> getString(problem)
+            state.confinementSeconds != null && phase != Phase.Over ->
+                getString(R.string.power_confined, DateUtils.formatElapsedTime(state.confinementSeconds))
+            else -> null
+        }
+    }
+
+    private fun problem(state: GameUiState, game: GameState.Joined, phase: Phase): Int? = when {
         state.error != null -> state.error.messageRes
         state.itemError != null -> state.itemError.messageRes
         phase == Phase.Over -> null

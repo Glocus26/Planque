@@ -14,6 +14,7 @@ import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Nickname
 import io.github.glocus26.planque.domain.Player
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.ui.agent.nameRes
 
 data class PlayerRow(
     val player: Player,
@@ -59,6 +60,7 @@ class PlayerAdapter(private val onClick: (PlayerRow) -> Unit) :
 
             val details = listOfNotNull(
                 row.role?.let { context.getString(if (hunter) R.string.role_hunter else R.string.role_fugitive) },
+                row.player.agent?.let { context.getString(it.nameRes) },
                 context.getString(R.string.lobby_host).takeIf { row.isHost },
                 context.getString(R.string.lobby_player_offline).takeIf { row.offline },
             )

@@ -23,6 +23,8 @@ data class Player(
     val capturedAt: Long? = null,
     /** Captures réussies. */
     val catches: Int = 0,
+    /** null tant qu'il n'a pas choisi : il sera tiré au sort au lancement. */
+    val agent: Agent? = null,
 ) {
     /** Capturé et hors jeu. */
     val isOut: Boolean get() = capturedAt != null && role == Role.FUGITIVE

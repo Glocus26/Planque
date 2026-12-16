@@ -11,7 +11,13 @@ import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.ItemRepository
 import io.github.glocus26.planque.domain.Mission
 import io.github.glocus26.planque.domain.MissionReward
+import io.github.glocus26.planque.domain.PastPosition
+import io.github.glocus26.planque.domain.PositionAnswer
+import io.github.glocus26.planque.domain.Power
+import io.github.glocus26.planque.domain.Sensor
 import io.github.glocus26.planque.domain.TeamItems
+import io.github.glocus26.planque.domain.Tracking
+import io.github.glocus26.planque.domain.Zone
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.serialization.SerialName
@@ -19,9 +25,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 
 class OnlineItems @Inject constructor(private val server: GameServer) : ItemRepository {
 
@@ -65,6 +73,40 @@ class OnlineItems @Inject constructor(private val server: GameServer) : ItemRepo
         }
     }
 
+    override suspend fun usePower(
+        ultimate: Boolean,
+        probeId: String,
+        position: GeoPoint,
+        bearing: Int?,
+    ): ItemAnswer = ask("use_power") {
+        put("p_ultimate", ultimate)
+        put("p_id", probeId)
+        putPosition(position)
+        put("p_bearing", bearing)
+    }
+
+    override suspend fun reportPosition(position: GeoPoint, trail: List<PastPosition>): PositionAnswer? {
+        val response = request("report_position") {
+            putPosition(position)
+            if (trail.isNotEmpty()) {
+                putJsonArray("p_trail") {
+                    for (past in trail) {
+                        addJsonObject {
+                            put("lat", past.point.latitude)
+                            put("lng", past.point.longitude)
+                            put("minutes", past.minutesAgo)
+                        }
+                    }
+                }
+            }
+        } ?: return null
+        return try {
+            json.decodeFromJsonElement<ReportDto>(response).toDomain()
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
     private fun JsonObjectBuilder.putPosition(position: GeoPoint?) {
         put("p_lat", position?.latitude)
         put("p_lng", position?.longitude)
@@ -101,6 +143,9 @@ private data class ItemsDto(
     val missions: List<MissionDto> = emptyList(),
     val zones: List<ZonePointDto> = emptyList(),
     val contacts: List<EncounterDto> = emptyList(),
+    val power: PowerDto? = null,
+    val sensors: List<SensorDto> = emptyList(),
+    val track: TrackDto? = null,
     val picked: String? = null,
     val gone: String? = null,
     val reward: String? = null,
@@ -119,6 +164,9 @@ private data class ItemsDto(
                 missions = missions.mapNotNull { it.toDomain() },
                 zones = zones.map { ExtractionZone(it.id, it.center.toDomain(), it.ruledOut) },
                 encounters = contacts.map { Encounter(it.playerId, it.expiresAt, it.code?.let(CaptureCode::parse)) },
+                power = power?.toDomain(),
+                sensors = sensors.map { it.toDomain() },
+                tracking = track?.toDomain(),
             )
         },
         picked = picked?.let(KINDS::get),
@@ -131,6 +179,7 @@ private data class ItemsDto(
             "already_active" -> ItemError.ALREADY_ACTIVE
             "no_contact" -> ItemError.NO_CONTACT
             "wrong_code" -> ItemError.WRONG_CODE
+            "not_ready" -> ItemError.NOT_READY
             else -> ItemError.UNAVAILABLE
         },
     )
@@ -168,6 +217,40 @@ private data class EncounterDto(
     @SerialName("expires_at") val expiresAt: Long,
     val code: String? = null,
 )
+
+@Serializable
+private data class PowerDto(
+    val agent: String,
+    @SerialName("ready_at") val readyAt: Long,
+    @SerialName("ultimate_used") val ultimateUsed: Boolean,
+    @SerialName("ability_until") val abilityUntil: Long? = null,
+    @SerialName("ultimate_until") val ultimateUntil: Long? = null,
+) {
+    /** null pour un agent que cette version de l'app ne connaît pas. */
+    fun toDomain(): Power? = agentOf(agent)?.let { Power(it, readyAt, ultimateUsed, abilityUntil, ultimateUntil) }
+}
+
+@Serializable
+private data class SensorDto(
+    val id: String,
+    val ours: Boolean,
+    val center: PointDto,
+    val radius: Int,
+    val until: Long,
+    @SerialName("closes_at") val closesAt: Long? = null,
+) {
+    fun toDomain() = Sensor(id, Zone.Circle(center.toDomain(), radius), ours, until, closesAt)
+}
+
+@Serializable
+private data class TrackDto(val until: Long, val every: Long, val trail: Boolean = false) {
+    fun toDomain() = Tracking(until, every.coerceAtLeast(1_000), trail)
+}
+
+@Serializable
+private data class ReportDto(val track: TrackDto? = null, val spotted: Boolean = false, val ran: Int? = null) {
+    fun toDomain() = PositionAnswer(track?.toDomain(), spotted, ran)
+}
 
 private val MISSION_KINDS = mapOf(
     "quiet" to Mission.Kind.QUIET,

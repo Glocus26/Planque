@@ -84,6 +84,13 @@
             app:popExitAnim="@anim/screen_fade_out"
             app:popUpTo="@id/homeFragment" />
         <action
+            android:id="@+id/action_lobby_to_agent"
+            app:destination="@id/agentFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
             android:id="@+id/action_lobby_to_invite"
             app:destination="@id/inviteFragment"
             app:enterAnim="@anim/screen_enter"
@@ -171,6 +178,10 @@
     <fragment
         android:id="@+id/zoneEditorFragment"
         android:name="io.github.glocus26.planque.ui.map.ZoneEditorFragment" />
+
+    <fragment
+        android:id="@+id/agentFragment"
+        android:name="io.github.glocus26.planque.ui.agent.AgentFragment" />
 
     <fragment
         android:id="@+id/inviteFragment"

@@ -192,6 +192,31 @@
                     android:textColor="@color/night"
                     android:visibility="gone" />
 
+                <LinearLayout
+                    android:id="@+id/powers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/ability"
+                        style="@style/Button.Planque.Glass"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:fontFeatureSettings="tnum"
+                        android:paddingHorizontal="4dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/ultimate"
+                        style="@style/Button.Planque.Glass"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:fontFeatureSettings="tnum"
+                        android:paddingHorizontal="4dp" />
+                </LinearLayout>
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/items"
                     style="@style/Button.Planque.Glass"

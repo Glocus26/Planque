@@ -1,5 +1,6 @@
 package io.github.glocus26.planque.ui
 
+import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.CaptureCode
 import io.github.glocus26.planque.domain.GameAlerts
 import io.github.glocus26.planque.domain.GameCode
@@ -15,7 +16,9 @@ import io.github.glocus26.planque.domain.Lobby
 import io.github.glocus26.planque.domain.Nickname
 import io.github.glocus26.planque.domain.OfflineMapStatus
 import io.github.glocus26.planque.domain.OfflineMaps
+import io.github.glocus26.planque.domain.PastPosition
 import io.github.glocus26.planque.domain.Player
+import io.github.glocus26.planque.domain.PositionAnswer
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Settings
 import io.github.glocus26.planque.domain.SettingsRepository
@@ -83,6 +86,7 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun join(code: GameCode, player: Nickname) = request("join ${code.value} ${player.value}")
     override suspend fun leave() = request("leave")
     override suspend fun setReady(ready: Boolean) = request("ready $ready")
+    override suspend fun chooseAgent(agent: Agent?) = request("agent $agent")
     override suspend fun setRole(playerId: String, role: Role) = request("role $playerId $role")
     override suspend fun shuffleRoles() = request("shuffle")
     override suspend fun kick(playerId: String) = request("kick $playerId")
@@ -123,6 +127,21 @@ class FakeItemRepository : ItemRepository {
     override suspend fun answerProbe(probeId: String, position: GeoPoint) {
         requests += "answer $probeId"
     }
+
+    /** Réponses aux positions envoyées, une par appel ; la dernière reste. */
+    val reports = ArrayDeque<PositionAnswer>()
+    var lastTrail = emptyList<PastPosition>()
+
+    override suspend fun usePower(ultimate: Boolean, probeId: String, position: GeoPoint, bearing: Int?): ItemAnswer {
+        requests += listOfNotNull(if (ultimate) "ultimate" else "ability", bearing).joinToString(" ")
+        lastProbe = probeId
+        return answer
+    }
+    override suspend fun reportPosition(position: GeoPoint, trail: List<PastPosition>): PositionAnswer? {
+        requests += "report"
+        lastTrail = trail
+        return if (reports.size > 1) reports.removeFirst() else reports.firstOrNull()
+    }
 }
 
 object SilentAlerts : GameAlerts {
@@ -132,6 +151,8 @@ object SilentAlerts : GameAlerts {
     override fun itemPicked() = Unit
     override fun missionNearby() = Unit
     override fun contact() = Unit
+    override fun alarm() = Unit
+    override fun spotted() = Unit
     override fun captured() = Unit
     override fun gameOver() = Unit
 }

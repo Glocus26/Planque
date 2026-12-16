@@ -2,10 +2,12 @@ package io.github.glocus26.planque.domain
 
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 data class GeoPoint(val latitude: Double, val longitude: Double)
@@ -134,3 +136,14 @@ fun GeoPoint.distanceTo(other: GeoPoint): Double {
     val flat = flatten(listOf(this, other)).last()
     return hypot(flat.x, flat.y)
 }
+
+/** Direction de [other], en degrés depuis le nord, dans le sens des aiguilles d'une montre. */
+fun GeoPoint.bearingTo(other: GeoPoint): Int {
+    val east = (other.longitude - longitude) * cos(Math.toRadians(latitude))
+    return Math.floorMod(Math.toDegrees(atan2(east, other.latitude - latitude)).roundToInt(), 360)
+}
+
+fun GeoPoint.moved(metersNorth: Double, metersEast: Double): GeoPoint = GeoPoint(
+    latitude = latitude + metersNorth / METERS_PER_DEGREE,
+    longitude = longitude + metersEast / (METERS_PER_DEGREE * cos(Math.toRadians(latitude))),
+)

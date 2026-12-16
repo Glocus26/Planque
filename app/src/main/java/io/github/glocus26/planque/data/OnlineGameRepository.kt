@@ -21,6 +21,7 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameRepository
@@ -84,6 +85,10 @@ class OnlineGameRepository @Inject constructor(
 
     override suspend fun setReady(ready: Boolean): GameError? = request("set_ready") {
         put("p_ready", ready)
+    }
+
+    override suspend fun chooseAgent(agent: Agent?): GameError? = request("set_agent") {
+        put("p_agent", agent?.wire)
     }
 
     override suspend fun setRole(playerId: String, role: Role): GameError? = request("set_player_role") {

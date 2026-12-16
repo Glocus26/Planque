@@ -3,6 +3,7 @@ package io.github.glocus26.planque.ui.lobby
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.GameSettings
@@ -84,6 +85,9 @@ class LobbyViewModel @Inject constructor(
         val self = _state.value.game?.self ?: return
         perform { games.setReady(!self.ready) }
     }
+
+    /** null pour s'en remettre au hasard. */
+    fun chooseAgent(agent: Agent?) = perform { games.chooseAgent(agent) }
 
     fun setRole(playerId: String, role: Role) = perform { games.setRole(playerId, role) }
 

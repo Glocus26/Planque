@@ -66,7 +66,7 @@ test('crée une partie avec un code lisible, l’hôte en chasseur', async () =>
   assert.match(lobby.code, /^[A-HJKMNP-Z2-9]{4}$/);
   assert.equal(lobby.host_id, users[1]);
   assert.deepEqual(player(lobby, 1), {
-    id: users[1], nickname: 'Lenny', role: 'hunter', ready: false, captured_at: null, catches: 0,
+    id: users[1], nickname: 'Lenny', role: 'hunter', ready: false, captured_at: null, catches: 0, agent: null,
   });
 });
 
@@ -819,4 +819,236 @@ test('captures : tables et anciennes fonctions inaccessibles', async () => {
   for (const call of ['my_items()', "start_game('[]')", "pick_item(null, 0, 0)", 'is_out()', 'check_end(null)', 'refuse()']) {
     await assert.rejects(as(1, `select private.${call}`), /permission denied/, call);
   }
+});
+
+// Agents ------------------------------------------------------------------------------------------
+
+// Joueurs 1 et 3 chasseurs, 2 et 4 fugitifs. Départ à 5 min, révélation toutes les 5 min.
+async function agentGame(agents, minutes = 6) {
+  const { id } = await readyGame(2, 3, 4);
+  await call(1, 'set_player_role', users[3], 'hunter');
+  await call(1, 'update_game_settings', 'classic', 45, 5, 5, 0, 0);
+  for (const [user, agent] of Object.entries(agents)) await call(user, 'set_agent', agent);
+  await launch();
+  await ago(minutes);
+  return id;
+}
+let powerCount = 0;
+const power = (user, ultimate = false, at = here, bearing = null) =>
+  call(user, 'use_power', ultimate, `20000000-0000-4000-8000-${String(++powerCount).padStart(12, '0')}`, at.lat, at.lng, bearing);
+const report = (user, at = here, trail = null) =>
+  call(user, 'report_position', at.lat, at.lng, trail && JSON.stringify(trail));
+// Décale tous les pouvoirs dans le passé, positions retenues comprises.
+const powersAgo = (seconds) => db.query(`
+  update public.powers set used_at = used_at - make_interval(secs => $1), until_at = until_at - make_interval(secs => $1),
+    state = (select coalesce(jsonb_object_agg(key, case
+      when jsonb_typeof(value) = 'object' then value || jsonb_build_object('at', (value ->> 'at')::float8 - $1::float8)
+      when key = 'running_at' then to_jsonb((value #>> '{}')::float8 - $1::float8) else value end), '{}') from jsonb_each(state))`, [seconds]);
+const north = (m) => point(here.lat + m / 111320, here.lng);
+const told = async (event) => (await events(event)).map((m) => m.payload);
+const forget = () => db.exec('delete from realtime.messages');
+
+test('agents : choisis au salon, tirés au sort sinon, figés en partie', async () => {
+  await readyGame(2, 3, 4);
+  assert.equal((await call(2, 'set_agent', 'dragon')).error, 'invalid_settings');
+  assert.equal(player(await call(2, 'set_agent', 'rabbit'), 2).agent, 'rabbit');
+  const lobby = await launch();
+  assert.equal(player(lobby, 2).agent, 'rabbit');
+  assert.ok(lobby.players.every((p) => ['phantom', 'watcher', 'scout', 'rabbit'].includes(p.agent)));
+  assert.equal((await call(2, 'set_agent', 'scout')).error, 'already_started');
+  assert.equal((await power(2)).error, 'unavailable'); // avant le départ
+});
+
+test('agents : recharge, ultime unique, remis à neuf au salon', async () => {
+  await agentGame({ 1: 'watcher', 2: 'phantom' });
+  const first = await power(2);
+  assert.equal(first.error, undefined);
+  assert.ok(first.power.ability_until < first.power.ready_at);
+  assert.equal((await power(2)).error, 'not_ready');
+  await powersAgo(301);
+  assert.equal((await power(2)).error, undefined);
+  assert.equal((await power(2, true)).power.ultimate_used, true);
+  await powersAgo(301);
+  assert.equal((await power(2, true)).error, 'not_ready');
+  assert.equal((await power(1, false, point(95, 0))).error, 'unavailable');
+  await call(1, 'stop_game');
+  assert.equal((await db.query('select * from public.powers')).rows.length, 0);
+});
+
+test('Fantom fugitif : cercle doublé, puis révélation annulée pour toute l’équipe', async () => {
+  await agentGame({ 2: 'phantom' }, 9.8);
+  await power(2);
+  await powersAgo(20);
+  await ago(10.1);
+  const seen = (lobby, user) => lobby.signatures.find((s) => s.player_id === users[user]);
+  assert.equal(seen(await call(2, 'send_signature', 1, here.lat, here.lng), 2).radius, 300);
+  assert.equal(seen(await call(4, 'send_signature', 1, here.lat, here.lng), 4).radius, 150);
+  await power(2, true);
+  await ago(15.1);
+  for (const user of [2, 4]) {
+    const lobby = await call(user, 'send_signature', 2, here.lat, here.lng);
+    assert.deepEqual(lobby.signatures.map((s) => s.index), [1, 1]);
+  }
+  await ago(20.1);
+  assert.equal(seen(await call(4, 'send_signature', 3, here.lat, here.lng), 4).index, 3);
+});
+
+test('Fantom chasseur : direction du plus proche, puis un cercle par fugitif', async () => {
+  const id = await agentGame({ 1: 'phantom' });
+  assert.equal((await items(2)).track, null);
+  await power(1);
+  assert.equal((await items(2)).track.every, 4000);
+  assert.equal((await items(3)).track, null);
+  await forget();
+  await report(2, north(300));
+  await report(4, north(-100));
+  await report(2, north(290));
+  assert.deepEqual((await told('heading')).map((h) => h.bearing), [0, 180]);
+  await powersAgo(20);
+  await power(1, true);
+  await forget();
+  for (const user of [2, 2, 4]) await report(user, north(400));
+  const seen = await events('contact');
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].topic, await topic(id, 'hunter'));
+  assert.equal(seen[0].payload.radius, 100);
+  assert.ok(meters(seen[0].payload.center, north(400)) <= 86);
+  assert.equal((await report(2)).track, null);
+});
+
+test('Eliott : l’alarme sonne pour son camp, sans se trahir', async () => {
+  const id = await agentGame({ 1: 'watcher', 2: 'watcher', 3: 'scout' });
+  await power(2);
+  assert.equal((await items(4)).sensors.length, 1);
+  const hunter = await items(1);
+  assert.deepEqual([hunter.sensors, hunter.track.every], [[], 15000]);
+  await forget();
+  assert.deepEqual(await report(1, north(250)), { track: hunter.track, spotted: false, ran: null });
+  assert.equal((await told('alarm')).length, 0);
+  assert.equal((await report(1, north(150))).spotted, false);
+  const [alarm] = await events('alarm');
+  assert.equal(alarm.topic, await topic(id, 'fugitive'));
+  assert.deepEqual(Object.keys(alarm.payload), ['sensor']);
+  // Un drone qui passe dessus la dévoile, pas un drone lancé de l'autre côté.
+  await power(3, false, north(-600), 180);
+  assert.deepEqual((await items(1)).sensors, []);
+  await db.exec("delete from public.powers where effect = 'band'");
+  await power(3, false, north(-600), 0);
+  assert.equal((await items(1)).sensors[0].ours, false);
+});
+
+test('Eliott : caméras piratées et confinement', async () => {
+  await agentGame({ 1: 'watcher', 2: 'watcher' });
+  await power(2, true);
+  await forget();
+  assert.equal((await report(3)).spotted, true);
+  assert.equal((await told('contact'))[0].player_id, users[3]);
+  await powersAgo(60);
+
+  await power(1, true);
+  assert.equal((await items(2)).sensors[0].kind, 'confine');
+  assert.equal((await report(2)).spotted, false);
+  await powersAgo(21);
+  assert.equal((await report(4, north(180))).track, null); // sorti à temps
+  const seen = [];
+  for (const m of [100, 400, 500]) seen.push(await report(2, north(m)));
+  assert.deepEqual(seen.map((r) => r.spotted), [true, true, true]);
+  assert.equal(seen[2].track, null);
+});
+
+test('Éclaireur : bande de 100 m, déconnexion et pistage', async () => {
+  await agentGame({ 1: 'scout', 2: 'scout' });
+  assert.equal((await power(1)).error, 'unavailable'); // sans direction
+  await power(1, false, here, 90);
+  const east = (m, n = 0) => point(here.lat + n / 111320, here.lng + m / (111320 * Math.cos((here.lat * Math.PI) / 180)));
+  assert.equal((await report(2, east(700, 45))).spotted, true);
+  assert.equal((await report(2, east(700, 90))).spotted, true); // repéré jusqu'au bout
+  assert.deepEqual(await report(4, east(-100)), { track: null, spotted: false, ran: null });
+  await powersAgo(20);
+
+  await power(1, true);
+  assert.equal((await items(4)).track.trail, true);
+  await forget();
+  await report(4, here, [1, 2, 3].map((minutes) => ({ ...north(minutes * 100), minutes })));
+  const trail = await told('contact');
+  assert.deepEqual(trail.map((c) => c.minutes_ago), [1, 2, 3]);
+  assert.ok(meters(trail[2].center, north(300)) <= 35);
+  await power(2, true);
+  assert.equal((await items(2)).track, null);
+  await ago(10.1);
+  assert.deepEqual((await call(2, 'send_signature', 1, here.lat, here.lng)).signatures, []);
+  assert.ok(await touch(1, 2, 900)); // toujours capturable
+});
+
+test('Lapin fugitif : courir efface les cercles, puis le Grand Show', async () => {
+  await agentGame({ 2: 'rabbit' }, 10.1);
+  await call(4, 'send_signature', 1, here.lat, here.lng);
+  await power(2);
+  await report(2);
+  await powersAgo(5);
+  assert.equal((await report(2, north(6))).spotted, false); // il marche
+  assert.equal((await call(1, 'get_lobby')).signatures.length, 1);
+  await powersAgo(5);
+  assert.equal((await report(2, north(21))).spotted, true);
+  assert.deepEqual((await call(1, 'get_lobby')).signatures, []);
+  assert.deepEqual((await call(2, 'send_signature', 1, here.lat, here.lng)).signatures, []);
+  await powersAgo(60);
+  await ago(15.1);
+  assert.equal((await call(4, 'send_signature', 2, here.lat, here.lng)).signatures.length, 1);
+
+  await power(2, true);
+  let at = 0;
+  const run = async (times) => {
+    let last;
+    for (let i = 0; i < times; i++) {
+      await powersAgo(5);
+      last = await report(2, north((at += 15)));
+    }
+    return last;
+  };
+  const ruledOut = async () => (await items(2)).zones.filter((z) => z.ruled_out).length;
+  await report(2, north(0));
+  assert.equal((await run(5)).ran, 25);
+  assert.equal(await ruledOut(), 0);
+  await run(1);
+  assert.equal(await ruledOut(), 1);
+  await run(6);
+  await ago(20.1);
+  assert.equal((await call(4, 'send_signature', 3, here.lat, here.lng)).signatures[0].radius, 225);
+  await run(12);
+  assert.ok((await items(1)).track);
+  assert.equal((await report(1)).spotted, true);
+});
+
+test('Lapin chasseur : 150 m de course donnent un scan, la battue repère à l’arrêt', async () => {
+  await agentGame({ 1: 'rabbit' });
+  await power(1);
+  for (let i = 0; i <= 10; i++) {
+    await powersAgo(5);
+    await report(1, north(i * 15.5));
+  }
+  assert.equal((await items(1)).track, null);
+  await forget();
+  await report(2);
+  assert.equal((await told('contact'))[0].radius, 150);
+  await powersAgo(60);
+  await power(1, true);
+  await report(2);
+  await powersAgo(5);
+  assert.equal((await report(2, north(20))).spotted, false);
+  await powersAgo(5);
+  assert.equal((await report(2, north(22))).spotted, true);
+});
+
+test('agents : un capturé perd ses pouvoirs et ne renseigne plus personne', async () => {
+  await agentGame({ 1: 'watcher', 2: 'watcher' });
+  await power(2);
+  await power(1);
+  await call(1, 'capture', await touch(1, 2, 950));
+  assert.deepEqual(Object.keys(await items(2)).sort(), ['items', 'missions', 'voice']);
+  assert.equal((await power(2, true)).error, 'unavailable');
+  assert.equal((await report(2)).track, null);
+  assert.equal((await items(1)).track, null);
+  await assert.rejects(as(1, 'select * from public.powers'), /permission denied/);
+  await assert.rejects(as(1, 'select private.is_offline(auth.uid())'), /permission denied/);
 });

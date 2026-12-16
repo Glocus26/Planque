@@ -10,6 +10,12 @@ interface GameAlerts {
 
     /** Un adversaire est à portée : une capture est possible. */
     fun contact()
+
+    /** Une alarme de son camp sonne, ou un confinement se referme. */
+    fun alarm()
+
+    /** Le joueur vient d'être repéré par un pouvoir. */
+    fun spotted()
     fun captured()
     fun gameOver()
 }

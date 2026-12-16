@@ -103,8 +103,14 @@ class GameSession @Inject constructor(
         return Running(joined.lobby.id, joined.ownId, self.role, timeline, joined.lobby.zone)
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun trackOwnPosition(game: Running) {
-        locations.track(game.role.interval).collect { event ->
+        // Certains pouvoirs regardent si le joueur court ou s'arrête : il faut des points rapprochés.
+        val intervals = items.state.map { state ->
+            val closely = state.items?.tracking?.let { it.everyMillis <= CLOSE_REPORTS }
+            if (closely == true) CLOSE_INTERVAL else game.role.interval
+        }.distinctUntilChanged()
+        intervals.flatMapLatest(locations::track).collect { event ->
             when (event) {
                 is LocationTracker.Event.Moved -> {
                     val wasOutside = _state.value.outsideZone
@@ -215,6 +221,8 @@ class GameSession @Inject constructor(
         }
 
     private companion object {
+        const val CLOSE_REPORTS = 5_000L
+        const val CLOSE_INTERVAL = 2_500L
         const val MIN_MOVE_METERS = 10.0
         const val MAX_ZONE_ERROR_METERS = 40f
         const val HEARTBEAT = 60_000L

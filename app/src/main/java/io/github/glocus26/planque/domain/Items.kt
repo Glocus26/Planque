@@ -29,6 +29,9 @@ data class TeamItems(
     val missions: List<Mission> = emptyList(),
     val zones: List<ExtractionZone> = emptyList(),
     val encounters: List<Encounter> = emptyList(),
+    val power: Power? = null,
+    val sensors: List<Sensor> = emptyList(),
+    val tracking: Tracking? = null,
 )
 
 enum class ItemError {
@@ -40,6 +43,10 @@ enum class ItemError {
     /** Le même effet attend déjà la prochaine révélation. */
     ALREADY_ACTIVE,
     UNAVAILABLE,
+
+    /** La capacité se recharge, ou l'ultime a déjà servi. */
+    NOT_READY,
+    POWER_UNAVAILABLE,
 
     /** Le contact est rompu, ou trop de codes faux. */
     NO_CONTACT,
@@ -76,6 +83,12 @@ interface ItemRepository {
 
     /** Répond à une recherche adverse. Le serveur brouille [position] avant d'en dire quoi que ce soit. */
     suspend fun answerProbe(probeId: String, position: GeoPoint)
+
+    /** [bearing] : seulement pour un pouvoir qui vise une direction. */
+    suspend fun usePower(ultimate: Boolean, probeId: String, position: GeoPoint, bearing: Int?): ItemAnswer
+
+    /** Pendant un [Tracking]. null si le serveur n'a pas répondu. */
+    suspend fun reportPosition(position: GeoPoint, trail: List<PastPosition>): PositionAnswer?
 }
 
 /** Endroits de la zone où l'on peut aller à pied. */

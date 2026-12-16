@@ -32,6 +32,7 @@ class GameSessionTest {
     private val positions = MutableSharedFlow<Event>(replay = 1)
     private val incoming = MutableSharedFlow<TeamPosition>()
     private val sent = mutableListOf<GeoPoint>()
+    private val rounds = mutableListOf<Int>()
     private val alerts = mutableListOf<String>()
 
     private fun running(role: Role): GameState.Joined {
@@ -50,8 +51,9 @@ class GameSessionTest {
     private fun TestScope.session() = GameSession(
         games = games,
         locations = { positions },
-        team = { _, _, _, outgoing ->
+        team = { _, round, _, _, outgoing ->
             channelFlow {
+                rounds += round
                 launch { outgoing.collect { sent += it } }
                 incoming.collect { send(it) }
             }
@@ -89,6 +91,20 @@ class GameSessionTest {
         assertEquals((1..8).map { "signature $it" }, games.requests)
         assertEquals("over", alerts.last())
         assertFalse(session.state.value.running)
+    }
+
+    @Test
+    fun `follows its team to the new channel without stopping`() = runTest {
+        val session = session()
+        val run = launch { session.run() }
+        runCurrent()
+        val game = running(Role.FUGITIVE)
+        games.state.value = game.copy(lobby = game.lobby.copy(teamRound = 1))
+        runCurrent()
+        assertEquals(listOf(0, 1), rounds)
+        assertTrue(session.state.value.running)
+        assertTrue(alerts.isEmpty())
+        run.cancel()
     }
 
     @Test

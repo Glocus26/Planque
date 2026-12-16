@@ -25,6 +25,7 @@ data class LobbyDto(
     val signatures: List<SignatureDto> = emptyList(),
     @SerialName("ended_at") val endedAt: Long? = null,
     val winner: RoleDto? = null,
+    @SerialName("team_round") val teamRound: Int = 0,
 ) {
     fun toDomain(): Lobby = Lobby(
         id = id,
@@ -45,6 +46,7 @@ data class LobbyDto(
         signatures = signatures.map { it.toDomain() },
         endedAt = endedAt,
         winner = winner?.toDomain(),
+        teamRound = teamRound,
     )
 }
 

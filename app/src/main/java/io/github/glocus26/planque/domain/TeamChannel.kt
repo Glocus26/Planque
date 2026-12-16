@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.Flow
 fun interface TeamChannel {
 
     /** Envoie [outgoing] et reçoit ce qui concerne le camp, tant que le flux est collecté. */
-    fun exchange(gameId: String, ownId: String, role: Role, outgoing: Flow<GeoPoint>): Flow<TeamEvent>
+    fun exchange(gameId: String, round: Int, ownId: String, role: Role, outgoing: Flow<GeoPoint>): Flow<TeamEvent>
 }
 
 sealed interface TeamEvent {

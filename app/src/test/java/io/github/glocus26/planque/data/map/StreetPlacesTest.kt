@@ -30,11 +30,11 @@ class StreetPlacesTest {
         return StreetPlaces(store, StandardTestDispatcher(testScheduler), Random(1))
     }
 
-    /** Des rues d'un bord à l'autre de la tuile, tous les seizièmes. */
-    private fun grid(streetClass: String) = tile(
+    /** Des rues d'un bord à l'autre de la tuile, tous les seizièmes par défaut. */
+    private fun grid(streetClass: String, gap: Int = 256) = tile(
         "transportation",
         mapOf("class" to streetClass),
-        (0..4096 step 256).map { y -> listOf(0 to y, 4096 to y) },
+        (0..4096 step gap).map { y -> listOf(0 to y, 4096 to y) },
     )
 
     @Test
@@ -69,6 +69,14 @@ class StreetPlacesTest {
         assertTrue(found.all { it in zone })
         val closest = found.indices.minOf { i -> found.indices.filter { it != i }.minOf { found[i].distanceTo(found[it]) } }
         assertTrue("écart $closest", closest >= 80)
+    }
+
+    @Test
+    fun `packs a small zone down to the smallest gap`() = runTest {
+        val small = Zone.Circle(center, 100)
+        val found = places(grid("minor", gap = 64)).find(small, 19)
+        assertEquals(19, found.size)
+        assertTrue(found.all { a -> found.all { b -> a == b || a.distanceTo(b) >= 30 } })
     }
 
     @Test

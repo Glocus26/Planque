@@ -2,6 +2,7 @@ package io.github.glocus26.planque.domain
 
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapNotNull
@@ -123,6 +125,7 @@ class GameSession @Inject constructor(
         }
     }
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun shareWithTeam(game: Running) = coroutineScope {
         launch {
             while (true) {
@@ -132,7 +135,10 @@ class GameSession @Inject constructor(
                 }
             }
         }
-        team.exchange(game.gameId, game.ownId, game.role, usefulPositions(game.role)).collect { event ->
+        val rounds = games.state.mapNotNull { (it as? GameState.Joined)?.lobby?.teamRound }.distinctUntilChanged()
+        rounds.flatMapLatest { round ->
+            team.exchange(game.gameId, round, game.ownId, game.role, usefulPositions(game.role))
+        }.collect { event ->
             if (event !is TeamPosition) {
                 // Sans retenir les positions pendant les échanges avec le serveur.
                 launch { items.on(event) }

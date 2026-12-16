@@ -66,7 +66,7 @@
         <item name="android:fontFamily">@font/inter_semibold</item>
         <item name="android:textSize">15sp</item>
         <item name="android:letterSpacing">0</item>
-        <item name="android:textColor">@color/text_primary</item>
+        <item name="android:textColor">@color/glass_button_text</item>
         <item name="cornerRadius">18dp</item>
     </style>
     <style name="Button.Planque.Talk" parent="Button.Planque.Primary">

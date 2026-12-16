@@ -35,7 +35,7 @@ class GameViewModelTest {
     private fun viewModel(): GameViewModel {
         val clock = ServerClock(elapsed = { 0 }, fallback = { now })
         val items = GameItems(itemServer, clock, SilentAlerts)
-        val session = GameSession(games, { emptyFlow() }, { _, _, _, _ -> emptyFlow() }, clock, SilentAlerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()), items)
+        val session = GameSession(games, { emptyFlow() }, { _, _, _, _, _ -> emptyFlow() }, clock, SilentAlerts, VoiceChat(games, FakeVoiceLink(), FakeVoiceCues()), items)
         return GameViewModel(games, session, items, clock)
     }
 

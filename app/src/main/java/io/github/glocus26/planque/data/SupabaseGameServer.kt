@@ -129,9 +129,14 @@ class SupabaseGameServer(url: String, publishableKey: String) : GameServer {
         }
     }
 
-    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage> = channelFlow {
+    override fun team(
+        gameId: String,
+        round: Int,
+        role: String,
+        outgoing: Flow<JsonObject>,
+    ): Flow<TeamMessage> = channelFlow {
         realtime.use { client ->
-            val channel = client.channel("team:$gameId:$role") { isPrivate = true }
+            val channel = client.channel("team:$gameId:$round:$role") { isPrivate = true }
             fun receive(event: String, read: (JsonObject) -> TeamMessage) {
                 launch { channel.broadcastFlow<JsonObject>(event).collect { send(read(it)) } }
             }

@@ -23,8 +23,14 @@ class OnlineTeamChannel @Inject constructor(private val server: GameServer) : Te
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    override fun exchange(gameId: String, ownId: String, role: Role, outgoing: Flow<GeoPoint>): Flow<TeamEvent> =
-        server.team(gameId, RoleDto.of(role).wire, outgoing.map { encode(ownId, it) }).mapNotNull(::decode)
+    override fun exchange(
+        gameId: String,
+        round: Int,
+        ownId: String,
+        role: Role,
+        outgoing: Flow<GeoPoint>,
+    ): Flow<TeamEvent> =
+        server.team(gameId, round, RoleDto.of(role).wire, outgoing.map { encode(ownId, it) }).mapNotNull(::decode)
 
     private fun encode(ownId: String, point: GeoPoint): JsonObject =
         json.encodeToJsonElement(PositionDto(ownId, shorten(point.latitude), shorten(point.longitude))).jsonObject

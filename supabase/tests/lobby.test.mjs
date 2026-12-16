@@ -319,11 +319,32 @@ test('le départ d’un fugitif efface sa révélation', async () => {
   assert.deepEqual((await call(1, 'get_lobby')).signatures, []);
 });
 
+// Le nom du canal d'un camp au tour en cours.
+async function topic(id, role) {
+  const { rows } = await db.query('select team_round from public.games where id = $1', [id]);
+  return `team:${id}:${rows[0].team_round}:${role}`;
+}
+
+test('un ancien abonnement n’entend plus rien après un changement de camp ou un départ', async () => {
+  const { id } = await readyGame(2, 3);
+  const before = await topic(id, 'hunter');
+  await call(1, 'set_player_role', users[2], 'hunter');
+  assert.notEqual(await topic(id, 'hunter'), before);
+  await call(1, 'set_player_role', users[2], 'fugitive');
+  await launch();
+  const playing = await topic(id, 'fugitive');
+  assert.equal((await call(2, 'get_lobby')).team_round, Number(playing.split(':')[2]));
+  await call(3, 'leave_game');
+  assert.notEqual(await topic(id, 'fugitive'), playing);
+  assert.equal((await as(2, 'select private.can_use_team($1) as ok', [playing]))[0].ok, false);
+  assert.equal((await as(2, 'select private.can_use_team($1) as ok', [await topic(id, 'fugitive')]))[0].ok, true);
+});
+
 test('chaque camp a son canal, seulement pendant la partie', async () => {
   const { id } = await readyGame(2);
-  const send = (user, role) =>
-    as(user, "insert into realtime.messages (topic, extension) values ('x', 'broadcast')", [], `team:${id}:${role}`);
-  const read = (user, role) => as(user, 'select * from realtime.messages', [], `team:${id}:${role}`);
+  const send = async (user, role) =>
+    as(user, "insert into realtime.messages (topic, extension) values ('x', 'broadcast')", [], await topic(id, role));
+  const read = async (user, role) => as(user, 'select * from realtime.messages', [], await topic(id, role));
   await assert.rejects(send(1, 'hunter'), /row-level security/);
   await launch();
   await send(1, 'hunter');
@@ -413,7 +434,7 @@ test('objets : un ramassage reste secret pour l’autre camp jusqu’à ce qu’
   const answer = await pick(2, radar);
   assert.equal(answer.picked, 'radar');
   assert.equal(answer.items.find((i) => i.id === radar.id).mine, true);
-  assert.deepEqual((await events('items')).map((m) => m.topic), [`team:${id}:fugitive`]);
+  assert.deepEqual((await events('items')).map((m) => m.topic), [await topic(id, 'fugitive')]);
   assert.equal((await db.query('select 1 from realtime.messages')).rows.length, 1);
 
   assert.ok(!ids(await call(4, 'get_items')).includes(radar.id));
@@ -462,7 +483,7 @@ test('radar : un cercle par adversaire proche, jamais sa position', async () => 
   assert.equal((await call(3, 'use_item', radar.id, probe(1), here.lat, here.lng)).error, 'unavailable');
   const used = await call(1, 'use_item', radar.id, probe(1), here.lat, here.lng);
   assert.ok(!ids(used).includes(radar.id));
-  assert.deepEqual(await events('probe'), [{ topic: `team:${id}:fugitive`, payload: { id: probe(1) } }]);
+  assert.deepEqual(await events('probe'), [{ topic: await topic(id, 'fugitive'), payload: { id: probe(1) } }]);
 
   const near = point(48.851, 2.35);
   await call(3, 'answer_probe', probe(1), near.lat, near.lng); // même camp
@@ -473,7 +494,7 @@ test('radar : un cercle par adversaire proche, jamais sa position', async () => 
   await call(2, 'answer_probe', probe(1), near.lat, near.lng);
   const contacts = await events('contact');
   assert.equal(contacts.length, 1);
-  assert.equal(contacts[0].topic, `team:${id}:hunter`);
+  assert.equal(contacts[0].topic, await topic(id, 'hunter'));
   assert.notDeepEqual(contacts[0].payload.center, near);
   assert.ok(meters(contacts[0].payload.center, near) < contacts[0].payload.radius);
 });
@@ -572,7 +593,7 @@ test('mission discrète : agrandit un cercle par réussite, sans prévenir les c
   assert.equal((await finish(2, second)).reward, 'wide');
   assert.equal((await finish(4, first)).error, 'unavailable');
   const { rows } = await db.query('select distinct topic from realtime.messages');
-  assert.deepEqual(rows.map((r) => r.topic), [`team:${id}:fugitive`]);
+  assert.deepEqual(rows.map((r) => r.topic), [await topic(id, 'fugitive')]);
 
   const radius = async (user, index) =>
     (await call(user, 'send_signature', index, here.lat, here.lng)).signatures.find((s) => s.player_id === users[user]).radius;
@@ -590,14 +611,14 @@ test('mission publique : au premier camp, et les deux l’apprennent', async () 
   const [first, second] = await missions('public');
   assert.equal((await finish(1, first)).reward, 'scan');
   assert.equal((await finish(2, first)).error, 'unavailable');
-  assert.deepEqual((await events('mission')).map((m) => m.topic).sort(), [`team:${id}:fugitive`, `team:${id}:hunter`]);
+  assert.deepEqual((await events('mission')).map((m) => m.topic).sort(), [await topic(id, 'fugitive'), await topic(id, 'hunter')]);
   assert.ok(!(await missionIds(2)).includes(first.id));
 
   const [{ payload }] = await events('probe');
   const far = point(48.86, 2.35);
   await call(2, 'answer_probe', payload.id, far.lat, far.lng);
   const [contact] = await events('contact');
-  assert.equal(contact.topic, `team:${id}:hunter`);
+  assert.equal(contact.topic, await topic(id, 'hunter'));
   assert.equal(contact.payload.radius, 150);
   assert.ok(meters(contact.payload.center, far) < 150);
 
@@ -653,7 +674,7 @@ test('capture : contact à portée, puis le code du fugitif', async () => {
 
   const code = await touch(1, 2, 3, point(48.8503, 2.35));
   assert.match(code, /^\d{4}$/);
-  assert.deepEqual((await events('touch')).map((m) => m.topic).sort(), [`team:${id}:fugitive`, `team:${id}:hunter`]);
+  assert.deepEqual((await events('touch')).map((m) => m.topic).sort(), [await topic(id, 'fugitive'), await topic(id, 'hunter')]);
   const [seen] = (await items(1)).contacts;
   assert.equal(seen.player_id, users[2]);
   assert.equal(seen.code, null); // jamais donné au chasseur
@@ -670,8 +691,8 @@ test('capture : contact à portée, puis le code du fugitif', async () => {
   assert.equal(lobby.winner, null);
 
   // Hors jeu : ni position de l'équipe, ni action, ni révélation.
-  assert.deepEqual((await as(2, 'select private.can_use_team($1) as ok', [`team:${id}:fugitive`]))[0], { ok: false });
-  assert.equal((await as(4, 'select private.can_use_team($1) as ok', [`team:${id}:fugitive`]))[0].ok, true);
+  assert.deepEqual((await as(2, 'select private.can_use_team($1) as ok', [await topic(id, 'fugitive')]))[0], { ok: false });
+  assert.equal((await as(4, 'select private.can_use_team($1) as ok', [await topic(id, 'fugitive')]))[0].ok, true);
   await ago(10.2);
   assert.equal((await call(2, 'send_signature', 1, here.lat, here.lng)).error, 'invalid_signature');
 
@@ -715,7 +736,7 @@ test('infecté : un seul chasseur au départ, et chaque capturé le devient', as
   for (const victim of prey) {
     await noPause();
     await call(zero, 'capture', await touch(zero, victim, n++));
-    assert.equal((await as(victim, 'select private.can_use_team($1) as ok', [`team:${id}:hunter`]))[0].ok, true);
+    assert.equal((await as(victim, 'select private.can_use_team($1) as ok', [await topic(id, 'hunter')]))[0].ok, true);
   }
   const over = await call(1, 'get_lobby');
   assert.equal(over.winner, 'hunter');
@@ -757,7 +778,8 @@ test('extraction : fermée avant la moitié de la chasse, gagnée en tenant la v
   assert.deepEqual((await items(4)).zones.filter((z) => z.ruled_out).map((z) => z.id), [fake.id]);
   assert.ok((await items(1)).zones.every((z) => !z.ruled_out));
   const heard = await events('extraction');
-  assert.ok(heard.filter((m) => m.topic === `team:${id}:hunter`).every((m) => !m.payload.zone_id));
+  const hunters = await topic(id, 'hunter');
+  assert.ok(heard.filter((m) => m.topic === hunters).every((m) => !m.payload.zone_id));
 
   await hold(2, real);
   for (let i = 0; i < 6; i++) { await tenSeconds(); await hold(i % 2 ? 2 : 4, real); }

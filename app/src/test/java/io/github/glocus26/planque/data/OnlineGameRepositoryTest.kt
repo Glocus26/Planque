@@ -248,6 +248,6 @@ private class FakeGameServer : GameServer {
         return reply
     }
     override fun events(gameId: String, userId: String): Flow<GameServerEvent> = events.receiveAsFlow()
-    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage> = emptyFlow()
+    override fun team(gameId: String, round: Int, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage> = emptyFlow()
     override suspend fun voiceAccess(): VoiceAccess = throw NoGameServerException()
 }

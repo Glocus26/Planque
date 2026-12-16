@@ -21,7 +21,7 @@ interface GameServer {
     fun events(gameId: String, userId: String): Flow<GameServerEvent>
 
     /** Suit le canal d'un camp tant que le flux est collecté. Les positions [outgoing] attendent la connexion. */
-    fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage>
+    fun team(gameId: String, round: Int, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage>
 
     /**
      * Accès au salon vocal du moment : celui de la partie, puis celui du camp une fois lancée.
@@ -60,6 +60,6 @@ object NoGameServer : GameServer {
     override suspend fun signIn(): String = throw NoGameServerException()
     override suspend fun call(function: String, parameters: JsonObject): JsonObject = throw NoGameServerException()
     override fun events(gameId: String, userId: String): Flow<GameServerEvent> = emptyFlow()
-    override fun team(gameId: String, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage> = emptyFlow()
+    override fun team(gameId: String, round: Int, role: String, outgoing: Flow<JsonObject>): Flow<TeamMessage> = emptyFlow()
     override suspend fun voiceAccess(): VoiceAccess = throw NoGameServerException()
 }

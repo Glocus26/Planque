@@ -65,18 +65,17 @@ class StreetPlaces(
     private fun spread(candidates: List<GeoPoint>, count: Int, zone: Zone): List<GeoPoint> {
         val shuffled = candidates.shuffled(random)
         var spacing = sqrt(zone.bounds.widthMeters * zone.bounds.heightMeters / maxOf(count, 1))
-        var chosen = emptyList<GeoPoint>()
-        while (spacing >= MIN_SPACING_METERS) {
-            chosen = buildList {
+        while (true) {
+            spacing = maxOf(spacing, MIN_SPACING_METERS)
+            val chosen = buildList<GeoPoint> {
                 for (candidate in shuffled) {
                     if (size == count) break
                     if (none { it.distanceTo(candidate) < spacing }) add(candidate)
                 }
             }
-            if (chosen.size == count) break
+            if (chosen.size == count || spacing == MIN_SPACING_METERS) return chosen
             spacing *= 0.8
         }
-        return chosen
     }
 
     private companion object {
@@ -85,8 +84,8 @@ class StreetPlaces(
         /** Sans les grands axes, ni les voies de service, souvent privées. */
         val WALKABLE = setOf("path", "pedestrian", "minor", "track")
 
-        /** Environ 20 m sous nos latitudes. */
-        const val STEP = 1.0 / 80
+        /** Environ 10 m sous nos latitudes. */
+        const val STEP = 1.0 / 160
         const val MIN_SPACING_METERS = 30.0
     }
 }

@@ -54,6 +54,8 @@ data class Lobby(
     /** Victoire avant la fin du temps. */
     val endedAt: Long? = null,
     val winner: Role? = null,
+    /** Change avec la composition des camps. Chaque tour a son canal d'équipe. */
+    val teamRound: Int = 0,
 ) {
     val timeline: Timeline? get() = startedAt?.let { Timeline(it, settings, endedAt) }
 

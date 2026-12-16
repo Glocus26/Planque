@@ -123,12 +123,14 @@ class GameFragment : Fragment(R.layout.fragment_game) {
             when (phase) {
                 is Phase.HeadStart -> R.string.game_release
                 is Phase.Hunt -> R.string.game_end
-                Phase.Over ->
-                    if (game.lobby.result == Role.HUNTER) R.string.game_hunters_win else R.string.game_fugitives_win
+                Phase.Over -> R.string.game_over
             },
         )
-        binding.mainTimer.isVisible = phase != Phase.Over
-        binding.mainTimer.text = DateUtils.formatElapsedTime(state.remainingSeconds)
+        binding.mainTimer.text = when {
+            phase != Phase.Over -> DateUtils.formatElapsedTime(state.remainingSeconds)
+            game.lobby.result == Role.HUNTER -> getString(R.string.game_hunters_win)
+            else -> getString(R.string.game_fugitives_win)
+        }
         binding.reveal.isVisible = state.nextRevealSeconds != null
         binding.revealTimer.text = DateUtils.formatElapsedTime(state.nextRevealSeconds ?: 0)
 

@@ -184,6 +184,7 @@
         <item name="android:layout_width">48dp</item>
         <item name="android:layout_height">48dp</item>
         <item name="glassPressable">true</item>
+        <item name="glassFrost">3dp</item>
     </style>
 
     <!-- Carte -->

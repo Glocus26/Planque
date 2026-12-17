@@ -35,8 +35,8 @@ android {
         applicationId = "com.ddc.traque"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.18.0"
+        versionCode = 21
+        versionName = "0.18.1"
 
         // Les téléphones. Les PC et émulateurs x86 ne servent qu'au développement.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }

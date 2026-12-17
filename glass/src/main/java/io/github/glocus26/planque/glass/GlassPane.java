@@ -39,6 +39,8 @@ final class GlassPane implements ViewTreeObserver.OnPreDrawListener, View.OnAtta
     float frost;
     float bevel;
     float density = 1f;
+    /** Panneau épais, ou bouton lisse. */
+    boolean raised;
     private int tint;
     private final Paint flatPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
@@ -241,13 +243,14 @@ final class GlassPane implements ViewTreeObserver.OnPreDrawListener, View.OnAtta
             s.setFloatUniform("size", w, h);
             s.setFloatUniform("radius", g.radiusFor(w, h));
             s.setFloatUniform("height", bevel);
-            s.setFloatUniform("amount", bevel * 1.6f);
-            s.setFloatUniform("chroma", 0.9f);
+            s.setFloatUniform("amount", bevel * (g.raised ? 1.6f : 0.6f));
+            s.setFloatUniform("chroma", g.raised ? 0.5f : 0f);
+            s.setFloatUniform("relief", g.raised ? 1f : 0f);
             s.setFloatUniform("saturation", 1.7f);
             int tint = g.tintOverPanel();
             s.setFloatUniform("tint", Color.red(tint) / 255f, Color.green(tint) / 255f,
                     Color.blue(tint) / 255f, Color.alpha(tint) / 255f);
-            s.setFloatUniform("rimWidth", 1.5f * g.density);
+            s.setFloatUniform("rimWidth", (g.raised ? 1.5f : 1.2f) * g.density);
             s.setFloatUniform("rimWhite", 0.12f);
             s.setFloatUniform("shine", 1f);
             float blur = Math.max(BLUR_DP * g.density, g.frostOverPanel());

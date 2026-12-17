@@ -22,6 +22,7 @@ final class GlassShader {
             "uniform float rimWidth;\n" +
             "uniform float rimWhite;\n" +     // 0 : reflet couleur du fond ; 1 : reflet blanc
             "uniform float shine;\n" +
+            "uniform float relief;\n" +       // 1 : panneau épais ; 0 : bouton lisse
             "float sdRR(float2 c, float2 hs, float r) {\n" +
             "  float2 q = abs(c) - (hs - float2(r));\n" +
             "  return length(max(q, 0.0)) - r + min(max(q.x, q.y), 0.0);\n" +
@@ -59,17 +60,22 @@ final class GlassShader {
             "  col = mix(float3(l), col, saturation);\n" +
             "  col = mix(col, tint.rgb, tint.a);\n" +
             // Épaisseur : le bord capte la lumière du fond (multiplicatif, donc coloré).
-            "  col *= 1.0 + bord * bord * 0.35 * shine;\n" +
+            "  col *= 1.0 + bord * bord * 0.22 * shine * relief;\n" +
             // Volume : le biseau tourné à l'opposé de la lumière (bas-droite) s'assombrit un peu
             // (idée vue dans PixelLauncherEnhanced, réécrite ici).
             "  float ombre = clamp(dot(n, float2(0.51, 0.86)), 0.0, 1.0);\n" +
-            "  col *= 1.0 - bord * bord * 0.22 * ombre * shine;\n" +
+            "  col *= 1.0 - bord * bord * 0.16 * ombre * shine * relief;\n" +
             // Reflet : fort là où le bord fait face à la lumière (45°) et à l'opposé.
             "  float rim = 1.0 - smoothstep(0.0, rimWidth, inside);\n" +
             "  float face = pow(abs(dot(n, float2(0.7071, 0.7071))), 1.4);\n" +
             "  float3 fond = lire(coord - n * (rimWidth * 3.0)).rgb;\n" +
             "  float3 eclat = mix(clamp(fond * 2.2 + float3(0.06), 0.0, 1.0), float3(1.0), rimWhite);\n" +
-            "  col = mix(col, eclat, rim * (0.18 + 0.82 * face) * 0.9 * shine);\n" +
+            "  float3 epais = mix(col, eclat, rim * (0.18 + 0.82 * face) * 0.9 * shine);\n" +
+            // Bouton : un volume marqué ferait « gonflé ». Un dégradé à peine visible et un fin
+            // liseré éclairé par le haut suffisent.
+            "  float3 lisse = col + float3(0.05 * (0.5 - coord.y / size.y));\n" +
+            "  lisse += float3(rim * (0.07 + 0.17 * clamp(-n.y, 0.0, 1.0)));\n" +
+            "  col = mix(lisse, epais, relief);\n" +
             // Le verre arrondit lui-même ses coins : un fond de vue n'est pas découpé.
             "  float dedans = clamp(0.5 - sd, 0.0, 1.0);\n" +
             "  return half4(half3(clamp(col, 0.0, 1.0)) * dedans, dedans);\n" +

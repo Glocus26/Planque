@@ -29,6 +29,7 @@ public class GlassFrameLayout extends FrameLayout {
         TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.GlassFrameLayout);
         pane.cornerRadius = a.getDimension(R.styleable.GlassFrameLayout_glassCornerRadius, -1f);
         pressable = a.getBoolean(R.styleable.GlassFrameLayout_glassPressable, false);
+        pane.raised = !pressable;
         pane.frost = a.getDimension(R.styleable.GlassFrameLayout_glassFrost, 0f);
         pane.bevel = a.getDimension(R.styleable.GlassFrameLayout_glassBevel,
                 GlassPane.DEFAULT_BEVEL_DP * pane.density);

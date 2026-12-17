@@ -24,6 +24,7 @@
             <io.github.glocus26.planque.glass.GlassFrameLayout
                 style="@style/Glass"
                 android:layout_width="wrap_content"
+                app:glassFrost="3dp"
                 app:glassPressable="true">
 
                 <LinearLayout

@@ -150,9 +150,9 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         val drawn = game.lobby.drawnAt != null
         binding.drawn.isVisible = drawn
         binding.drawn.setLeadingIcon(R.drawable.ic_shuffle, ICON_DP)
-        binding.shuffle.isVisible = game.isHost && game.lobby.settings.mode != GameMode.HIDDEN
-        binding.shuffle.isEnabled = !busy && game.lobby.players.size > 1
-        binding.shuffle.alpha = if (game.lobby.players.size > 1) 1f else 0.5f
+        binding.shuffle.isVisible = game.isHost && game.lobby.settings.mode != GameMode.HIDDEN &&
+            game.lobby.players.size > 1
+        binding.shuffle.isEnabled = !busy
         binding.shuffle.setText(if (drawn) R.string.lobby_redraw else R.string.lobby_shuffle)
     }
 

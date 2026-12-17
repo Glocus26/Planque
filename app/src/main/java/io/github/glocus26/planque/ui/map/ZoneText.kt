@@ -15,6 +15,11 @@ fun Context.describe(zone: Zone): String = when (zone) {
     is Zone.Polygon -> getString(R.string.zone_polygon_summary, decimal(zone.areaSquareMeters / 1_000_000))
 }
 
+/** Ce que le joueur peut faire tant que son téléphone ne sait pas où il est. */
+fun Context.searchingText(satellites: Int): String =
+    if (satellites == 0) getString(R.string.location_searching)
+    else resources.getQuantityString(R.plurals.location_satellites, satellites, satellites)
+
 /** null tant que l'état n'est pas connu. */
 fun Context.describe(status: OfflineMapStatus): String? = when (status) {
     OfflineMapStatus.Unknown -> null

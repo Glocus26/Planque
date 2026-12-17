@@ -7,7 +7,6 @@ import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.view.isVisible
-import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.DialogCardBinding
 import io.github.glocus26.planque.databinding.ViewCardLineBinding
@@ -44,7 +43,7 @@ fun Context.showCard(
 ) {
     val inflater = LayoutInflater.from(this)
     val binding = DialogCardBinding.inflate(inflater)
-    val dialog = MaterialAlertDialogBuilder(this).setView(binding.root).setCancelable(cancelable).create()
+    val popup = Popup(this, binding, cancelable)
 
     binding.cardIcon.setImageResource(icon)
     binding.cardIcon.imageTintList = ColorStateList.valueOf(getColor(color))
@@ -62,10 +61,7 @@ fun Context.showCard(
             lineDetail.isVisible = line.detail != null
             lineDetail.text = line.detail
             line.onClick?.let { action ->
-                root.setOnClickListener {
-                    dialog.dismiss()
-                    action()
-                }
+                root.setOnClickListener { popup.dismiss(action) }
             }
         }
     }
@@ -74,10 +70,7 @@ fun Context.showCard(
         view.isVisible = button != null
         if (button == null) continue
         view.setText(button.text)
-        view.setOnClickListener {
-            dialog.dismiss()
-            button.onClick()
-        }
+        view.setOnClickListener { popup.dismiss(button.onClick) }
     }
-    dialog.show()
+    popup.show(title)
 }

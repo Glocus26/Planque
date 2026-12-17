@@ -7,7 +7,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import io.github.glocus26.planque.data.AndroidCurrentLocation
 import io.github.glocus26.planque.data.NetworkStatus
 import io.github.glocus26.planque.data.map.OpenFreeMapServer
 import io.github.glocus26.planque.data.map.StoredOfflineMaps
@@ -17,6 +16,7 @@ import io.github.glocus26.planque.data.map.TileStore
 import io.github.glocus26.planque.domain.CurrentLocation
 import io.github.glocus26.planque.domain.ItemPlaces
 import io.github.glocus26.planque.domain.OfflineMaps
+import io.github.glocus26.planque.domain.TrackedLocation
 import io.github.glocus26.planque.ui.map.MapEngine
 import java.io.File
 import javax.inject.Singleton
@@ -28,7 +28,7 @@ import okhttp3.OkHttpClient
 abstract class MapModule {
 
     @Binds
-    abstract fun currentLocation(impl: AndroidCurrentLocation): CurrentLocation
+    abstract fun currentLocation(impl: TrackedLocation): CurrentLocation
 
     companion object {
         @Provides

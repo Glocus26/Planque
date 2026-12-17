@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<drawable xmlns:app="http://schemas.android.com/apk/res-auto"
+    class="io.github.glocus26.planque.glass.GlassDrawable"
+    app:glassBevel="12dp"
+    app:glassFlatColor="@color/glass_chip_flat"
+    app:glassFrost="3dp"
+    app:glassTint="@color/glass_chip_tint" />

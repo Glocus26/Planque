@@ -17,12 +17,17 @@
             android:id="@+id/header"
             layout="@layout/view_header" />
 
-        <TextView
-            android:id="@+id/licenses"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:textAppearance="@style/Text.Planque.Detail"
-            android:textIsSelectable="true" />
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            style="@style/Glass.Card"
+            android:layout_marginTop="28dp">
+
+            <TextView
+                android:id="@+id/licenses"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="20dp"
+                android:textAppearance="@style/Text.Planque.Detail"
+                android:textIsSelectable="true" />
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

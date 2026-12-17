@@ -12,18 +12,8 @@
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
         <item name="colorSurfaceContainerHigh">@color/surface</item>
         <item name="elevationOverlayEnabled">false</item>
-        <item name="materialAlertDialogTheme">@style/Dialog.Planque</item>
         <item name="android:windowBackground">@color/night</item>
         <item name="android:textColorHighlight">@color/text_selection</item>
-    </style>
-
-    <style name="Dialog.Planque" parent="ThemeOverlay.Material3.MaterialAlertDialog">
-        <item name="materialAlertDialogTitleTextStyle">@style/Dialog.Planque.Title</item>
-        <item name="android:fontFamily">@font/inter</item>
-        <item name="fontFamily">@font/inter</item>
-    </style>
-    <style name="Dialog.Planque.Title" parent="MaterialAlertDialog.Material3.Title.Text">
-        <item name="android:textAppearance">@style/Text.Planque.Title</item>
     </style>
 
     <style name="Theme.Planque.Splash" parent="Theme.SplashScreen">

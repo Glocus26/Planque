@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.94" android:color="@color/hunter" android:state_activated="true" />
+    <item android:color="#80515C6E" android:state_pressed="true" />
+    <item android:color="#73363D4C" />
+</selector>

@@ -85,6 +85,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/remove"
                     style="@style/Button.Planque.Glass"
+                    android:layout_marginTop="10dp"
                     android:text="@string/special_remove"
                     android:textColor="@color/danger"
                     android:visibility="gone" />

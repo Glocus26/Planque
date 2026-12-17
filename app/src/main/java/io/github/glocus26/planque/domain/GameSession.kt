@@ -23,6 +23,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 data class SessionState(
     val running: Boolean = false,
     val own: LocationTracker.Event.Moved? = null,
+    /** Satellites captés tant que [own] manque. */
+    val satellites: Int = 0,
     val teammates: Map<String, Teammate> = emptyMap(),
     val outsideZone: Boolean = false,
     /** Le service veille, mais plus rien n'est suivi ni envoyé. */
@@ -155,6 +157,8 @@ class GameSession @Inject constructor(
                     _state.update { it.copy(own = event, outsideZone = outside) }
                     if (outside && !wasOutside) alerts.leftZone()
                 }
+                // Le suivi reprend aussi à zéro quand son rythme change : la position connue reste bonne.
+                is LocationTracker.Event.Searching -> _state.update { it.copy(satellites = event.satellites) }
                 // L'écran de partie est bloqué, mais le téléphone est peut-être en poche.
                 LocationTracker.Event.Disabled, LocationTracker.Event.Denied -> alerts.locationLost()
             }

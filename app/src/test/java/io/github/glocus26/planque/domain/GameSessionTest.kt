@@ -20,6 +20,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -253,6 +254,22 @@ class GameSessionTest {
         assertFalse(GeoPoint(47.95, 2.05) in square)
         assertTrue(at(499.0).point in Zone.Circle(center, 500))
         assertFalse(at(502.0).point in Zone.Circle(center, 500))
+    }
+
+    @Test
+    fun `counts satellites until a position arrives, then keeps it`() = runTest {
+        val session = session()
+        val run = launch { session.run() }
+        runCurrent()
+        positions.emit(Event.Searching(3))
+        runCurrent()
+        assertNull(session.state.value.own)
+        assertEquals(3, session.state.value.satellites)
+        positions.emit(at(0.0))
+        positions.emit(Event.Searching(0))
+        runCurrent()
+        assertEquals(at(0.0), session.state.value.own)
+        run.cancel()
     }
 
     @Test

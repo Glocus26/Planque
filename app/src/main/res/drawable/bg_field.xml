@@ -1,7 +1,20 @@
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <solid android:color="@color/field_fill" />
-    <stroke
-        android:width="@dimen/field_border"
-        android:color="@color/field_border_state" />
-    <corners android:radius="@dimen/code_cell_corner" />
-</shape>
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item>
+        <drawable class="io.github.glocus26.planque.glass.GlassDrawable"
+            app:glassBevel="12dp"
+            app:glassCornerRadius="@dimen/code_cell_corner"
+            app:glassFlatColor="@color/glass_chip_flat"
+            app:glassFrost="3dp"
+            app:glassTint="@color/glass_chip_tint" />
+    </item>
+    <item>
+        <shape>
+            <stroke
+                android:width="@dimen/field_border"
+                android:color="@color/field_border_state" />
+            <corners android:radius="@dimen/code_cell_corner" />
+        </shape>
+    </item>
+</layer-list>

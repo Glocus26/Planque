@@ -27,7 +27,9 @@
     <color name="danger">#FF8A80</color>
     <color name="text_selection">#66FF8A1F</color>
 
-    <color name="glass_strong">#9E121019</color>
+    <color name="glass_strong">#B0121019</color>
+    <color name="glass_popup">#DB14121C</color>
+    <color name="popup_veil">#80070A10</color>
     <color name="field_fill">#12FFFFFF</color>
     <color name="field_border">#2EFFFFFF</color>
 

@@ -73,7 +73,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/capture"
                     style="@style/Button.Planque.Glass"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="10dp"
                     android:text="@string/capture_confirm" />
             </LinearLayout>
         </io.github.glocus26.planque.glass.GlassFrameLayout>

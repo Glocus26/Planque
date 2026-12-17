@@ -116,7 +116,9 @@ class ZoneEditorFragment : Fragment(R.layout.fragment_zone_editor) {
         binding.radius.value = state.radiusMeters.toFloat()
         binding.radiusValue.text = requireContext().distance(state.radiusMeters)
         binding.undo.isVisible = !circle && drawn
-        binding.hint.setText(hint(state))
+        // Déjà placée, la zone n'attend plus la position du téléphone.
+        val searching = state.locating && !drawn && state.error == null
+        binding.hint.text = if (searching) requireContext().searchingText(state.satellites) else getString(hint(state))
         binding.hint.setTextColor(requireContext().getColor(if (isWarning(state)) R.color.danger else R.color.text_secondary))
         binding.locate.isEnabled = !state.locating
         binding.locate.contentDescription =

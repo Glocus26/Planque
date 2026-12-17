@@ -21,6 +21,7 @@ import io.github.glocus26.planque.ui.agent.powerText
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.setLeadingIcon
 import io.github.glocus26.planque.ui.game.PowersState.Status
+import io.github.glocus26.planque.ui.map.searchingText
 import io.github.glocus26.planque.ui.mission.nameRes
 
 /**
@@ -141,6 +142,8 @@ class GameHud(
             brief != null && SystemClock.elapsedRealtime() < briefUntil -> R.drawable.ic_info to brief
             frame.game.self?.isOut == true && !frame.over ->
                 R.drawable.ic_lock to context.getString(R.string.game_hint_captured)
+            state.session.running && state.session.own == null && !frame.over ->
+                R.drawable.ic_locate to context.searchingText(state.session.satellites)
             else -> R.drawable.ic_info to null
         }
         binding.noteGlass.isVisible = text != null

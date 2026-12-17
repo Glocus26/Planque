@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Le décor de l'activité, que tous les verres réfractent. -->
+    <!-- Ce que les verres d'un écran réfractent : le décor de l'activité, ou la carte. -->
     <item name="backdrop" type="id" />
 </resources>

@@ -12,7 +12,7 @@ App Android de chasse à l'homme GPS. Kotlin, vues XML, MVVM, Hilt ; module `gla
 - Pas de faux contenu : une fonction absente n'a pas de bouton, ou l'app dit clairement qu'elle manque.
 - Écran de partie : la carte d'abord. `GameHud` montre le temps en haut et une rangée d'icônes en bas ; une phrase passe quelques secondes dans la bulle (`explain`), elle ne reste pas. Seul ce qui demande une décision ouvre une carte.
 - Fenêtres : toujours `showCard`, avec une icône, une phrase, et les chiffres en pastilles (`…_facts`, séparés par des barres).
-- Un `GlassFrameLayout` ne doit jamais être placé dans sa propre `GlassSource`.
+- Verre partout : `GlassFrameLayout` pour un panneau, `GlassDrawable` (fonds `glass_*`) pour un bouton, une pastille ou un champ. Chaque verre prend la `GlassSource` la plus proche qui ne le contient pas. Les fenêtres (`Popup`) sont posées dans l'activité et non dans un `Dialog`, sinon leur verre ne verrait rien.
 - Carte : les tuiles de la zone sont gardées par `TileStore` et passent avant le réseau (`StoredTiles`). Les crédits OpenStreetMap restent visibles sur chaque carte, sauf en partie (choix de l'utilisateur) : ils sont sur l'éditeur de zone, le replay et dans Licences.
 - Partie en cours : `GameSession` (domaine, testé en temps virtuel) tourne dans `GameService`, écran éteint compris. Le serveur ne fixe que l'heure de départ, `Timeline` en déduit tout, à l'heure de `ServerClock`.
 - La position exacte d'un fugitif ne sort que vers son camp. Les chasseurs ne reçoivent que le cercle brouillé par le serveur.

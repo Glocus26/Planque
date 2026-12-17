@@ -1,27 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="@color/field_border">
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
     <item>
-        <layer-list>
-            <item>
-                <shape>
-                    <gradient
-                        android:angle="0"
-                        android:endColor="@color/fugitive"
-                        android:startColor="@color/hunter" />
-                    <corners android:radius="28dp" />
-                </shape>
-            </item>
-            <item
-                android:bottom="2dp"
-                android:left="2dp"
-                android:right="2dp"
-                android:top="2dp">
-                <shape>
-                    <solid android:color="@color/night" />
-                    <corners android:radius="26dp" />
-                </shape>
-            </item>
-        </layer-list>
+        <shape>
+            <gradient
+                android:angle="0"
+                android:endColor="@color/fugitive"
+                android:startColor="@color/hunter" />
+            <corners android:radius="28dp" />
+        </shape>
     </item>
-</ripple>
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <drawable class="io.github.glocus26.planque.glass.GlassDrawable"
+            app:glassBevel="12dp"
+            app:glassCornerRadius="26dp"
+            app:glassFlatColor="@color/night"
+            app:glassFrost="3dp"
+            app:glassTint="@color/glass_chip_tint" />
+    </item>
+</layer-list>

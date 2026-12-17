@@ -70,6 +70,8 @@ final class GlassShader {
             "  float3 fond = lire(coord - n * (rimWidth * 3.0)).rgb;\n" +
             "  float3 eclat = mix(clamp(fond * 2.2 + float3(0.06), 0.0, 1.0), float3(1.0), rimWhite);\n" +
             "  col = mix(col, eclat, rim * (0.18 + 0.82 * face) * 0.9 * shine);\n" +
-            "  return half4(half3(clamp(col, 0.0, 1.0)), 1.0);\n" +
+            // Le verre arrondit lui-même ses coins : un fond de vue n'est pas découpé.
+            "  float dedans = clamp(0.5 - sd, 0.0, 1.0);\n" +
+            "  return half4(half3(clamp(col, 0.0, 1.0)) * dedans, dedans);\n" +
             "}\n";
 }

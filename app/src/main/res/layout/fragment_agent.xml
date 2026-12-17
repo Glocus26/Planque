@@ -97,17 +97,12 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <io.github.glocus26.planque.glass.GlassFrameLayout
-            style="@style/Glass.Button"
-            android:layout_width="wrap_content">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/random"
-                style="@style/Button.Planque.Glass"
-                android:layout_width="wrap_content"
-                android:minHeight="56dp"
-                android:text="@string/agent_leave_to_chance" />
-        </io.github.glocus26.planque.glass.GlassFrameLayout>
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/random"
+            style="@style/Button.Planque.Glass"
+            android:layout_width="wrap_content"
+            android:minHeight="56dp"
+            android:text="@string/agent_leave_to_chance" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/choose"

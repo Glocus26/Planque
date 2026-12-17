@@ -7,6 +7,7 @@
     <!-- -1 px vaut match_parent : le panneau prend toute la largeur en portrait. -->
     <dimen name="map_panel_width">-1px</dimen>
     <dimen name="game_hud_width">-1px</dimen>
+    <dimen name="popup_width">-1px</dimen>
     <dimen name="game_margin">12dp</dimen>
     <!-- Quatre joueurs par ligne sur un petit téléphone. -->
     <dimen name="member_width">80dp</dimen>

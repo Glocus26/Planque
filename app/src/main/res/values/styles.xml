@@ -61,9 +61,10 @@
         <item name="android:textStyle">bold</item>
         <item name="android:textSize">17sp</item>
         <item name="android:letterSpacing">0</item>
-        <item name="cornerRadius">18dp</item>
+        <item name="android:background">@drawable/glass_primary</item>
+        <item name="android:stateListAnimator">@animator/glass_press</item>
+        <item name="backgroundTint">@null</item>
     </style>
-    <!-- À placer dans un GlassFrameLayout, qui dessine la surface. -->
     <style name="Button.Planque.Glass" parent="Widget.Material3.Button.TextButton">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
@@ -74,7 +75,9 @@
         <item name="android:textSize">15sp</item>
         <item name="android:letterSpacing">0</item>
         <item name="android:textColor">@color/glass_button_text</item>
-        <item name="cornerRadius">18dp</item>
+        <item name="android:background">@drawable/glass_button</item>
+        <item name="android:stateListAnimator">@animator/glass_press</item>
+        <item name="backgroundTint">@null</item>
     </style>
     <!-- Barre du bas en partie : une icône, et dessous un mot ou une durée. -->
     <style name="Button.Planque.Dock" parent="Button.Planque.Primary">
@@ -97,13 +100,12 @@
         <item name="iconGravity">top</item>
         <item name="iconSize">24dp</item>
         <item name="iconPadding">3dp</item>
-        <item name="backgroundTint">@color/dock_fill</item>
-        <item name="cornerRadius">20dp</item>
+        <item name="android:background">@drawable/glass_dock</item>
     </style>
     <style name="HudChip" parent="">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="android:background">@drawable/bg_chip</item>
+        <item name="android:background">@drawable/glass_chip</item>
         <item name="android:drawablePadding">5dp</item>
         <item name="android:fontFeatureSettings">tnum</item>
         <item name="android:gravity">center_vertical</item>
@@ -129,6 +131,8 @@
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginBottom">20dp</item>
+        <item name="android:background">@drawable/glass_choices</item>
+        <item name="innerCornerSize">24dp</item>
         <item name="singleSelection">true</item>
         <item name="selectionRequired">true</item>
     </style>
@@ -147,19 +151,26 @@
         <item name="android:letterSpacing">0</item>
         <item name="android:textColor">@color/choice_text</item>
         <item name="backgroundTint">@color/choice_fill</item>
-        <item name="strokeColor">@color/field_border</item>
+        <item name="strokeWidth">0dp</item>
     </style>
 
     <!-- Verre -->
     <style name="Glass" parent="">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>
-        <item name="glassSource">@id/backdrop</item>
     </style>
     <style name="Glass.Card">
         <item name="glassCornerRadius">30dp</item>
         <item name="glassTint">@color/glass_strong</item>
-        <item name="glassFrost">4dp</item>
+        <item name="glassFrost">6dp</item>
+    </style>
+    <!-- Fenêtre : plus dépolie, car il y a souvent du texte derrière. -->
+    <style name="Glass.Card.Popup">
+        <item name="android:layout_width">@dimen/popup_width</item>
+        <item name="android:layout_gravity">center</item>
+        <item name="glassCornerRadius">32dp</item>
+        <item name="glassTint">@color/glass_popup</item>
+        <item name="glassFrost">20dp</item>
     </style>
     <style name="Glass.Card.Map">
         <item name="android:layout_width">@dimen/map_panel_width</item>
@@ -168,11 +179,6 @@
     <!-- Bas de l'écran de partie : seulement aussi haut que ses boutons. -->
     <style name="Glass.Card.Game">
         <item name="glassCornerRadius">26dp</item>
-    </style>
-    <style name="Glass.Button">
-        <item name="glassCornerRadius">18dp</item>
-        <item name="glassFlatColor">@color/surface_raised</item>
-        <item name="glassPressable">true</item>
     </style>
     <style name="Glass.Round">
         <item name="android:layout_width">48dp</item>

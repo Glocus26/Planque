@@ -3,14 +3,26 @@
     <color name="glass_tint">#61121019</color>
     <color name="glass_flat">#1A1E28</color>
 
+    <attr name="glassCornerRadius" format="dimension" />
+    <attr name="glassTint" format="color" />
+    <attr name="glassFlatColor" format="color" />
+    <attr name="glassFrost" format="dimension" />
+    <attr name="glassBevel" format="dimension" />
+
     <declare-styleable name="GlassFrameLayout">
-        <attr name="glassSource" format="reference" />
-        <attr name="glassCornerRadius" format="dimension" />
-        <attr name="glassTint" format="color" />
-        <attr name="glassFlatColor" format="color" />
+        <attr name="glassCornerRadius" />
+        <attr name="glassTint" />
+        <attr name="glassFlatColor" />
         <attr name="glassPressable" format="boolean" />
-        <attr name="glassFrost" format="dimension" />
-        <attr name="glassBevel" format="dimension" />
+        <attr name="glassFrost" />
+        <attr name="glassBevel" />
+    </declare-styleable>
+    <declare-styleable name="GlassDrawable">
+        <attr name="glassCornerRadius" />
+        <attr name="glassTint" />
+        <attr name="glassFlatColor" />
+        <attr name="glassFrost" />
+        <attr name="glassBevel" />
     </declare-styleable>
     <declare-styleable name="GlassSource">
         <attr name="glassFillColor" format="color" />

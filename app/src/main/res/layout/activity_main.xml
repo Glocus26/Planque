@@ -4,21 +4,33 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Tout l'écran, pour le verre des fenêtres posées dans popups. -->
     <io.github.glocus26.planque.glass.GlassSource
-        android:id="@id/backdrop"
+        android:id="@+id/screen"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <io.github.glocus26.planque.ui.common.MapBackdropView
+        <io.github.glocus26.planque.glass.GlassSource
+            android:id="@id/backdrop"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent">
+
+            <io.github.glocus26.planque.ui.common.MapBackdropView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </io.github.glocus26.planque.glass.GlassSource>
+
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/nav_host"
+            android:name="androidx.navigation.fragment.NavHostFragment"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            app:defaultNavHost="true"
+            app:navGraph="@navigation/main_graph" />
     </io.github.glocus26.planque.glass.GlassSource>
 
-    <androidx.fragment.app.FragmentContainerView
-        android:id="@+id/nav_host"
-        android:name="androidx.navigation.fragment.NavHostFragment"
+    <FrameLayout
+        android:id="@+id/popups"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:defaultNavHost="true"
-        app:navGraph="@navigation/main_graph" />
+        android:layout_height="match_parent" />
 </FrameLayout>

@@ -124,7 +124,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/update"
                     style="@style/Button.Planque.Glass"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginBottom="12dp"
                     android:textColor="@color/fugitive"
                     android:visibility="gone" />
 
@@ -133,20 +133,16 @@
                     style="@style/Button.Planque.Primary"
                     android:text="@string/home_create" />
 
-                <io.github.glocus26.planque.glass.GlassFrameLayout
-                    style="@style/Glass.Button"
-                    android:layout_marginTop="12dp">
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/join"
-                        style="@style/Button.Planque.Glass"
-                        android:text="@string/home_join" />
-                </io.github.glocus26.planque.glass.GlassFrameLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/join"
+                    style="@style/Button.Planque.Glass"
+                    android:layout_marginTop="12dp"
+                    android:text="@string/home_join" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/rules"
                     style="@style/Button.Planque.Glass"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="12dp"
                     android:text="@string/rules_title" />
             </LinearLayout>
         </io.github.glocus26.planque.glass.GlassFrameLayout>

@@ -93,6 +93,11 @@
     <string name="zone_radius">Rayon</string>
     <string name="zone_undo">Retirer le dernier point</string>
     <string name="zone_locate">Aller à ma position</string>
+    <string name="location_searching">Recherche de ta position. Va à découvert, ça peut prendre quelques minutes.</string>
+    <plurals name="location_satellites">
+        <item quantity="one">Recherche de ta position : %d satellite. Reste à découvert.</item>
+        <item quantity="other">Recherche de ta position : %d satellites. Reste à découvert.</item>
+    </plurals>
     <string name="zone_locating">Recherche de ta position</string>
     <string name="zone_hint_circle">Touche la carte pour placer le centre de la zone.</string>
     <string name="zone_hint_move_center">Glisse le point orange pour déplacer la zone.</string>
@@ -103,7 +108,7 @@
     <string name="zone_problem_large">La zone est trop grande : 6 km de large au maximum.</string>
     <string name="zone_location_denied">Planque n\'a pas accès à ta position. Déplace la carte à la main, ou autorise la localisation dans les paramètres.</string>
     <string name="zone_location_disabled">La localisation du téléphone est éteinte.</string>
-    <string name="zone_location_not_found">Position introuvable. Réessaie dehors, ou déplace la carte à la main.</string>
+    <string name="zone_location_not_found">Position introuvable. Réessaie dehors, loin des murs, ou déplace la carte à la main.</string>
     <string name="offline_map_waiting">Carte à télécharger. Tu es en données mobiles : compte entre 1 et 15 Mo.</string>
     <string name="offline_map_downloading">Téléchargement de la carte : %1$d %%</string>
     <string name="offline_map_ready">Carte prête hors ligne (%1$s)</string>

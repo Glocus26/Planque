@@ -1,21 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="@color/field_border">
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item>
+        <drawable class="io.github.glocus26.planque.glass.GlassDrawable"
+            app:glassBevel="12dp"
+            app:glassCornerRadius="18dp"
+            app:glassFlatColor="@color/glass_chip_flat"
+            app:glassFrost="3dp"
+            app:glassTint="@color/glass_chip_tint" />
+    </item>
     <item>
         <selector>
             <item android:state_selected="true">
                 <shape>
-                    <solid android:color="@color/surface_raised" />
-                    <stroke android:width="2dp" android:color="@color/hunter" />
-                    <corners android:radius="18dp" />
-                </shape>
-            </item>
-            <item>
-                <shape>
-                    <solid android:color="@color/surface_raised" />
+                    <stroke
+                        android:width="2dp"
+                        android:color="@color/hunter" />
                     <corners android:radius="18dp" />
                 </shape>
             </item>
         </selector>
     </item>
-</ripple>
+</layer-list>

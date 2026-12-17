@@ -6,9 +6,11 @@ import android.graphics.Paint
 import android.text.InputFilter
 import android.text.InputType
 import android.util.AttributeSet
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatEditText
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.domain.GameCode
+import kotlin.math.roundToInt
 
 /** Saisie d'un code de partie, dessinée en cases. Reste un EditText pour le clavier et TalkBack. */
 class CodeInputView @JvmOverloads constructor(
@@ -18,7 +20,11 @@ class CodeInputView @JvmOverloads constructor(
 
     private val gap = resources.getDimension(R.dimen.code_cell_gap)
     private val corner = resources.getDimension(R.dimen.code_cell_corner)
-    private val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.field_fill) }
+
+    /** Une plaque de verre par case. */
+    private val cells = List(GameCode.LENGTH) {
+        AppCompatResources.getDrawable(context, R.drawable.glass_button)?.also { it.callback = this }
+    }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = resources.getDimension(R.dimen.field_border)
@@ -66,7 +72,10 @@ class CodeInputView @JvmOverloads constructor(
         for (index in 0 until GameCode.LENGTH) {
             val left = scrollX + index * (cellWidth + gap)
             val right = left + cellWidth
-            canvas.drawRoundRect(left, 0f, right, height.toFloat(), corner, corner, cellPaint)
+            cells[index]?.apply {
+                setBounds(left.roundToInt(), 0, right.roundToInt(), height)
+                draw(canvas)
+            }
             borderPaint.color = context.getColor(
                 when {
                     hasError -> R.color.danger

@@ -9,6 +9,7 @@ import android.location.LocationManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
+import androidx.core.location.GnssStatusCompat
 import androidx.core.location.LocationListenerCompat
 import androidx.core.location.LocationManagerCompat
 import androidx.core.location.LocationRequestCompat
@@ -34,10 +35,18 @@ class AndroidLocationTracker @Inject constructor(
             channel.close()
             return@callbackFlow
         }
+        // Seulement jusqu'à la première position : ensuite, leur nombre n'apprend plus rien.
+        val satellites = object : GnssStatusCompat.Callback() {
+            override fun onSatelliteStatusChanged(status: GnssStatusCompat) {
+                trySend(Event.Searching((0 until status.satelliteCount).count { status.getCn0DbHz(it) > 0f }))
+            }
+        }
+        fun stopWatchingSatellites() = LocationManagerCompat.unregisterGnssStatusCallback(manager, satellites)
         val listener = object : LocationListenerCompat {
             private var lastGps = 0L
 
             override fun onLocationChanged(location: Location) {
+                stopWatchingSatellites()
                 // Sans fournisseur fusionné, le réseau ne sert qu'à défaut de GPS.
                 if (location.provider == LocationManager.GPS_PROVIDER) {
                     lastGps = location.elapsedRealtimeNanos
@@ -57,7 +66,8 @@ class AndroidLocationTracker @Inject constructor(
             .setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY)
             .setMinUpdateIntervalMillis(intervalMillis / 2)
             .build()
-        if (!LocationManagerCompat.isLocationEnabled(manager)) send(Event.Disabled)
+        send(if (LocationManagerCompat.isLocationEnabled(manager)) Event.Searching(0) else Event.Disabled)
+        LocationManagerCompat.registerGnssStatusCallback(manager, ContextCompat.getMainExecutor(context), satellites)
         providers(manager).forEach { provider ->
             LocationManagerCompat.requestLocationUpdates(
                 manager,
@@ -67,7 +77,10 @@ class AndroidLocationTracker @Inject constructor(
                 listener,
             )
         }
-        awaitClose { LocationManagerCompat.removeUpdates(manager, listener) }
+        awaitClose {
+            stopWatchingSatellites()
+            LocationManagerCompat.removeUpdates(manager, listener)
+        }
     }
 
     private fun providers(manager: LocationManager): List<String> {

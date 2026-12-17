@@ -27,6 +27,8 @@ data class ZoneEditorUiState(
     val saved: Boolean = false,
     val error: GameError? = null,
     val locating: Boolean = false,
+    /** Satellites captés pendant la recherche. */
+    val satellites: Int = 0,
     val locationProblem: LocationProblem? = null,
     /** Zone ou position à montrer une fois, puis [ZoneEditorViewModel.onFramed]. */
     val frame: Frame? = null,
@@ -142,9 +144,9 @@ class ZoneEditorViewModel @Inject constructor(
     /** Centre la carte sur le téléphone. À appeler avec la permission de localisation. */
     fun locate() {
         if (_state.value.locating) return
-        _state.update { it.copy(locating = true, locationProblem = null) }
+        _state.update { it.copy(locating = true, satellites = 0, locationProblem = null) }
         viewModelScope.launch {
-            val result = location.find()
+            val result = location.find { satellites -> _state.update { it.copy(satellites = satellites) } }
             _state.update {
                 val done = it.copy(locating = false)
                 when (result) {

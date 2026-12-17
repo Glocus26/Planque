@@ -4,9 +4,19 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <io.github.glocus26.planque.ui.lobby.DuelGlowView
+    <!-- Le décor est redessiné ici pour que le verre du salon voie aussi les deux lueurs. -->
+    <io.github.glocus26.planque.glass.GlassSource
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent">
+
+        <io.github.glocus26.planque.ui.common.MapBackdropView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <io.github.glocus26.planque.ui.lobby.DuelGlowView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </io.github.glocus26.planque.glass.GlassSource>
 
     <LinearLayout
         android:id="@+id/content"
@@ -30,7 +40,7 @@
                 style="@style/Button.Planque.Glass"
                 android:layout_width="wrap_content"
                 android:minHeight="48dp"
-                android:paddingHorizontal="8dp"
+                android:paddingHorizontal="14dp"
                 android:text="@string/game_leave_short"
                 android:textColor="@color/text_primary"
                 app:icon="@drawable/ic_back"
@@ -172,7 +182,7 @@
                             android:id="@+id/code"
                             android:layout_width="wrap_content"
                             android:layout_height="56dp"
-                            android:background="@drawable/bg_code"
+                            android:background="@drawable/glass_tile"
                             android:gravity="center"
                             android:paddingHorizontal="18dp"
                             android:textAppearance="@style/Text.Planque.Title.Code"
@@ -188,7 +198,6 @@
                             android:text="@string/lobby_shuffle"
                             android:textColor="@color/dock_text"
                             android:textSize="15sp"
-                            app:backgroundTint="@null"
                             app:icon="@drawable/ic_shuffle"
                             app:iconPadding="6dp"
                             app:iconTint="@color/dock_text" />
@@ -266,7 +275,8 @@
                 android:id="@+id/talk"
                 style="@style/Button.Planque.Dock"
                 android:layout_width="76dp"
-                android:layout_weight="0" />
+                android:layout_weight="0"
+                android:background="@drawable/glass_talk" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/start"
@@ -275,8 +285,7 @@
                 android:layout_height="62dp"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:text="@string/lobby_ready"
-                app:cornerRadius="20dp" />
+                android:text="@string/lobby_ready" />
         </LinearLayout>
     </LinearLayout>
 

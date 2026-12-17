@@ -10,6 +10,9 @@ fun interface LocationTracker {
     sealed interface Event {
         data class Moved(val point: GeoPoint, val accuracyMeters: Float) : Event
 
+        /** Aucune position encore. [satellites] : ceux que le GPS capte en ce moment. */
+        data class Searching(val satellites: Int) : Event
+
         /** La localisation du téléphone est éteinte. Le suivi reprend seul si elle est rallumée. */
         data object Disabled : Event
 

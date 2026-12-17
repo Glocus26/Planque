@@ -154,8 +154,10 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:divider="@drawable/gap"
                     android:orientation="vertical"
-                    android:padding="12dp">
+                    android:padding="12dp"
+                    android:showDividers="middle">
 
                     <LinearLayout
                         android:id="@+id/pact"
@@ -183,7 +185,7 @@
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_tile"
+                            android:background="@drawable/glass_tile"
                             android:orientation="vertical"
                             android:padding="12dp">
 
@@ -213,7 +215,7 @@
                             android:layout_height="match_parent"
                             android:layout_marginStart="8dp"
                             android:layout_weight="1"
-                            android:background="@drawable/bg_tile"
+                            android:background="@drawable/glass_tile"
                             android:orientation="vertical"
                             android:padding="12dp">
 
@@ -242,8 +244,10 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:orientation="horizontal">
+                            android:layout_marginTop="10dp"
+                            android:divider="@drawable/gap"
+                            android:orientation="horizontal"
+                            android:showDividers="middle">
 
                             <com.google.android.material.button.MaterialButton
                                 android:id="@+id/pact_refuse"
@@ -318,7 +322,7 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/mission"
                         style="@style/Button.Planque.Primary"
-                        android:backgroundTint="@color/item"
+                        android:background="@drawable/glass_item"
                         android:minHeight="52dp"
                         android:textColor="@color/night"
                         android:visibility="gone"
@@ -435,12 +439,13 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/pause_call"
                     style="@style/Button.Planque.Glass"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="10dp"
                     android:text="@string/pause_call" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/pause_leave"
                     style="@style/Button.Planque.Glass"
+                    android:layout_marginTop="10dp"
                     android:textColor="@color/danger" />
             </LinearLayout>
         </io.github.glocus26.planque.glass.GlassFrameLayout>

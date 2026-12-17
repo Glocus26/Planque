@@ -36,6 +36,13 @@
         <item name="android:letterSpacing">-0.03</item>
     </style>
 
+    <style name="Text.Planque.Title.Team">
+        <item name="android:textSize">36sp</item>
+        <item name="lineHeight">42sp</item>
+        <item name="android:lineHeight" tools:ignore="NewApi">42sp</item>
+        <item name="android:letterSpacing">-0.02</item>
+    </style>
+
     <style name="Text.Planque.Title.Code">
         <item name="android:textSize">34sp</item>
         <item name="lineHeight">42sp</item>
@@ -68,13 +75,6 @@
         <item name="android:letterSpacing">0</item>
         <item name="android:textColor">@color/glass_button_text</item>
         <item name="cornerRadius">18dp</item>
-    </style>
-    <style name="Button.Planque.Talk" parent="Button.Planque.Primary">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_weight">1</item>
-        <item name="android:textSize">15sp</item>
-        <item name="android:textColor">@color/talk_text</item>
-        <item name="backgroundTint">@color/talk_fill</item>
     </style>
     <!-- Barre du bas en partie : une icône, et dessous un mot ou une durée. -->
     <style name="Button.Planque.Dock" parent="Button.Planque.Primary">

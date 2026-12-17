@@ -8,7 +8,7 @@
     <string name="home_creating">Création…</string>
     <string name="home_resume">Reprendre la partie %1$s</string>
     <string name="home_join">Rejoindre une partie</string>
-    <string name="home_player_description">%1$s, modifier ton pseudo</string>
+    <string name="home_player_description">%1$s, modifier ton profil</string>
 
     <string name="join_title">Rejoindre</string>
     <string name="join_hint">Entre le code affiché sur le téléphone de l\'hôte.</string>
@@ -28,18 +28,48 @@
     <string name="scan_denied">Planque a besoin de l\'appareil photo pour lire le QR code. Tu peux aussi taper le code à la main.</string>
     <string name="scan_allow">Autoriser l\'appareil photo</string>
 
-    <string name="lobby_title">Salon</string>
+    <string name="prepare_title">Prépare la partie</string>
+    <string name="prepare_rules">Règles</string>
+    <string name="prepare_next">Choisir les camps</string>
+    <string name="prepare_next_lobby">Aller au salon</string>
+    <string name="prepare_players">Tes amis peuvent déjà rejoindre. Joueurs : %1$d</string>
+    <string name="prepare_open">Préparer la partie</string>
+    <string name="setup_chip">%1$s · %2$d min</string>
+    <string name="setup_facts">%1$d min de jeu|Avance de %2$d min|Révélation toutes les %3$d min|Objets : %4$d|Missions : %5$d</string>
+    <string name="lobby_hunters">Chasseurs</string>
+    <string name="lobby_fugitives">Fugitifs</string>
+    <string name="lobby_others">Sans camp</string>
+    <string name="lobby_everyone">Joueurs : %1$d</string>
+    <string name="lobby_free_place">Libre</string>
+    <string name="lobby_join_hunters">Rejoindre les chasseurs</string>
+    <string name="lobby_join_fugitives">Rejoindre les fugitifs</string>
+    <string name="lobby_you">Toi</string>
+    <string name="lobby_host_name">%1$s ★</string>
+    <string name="lobby_drawn">Équipes tirées au sort</string>
+    <string name="lobby_redraw">Relancer</string>
+    <string name="lobby_pick_team">Touche une place libre pour choisir ton camp.</string>
+    <string name="lobby_waiting_ready">Prêts : %1$d sur %2$d</string>
+    <string name="lobby_waiting_host">L\'hôte va lancer la partie.</string>
+    <string name="lobby_host_prepares">L\'hôte prépare la partie.</string>
+    <string name="lobby_all_ready">Tout le monde est prêt.</string>
+    <string name="lobby_zone_missing">Zone à venir</string>
+    <string name="lobby_code_description">Code %1$s, inviter des joueurs</string>
+    <string name="draw_title">Tirage au sort</string>
+    <string name="draw_detail">Regardez tous vos téléphones !</string>
+    <string name="draw_hunter">Tu es chasseur</string>
+    <string name="draw_fugitive">Tu es fugitif</string>
+    <string name="draw_infected">Tu es le premier infecté</string>
+    <string name="draw_with">Avec</string>
+    <string name="draw_alone">Seul dans ton camp. Bonne chance.</string>
+    <string name="draw_more">+%1$d</string>
+    <string name="draw_next">Touche pour choisir ton agent</string>
     <string name="lobby_connecting">Connexion au salon…</string>
-    <string name="lobby_settings_summary">%1$s, %2$d min. Avance de %3$d min, révélation toutes les %4$d min. Objets : %5$d, missions : %6$d.</string>
-    <string name="lobby_players">Joueurs : %1$d, prêts : %2$d</string>
-    <string name="lobby_players_hint">Touche un joueur pour le gérer.</string>
-    <string name="lobby_shuffle">Tirer les rôles</string>
-    <string name="lobby_self">%1$s (toi)</string>
+    <string name="lobby_shuffle">Au hasard</string>
     <string name="lobby_host">Hôte</string>
     <string name="lobby_player_offline">Absent</string>
     <string name="lobby_player_ready">Prêt</string>
     <string name="lobby_ready">Je suis prêt</string>
-    <string name="lobby_not_ready">Je ne suis plus prêt</string>
+    <string name="lobby_not_ready">Plus prêt</string>
     <string name="lobby_make_hunter">Passer chasseur</string>
     <string name="lobby_make_fugitive">Passer fugitif</string>
     <string name="lobby_kick">Exclure de la partie</string>
@@ -132,17 +162,13 @@
     <string name="voice_open">Micro</string>
     <string name="voice_talk">Maintiens pour parler</string>
     <string name="voice_talking">Tu parles</string>
-    <string name="voice_off_lobby">Parle avec tout le salon avant de lancer la partie.</string>
     <string name="voice_on_everyone">Tout le monde t\'entend jusqu\'au départ des chasseurs.</string>
     <string name="voice_on_lobby">Tout le salon t\'entend pendant que tu maintiens le bouton.</string>
     <string name="voice_on_hunter">Seuls les chasseurs t\'entendent.</string>
     <string name="voice_on_fugitive">Seuls les fugitifs t\'entendent. Baisse le volume si tu te caches.</string>
-    <string name="voice_one_speaker">%1$s parle</string>
-    <string name="voice_many_speakers">%1$s parlent</string>
     <string name="voice_locked">Pas de vocal : il faut un talkie.</string>
     <string name="voice_connecting">Connexion au vocal…</string>
     <string name="voice_unavailable">Vocal indisponible pour l\'instant. Nouvel essai automatique.</string>
-    <string name="voice_microphone_denied">Sans accès au micro, tu peux seulement écouter.</string>
 
     <string name="item_talkie">Talkie</string>
     <string name="item_radar">Radar de poche</string>
@@ -209,7 +235,7 @@
     <string name="news_mission_ours">Ton camp a réussi une mission publique.</string>
     <string name="news_mission_theirs">L\'autre camp a réussi une mission publique.</string>
 
-    <string name="lobby_infected_hint">En mode Infecté, le premier chasseur est tiré au sort au lancement.</string>
+    <string name="lobby_infected_hint">Le premier infecté est tiré au sort : maintenant avec « Au hasard », sinon au lancement.</string>
     <string name="game_hunters_win">Victoire des chasseurs</string>
     <string name="game_fugitives_win">Victoire des fugitifs</string>
     <string name="game_hint_captured">Capturé ! Attends la fin de la partie.</string>
@@ -344,7 +370,6 @@
     <string name="minutes">%1$d min</string>
 
     <string name="nickname_title_first">Comment on t\'appelle ?</string>
-    <string name="nickname_title_edit">Ton pseudo</string>
     <string name="nickname_detail">C\'est le nom que verront les autres joueurs.</string>
     <string name="nickname_label">Pseudo</string>
     <string name="nickname_start">C\'est parti</string>
@@ -411,8 +436,8 @@
     <string name="pause_call">Appeler le 112</string>
     <string name="pause_no_phone">Ce téléphone ne peut pas appeler. Demande à quelqu\'un de composer le 112.</string>
 
-    <string name="profile_title">Avatar</string>
-    <string name="profile_detail">Les autres le voient au salon. Appuie encore dessus pour revenir à tes initiales.</string>
+    <string name="profile_title">Ton profil</string>
+    <string name="profile_detail">Choisis un avatar, ou appuie encore dessus pour revenir à tes initiales.</string>
     <string name="plus_name">Planque+</string>
     <string name="plus_detail">Quatre avatars de plus et un badge au salon. C\'est gratuit, pour toujours, et ça ne change rien au jeu.</string>
     <string name="plus_enable">Activer gratuitement</string>
@@ -440,7 +465,6 @@
     <string name="settings_glass">Liquid Glass</string>
     <string name="settings_glass_detail">Désactive-le pour des surfaces opaques, plus économes.</string>
     <string name="settings_glass_unsupported">Disponible à partir d\'Android 13.</string>
-    <string name="settings_profile_detail">Ton image au salon, et Planque+.</string>
     <string name="settings_sounds">Sons de partie</string>
     <string name="settings_sounds_detail">En plus des vibrations. Attention : les autres peuvent t\'entendre.</string>
     <string name="settings_battery">Écran éteint</string>
@@ -477,19 +501,16 @@
     <string name="error_not_host">Seul l\'hôte peut faire ça.</string>
     <string name="error_already_started">Cette partie a déjà commencé.</string>
     <string name="error_zone_missing">Choisis la zone de jeu avant de lancer la partie.</string>
+    <string name="error_team_missing">Quelqu\'un n\'a pas choisi son camp.</string>
     <string name="error_roles_missing">Il faut au moins un chasseur et un fugitif.</string>
     <string name="error_places_missing">Pas assez de rues pour placer les zones d\'extraction, les objets et les missions. Télécharge la carte, agrandis la zone ou réduis leur nombre.</string>
     <string name="error_save">Enregistrement impossible. Vérifie l\'espace libre, puis réessaie.</string>
     <string name="agent_title">Ton agent</string>
-    <string name="agent_detail">Chaque agent a une capacité qui se recharge et un ultime à utiliser une seule fois par partie. Plusieurs joueurs peuvent prendre le même.</string>
-    <string name="agent_random">Tiré au sort au lancement</string>
-    <string name="agent_summary">%1$s · %2$s</string>
     <string name="agent_choose">Choisir</string>
-    <string name="agent_chosen">Choisi</string>
-    <string name="agent_leave_to_chance">M\'en remettre au hasard</string>
+    <string name="agent_leave_to_chance">Au hasard</string>
+    <string name="agent_ultimate_fact">Une fois par partie</string>
     <string name="agent_as_fugitive">En fugitif</string>
     <string name="agent_as_hunter">En chasseur</string>
-    <string name="agent_ultimate">Ultime : %1$s</string>
     <string name="agent_phantom">Fantom</string>
     <string name="agent_phantom_style">Détection</string>
     <string name="agent_watcher">Eliott</string>
@@ -598,7 +619,7 @@
     <string name="sensor_ringing">Intrus !</string>
     <string name="trail_contact">%1$s, il y a %2$d min</string>
     <string name="mode_hidden">Rôle caché</string>
-    <string name="lobby_hidden_hint">En mode Rôle caché, les camps sont tirés au sort au lancement et restent secrets. Il faut au moins trois joueurs.</string>
+    <string name="lobby_hidden_hint">Les camps seront tirés au sort au lancement et resteront secrets.</string>
     <string name="error_too_few_players">Le mode Rôle caché demande au moins trois joueurs.</string>
     <string name="game_hint_hidden_wait">Disperse-toi et garde ton camp secret.</string>
     <string name="game_hint_hidden">Approche un joueur et allume la radio : est-il avec toi ?</string>

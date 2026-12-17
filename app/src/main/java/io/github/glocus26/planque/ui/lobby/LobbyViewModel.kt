@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.GameError
+import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.GameSettings
 import io.github.glocus26.planque.domain.GameState
@@ -12,6 +13,8 @@ import io.github.glocus26.planque.domain.ItemPlaces
 import io.github.glocus26.planque.domain.OfflineMapStatus
 import io.github.glocus26.planque.domain.OfflineMaps
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.ServerClock
+import io.github.glocus26.planque.domain.TeamDraw
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,8 +30,12 @@ data class LobbyUiState(
     val offlineMap: OfflineMapStatus = OfflineMapStatus.Unknown,
     val busy: Boolean = false,
     val error: GameError? = null,
-    /** Les nouveaux réglages sont enregistrés. */
-    val settingsSaved: Boolean = false,
+    /** Les réglages ou l'agent choisis sur cet écran sont enregistrés. */
+    val saved: Boolean = false,
+    /** Heure du tirage au sort à montrer en plein écran, jusqu'à ce que le joueur l'ait vu. */
+    val draw: Long? = null,
+    /** Le joueur vient de choisir son camp et n'a pas encore d'agent. */
+    val pickAgent: Boolean = false,
     /** Plus de partie à afficher : revenir à l'accueil. */
     val closed: Boolean = false,
 ) {
@@ -38,12 +45,13 @@ data class LobbyUiState(
     val readyCount: Int get() = game?.lobby?.run { players.count { it.ready || it.id == hostId } } ?: 0
 }
 
-/** Sert le lobby et ses écrans annexes (invitation, zone, réglages de la partie). */
+/** Sert la préparation de la partie, le salon et leurs écrans annexes (invitation, zone, réglages, agent). */
 @HiltViewModel
 class LobbyViewModel @Inject constructor(
     private val games: GameRepository,
     private val maps: OfflineMaps,
     private val places: ItemPlaces,
+    private val clock: ServerClock,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LobbyUiState())
@@ -56,7 +64,11 @@ class LobbyViewModel @Inject constructor(
                     when (game) {
                         GameState.Unknown -> it
                         is GameState.None -> it.copy(closed = true)
-                        is GameState.Joined -> it.copy(game = game, error = it.error.takeUnless { _ -> reconnected(it.game, game) })
+                        is GameState.Joined -> it.copy(
+                            game = game,
+                            error = it.error.takeUnless { _ -> reconnected(it.game, game) },
+                            draw = drawToShow(it, game.lobby.drawnAt),
+                        )
                     }
                 }
             }
@@ -81,13 +93,44 @@ class LobbyViewModel @Inject constructor(
     private fun reconnected(before: GameState.Joined?, now: GameState.Joined): Boolean =
         before?.connected == false && now.connected
 
+    /** Un tirage ne se montre qu'en direct : pas à celui qui arrive après, ni au retour d'une longue coupure. */
+    private fun drawToShow(state: LobbyUiState, drawnAt: Long?): Long? {
+        val known = state.game?.lobby ?: return null
+        val isNew = drawnAt != null && drawnAt != known.drawnAt && clock.now() - drawnAt < TeamDraw.FRESH
+        return if (isNew) drawnAt else state.draw.takeIf { it == drawnAt }
+    }
+
+    /** Temps écoulé depuis le tirage [draw], le même sur tous les téléphones. */
+    fun sinceDraw(draw: Long): Long = clock.now() - draw
+
+    fun onDrawSeen() = _state.update { it.copy(draw = null) }
+
+    fun onAgentOpened() = _state.update { it.copy(pickAgent = false) }
+
     fun toggleReady() {
         val self = _state.value.game?.self ?: return
         perform { games.setReady(!self.ready) }
     }
 
-    /** null pour s'en remettre au hasard. */
-    fun chooseAgent(agent: Agent?) = perform { games.chooseAgent(agent) }
+    fun chooseTeam(role: Role) = perform {
+        games.chooseTeam(role).also { error ->
+            _state.update { it.copy(pickAgent = error == null && it.game?.self?.agent == null) }
+        }
+    }
+
+    /** null pour s'en remettre au hasard. Avec un camp et un agent, le joueur est prêt. */
+    fun chooseAgent(agent: Agent?) = perform {
+        val error = games.chooseAgent(agent) ?: confirmReady()
+        _state.update { it.copy(saved = error == null) }
+        error
+    }
+
+    private suspend fun confirmReady(): GameError? {
+        val game = _state.value.game ?: return null
+        val self = game.self ?: return null
+        val placed = self.hasTeam || game.lobby.settings.mode != GameMode.CLASSIC
+        return if (game.isHost || self.ready || !placed) null else games.setReady(true)
+    }
 
     fun setRole(playerId: String, role: Role) = perform { games.setRole(playerId, role) }
 
@@ -108,7 +151,7 @@ class LobbyViewModel @Inject constructor(
 
     fun saveSettings(settings: GameSettings) = perform {
         games.updateSettings(settings).also { error ->
-            if (error == null) _state.update { it.copy(settingsSaved = true) }
+            if (error == null) _state.update { it.copy(saved = true) }
         }
     }
 

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:visibility="gone">
+
+    <FrameLayout
+        android:id="@+id/draw_spin"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <io.github.glocus26.planque.ui.lobby.DuelSplitView
+            android:id="@+id/draw_split"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top"
+            android:layout_marginTop="72dp"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="@dimen/screen_margin">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="assertive"
+                android:gravity="center"
+                android:text="@string/draw_title"
+                android:textAllCaps="true"
+                android:textAppearance="@style/Text.Planque.Title.Team"
+                android:textColor="@color/night" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/draw_detail"
+                android:textAppearance="@style/Text.Planque.Label"
+                android:textColor="@color/night" />
+        </LinearLayout>
+
+        <include
+            android:id="@+id/draw_self"
+            layout="@layout/item_member"
+            android:layout_width="@dimen/member_width"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center" />
+
+        <io.github.glocus26.planque.ui.common.CenteredRowsLayout
+            android:id="@+id/draw_others"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom"
+            android:layout_marginBottom="40dp" />
+    </FrameLayout>
+
+    <LinearLayout
+        android:id="@+id/draw_result"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_margin"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/draw_icon"
+            android:layout_width="112dp"
+            android:layout_height="112dp"
+            android:importantForAccessibility="no"
+            app:tint="@color/night"
+            xmlns:app="http://schemas.android.com/apk/res-auto" />
+
+        <TextView
+            android:id="@+id/draw_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityLiveRegion="assertive"
+            android:gravity="center"
+            android:textAllCaps="true"
+            android:textAppearance="@style/Text.Planque.Title.Display"
+            android:textColor="@color/night" />
+
+        <TextView
+            android:id="@+id/draw_with"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="32dp"
+            android:gravity="center"
+            android:textAppearance="@style/Text.Planque.Label"
+            android:textColor="@color/night" />
+
+        <io.github.glocus26.planque.ui.common.CenteredRowsLayout
+            android:id="@+id/draw_mates"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="36dp"
+            android:gravity="center"
+            android:text="@string/draw_next"
+            android:textAppearance="@style/Text.Planque.Label"
+            android:textColor="@color/night" />
+    </LinearLayout>
+
+    <View
+        android:id="@+id/draw_flash"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0"
+        android:background="@android:color/white" />
+</FrameLayout>

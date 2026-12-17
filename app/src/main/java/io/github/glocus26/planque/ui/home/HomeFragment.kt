@@ -22,7 +22,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentHomeBinding.bind(view)
         binding.content.padForSystemBars()
-        binding.player.setOnClickListener { open(R.id.action_home_to_nickname) }
+        binding.player.setOnClickListener { open(R.id.action_home_to_profile) }
         binding.update.setOnClickListener { open(R.id.action_home_to_settings) }
         binding.settings.setOnClickListener { open(R.id.action_home_to_settings) }
         binding.rules.setOnClickListener { open(R.id.action_home_to_rules) }
@@ -49,7 +49,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             binding.create.text = getString(R.string.home_resume, state.currentGame.value)
             binding.create.setOnClickListener {
                 // La partie lancée vérifie elle-même la localisation.
-                if (state.started) open(R.id.action_home_to_game) else enter { open(R.id.action_home_to_lobby) }
+                if (state.started) open(R.id.action_home_to_game) else enter { openLobby(state) }
             }
         }
         binding.create.isEnabled = !state.creating
@@ -59,7 +59,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         state.error?.let { binding.message.setText(it.messageRes) }
         if (state.openLobby) {
             viewModel.onLobbyOpened()
-            open(R.id.action_home_to_lobby)
+            openLobby(state)
         }
     }
 
@@ -67,6 +67,9 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
     private fun enter(action: () -> Unit) {
         if (viewModel.state.value.canJoin) action() else open(R.id.action_home_to_access)
     }
+
+    private fun openLobby(state: HomeUiState) =
+        open(if (state.toPrepare) R.id.action_home_to_prepare else R.id.action_home_to_lobby)
 
     private fun open(action: Int) {
         viewModel.clearError()

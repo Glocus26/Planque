@@ -39,6 +39,8 @@ data class Player(
     /** null tant qu'il n'a pas choisi : il sera tiré au sort au lancement. */
     val agent: Agent? = null,
     val profile: Profile = Profile(),
+    /** Faux tant que ni lui, ni l'hôte, ni un tirage n'a décidé de son camp : [role] ne veut encore rien dire. */
+    val hasTeam: Boolean = true,
 ) {
     /** Capturé et hors jeu. */
     val isOut: Boolean get() = capturedAt != null && role == Role.FUGITIVE
@@ -77,6 +79,8 @@ data class Lobby(
     val pausedBy: String? = null,
     /** Le vrai départ : [startedAt] recule à chaque pause. */
     val launchedAt: Long? = null,
+    /** Tirage au sort des camps, tant que personne n'en a changé depuis. Voir [TeamDraw]. */
+    val drawnAt: Long? = null,
 ) {
     val timeline: Timeline? get() = startedAt?.let { Timeline(it, settings, endedAt, pausedAt, launchedAt ?: it) }
 
@@ -91,6 +95,25 @@ data class Lobby(
     val rolesShownAt: Long?
         get() = timeline?.endAt?.takeIf { pausedAt == null && endedAt == null && players.any { it.role == null } }
 
+    /** Le camp du joueur s'il est déjà décidé au salon. Sans tirage, Infecté et Rôle caché attendent le lancement. */
+    fun decidedRole(player: Player): Role? = player.role.takeIf {
+        when (settings.mode) {
+            GameMode.CLASSIC -> player.hasTeam
+            GameMode.INFECTED -> drawnAt != null
+            GameMode.HIDDEN -> false
+        }
+    }
+
+    /** Ce qui empêche encore de lancer la partie ; null si tout est prêt. */
+    val obstacle: GameError?
+        get() = when {
+            zone == null -> GameError.ZONE_MISSING
+            settings.mode == GameMode.HIDDEN -> GameError.TOO_FEW_PLAYERS.takeIf { players.size < MIN_HIDDEN_PLAYERS }
+            settings.mode == GameMode.INFECTED -> GameError.ROLES_MISSING.takeIf { players.size < 2 }
+            players.any { !it.hasTeam } -> GameError.TEAM_MISSING
+            else -> GameError.ROLES_MISSING.takeIf { players.distinctBy { it.role }.size < 2 }
+        }
+
     /** Endroits à trouver dans la carte avant de lancer. */
     val placesNeeded: Int
         get() = settings.itemCount + settings.missionCount +
@@ -98,5 +121,6 @@ data class Lobby(
 
     private companion object {
         const val EXTRACTION_ZONES = 3
+        const val MIN_HIDDEN_PLAYERS = 3
     }
 }

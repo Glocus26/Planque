@@ -6,7 +6,7 @@ import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.VoiceState.Status
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 
-/** Le vocal en partie, réduit à un bouton. [explain] montre brièvement une phrase au joueur. */
+/** Le vocal, réduit à un bouton. [explain] montre brièvement une phrase au joueur. */
 class VoiceDock(
     private val fragment: Fragment,
     private val viewModel: () -> VoiceViewModel,
@@ -54,6 +54,7 @@ class VoiceDock(
 
     private fun audience(state: VoiceUiState): Int = when {
         state.everyone -> R.string.voice_on_everyone
+        state.team == null -> R.string.voice_on_lobby
         state.team == Role.FUGITIVE -> R.string.voice_on_fugitive
         else -> R.string.voice_on_hunter
     }

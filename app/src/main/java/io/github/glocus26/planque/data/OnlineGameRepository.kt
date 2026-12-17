@@ -92,6 +92,10 @@ class OnlineGameRepository @Inject constructor(
         put("p_ready", ready)
     }
 
+    override suspend fun chooseTeam(role: Role): GameError? = request("choose_team") {
+        put("p_role", RoleDto.of(role).wire)
+    }
+
     override suspend fun chooseAgent(agent: Agent?): GameError? = request("set_agent") {
         put("p_agent", agent?.wire)
     }

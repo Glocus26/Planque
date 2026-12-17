@@ -133,6 +133,7 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun join(code: GameCode, player: Nickname) = request("join ${code.value} ${player.value}")
     override suspend fun leave() = request("leave")
     override suspend fun setReady(ready: Boolean) = request("ready $ready")
+    override suspend fun chooseTeam(role: Role) = request("team $role")
     override suspend fun chooseAgent(agent: Agent?) = request("agent $agent")
     override suspend fun setProfile(profile: Profile) = request("profile ${profile.avatar} ${profile.plus}")
     override suspend fun pause() = request("pause")

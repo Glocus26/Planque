@@ -66,7 +66,7 @@ test('crée une partie avec un code lisible, l’hôte en chasseur', async () =>
   assert.match(lobby.code, /^[A-HJKMNP-Z2-9]{4}$/);
   assert.equal(lobby.host_id, users[1]);
   assert.deepEqual(player(lobby, 1), {
-    id: users[1], nickname: 'Lenny', role: 'hunter', ready: false, captured_at: null, catches: 0, agent: null, avatar: null, plus: false,
+    id: users[1], nickname: 'Lenny', role: 'hunter', ready: false, captured_at: null, catches: 0, agent: null, avatar: null, plus: false, chosen: false,
   });
 });
 
@@ -155,6 +155,48 @@ test('tire environ un chasseur pour trois fugitifs', async () => {
   assert.equal(hunters(await call(1, 'shuffle_roles')), 1);
   for (let i = 2; i <= 8; i++) await call(i, 'join_game', code, `Joueur ${i}`);
   assert.equal(hunters(await call(1, 'shuffle_roles')), 2);
+});
+
+test('camps : chacun choisit le sien, en Classique et avant le lancement', async () => {
+  const { code } = await call(1, 'create_game', 'Lenny');
+  let lobby = await call(2, 'join_game', code, 'Zoé');
+  assert.ok(lobby.players.every((p) => !p.chosen));
+  lobby = await call(2, 'choose_team', 'hunter');
+  assert.equal(player(lobby, 2).role, 'hunter');
+  assert.deepEqual(lobby.players.map((p) => p.chosen), [false, true]);
+  assert.equal(player(await call(1, 'set_player_role', users[1], 'fugitive'), 1).chosen, true);
+  assert.deepEqual(await call(2, 'choose_team', 'arbitre'), { error: 'invalid_settings' });
+  assert.deepEqual(await call(3, 'choose_team', 'hunter'), { error: 'not_in_game' });
+
+  assert.ok((await call(1, 'update_game_settings', 'hidden', 45, 5, 5)).players.every((p) => !p.chosen));
+  assert.deepEqual(await call(2, 'choose_team', 'hunter'), { error: 'invalid_settings' });
+  assert.deepEqual(await call(1, 'shuffle_roles'), { error: 'invalid_settings' });
+});
+
+test('tirage : daté pour tous, oublié dès qu’un camp change', async () => {
+  const { code } = await call(1, 'create_game', 'Lenny');
+  for (let i = 2; i <= 4; i++) await call(i, 'join_game', code, `Joueur ${i}`);
+  const drawn = await call(1, 'shuffle_roles');
+  assert.ok(Math.abs(drawn.drawn_at - drawn.server_time) < 1000);
+  assert.ok(drawn.players.every((p) => p.chosen));
+  assert.equal((await call(2, 'get_lobby')).drawn_at, drawn.drawn_at);
+  assert.equal((await call(2, 'choose_team', 'hunter')).drawn_at, null);
+});
+
+test('infecté : le Patient Zéro tiré au salon le reste au lancement', async () => {
+  const { code } = await call(1, 'create_game', 'Lenny');
+  for (let i = 2; i <= 6; i++) await call(i, 'join_game', code, `Joueur ${i}`);
+  await call(1, 'update_game_settings', 'infected', 45, 5, 5, 0, 0);
+  await call(1, 'update_zone', { type: 'circle', center: { lat: 48.85, lng: 2.35 }, radius: 500 });
+  const zero = (lobby) => lobby.players.filter((p) => p.role === 'hunter').map((p) => p.id);
+  for (let i = 0; i < 4; i++) {
+    const drawn = zero(await call(1, 'shuffle_roles'));
+    assert.equal(drawn.length, 1);
+    const started = await call(1, 'start_game', '[]');
+    assert.deepEqual(zero(started), drawn);
+    assert.equal(started.drawn_at, null);
+    assert.equal((await call(1, 'stop_game')).drawn_at, null);
+  }
 });
 
 test('aucun accès direct aux tables ni aux fonctions internes', async () => {

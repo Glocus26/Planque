@@ -1,16 +1,20 @@
 package io.github.glocus26.planque.ui
 
+import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.GameError
+import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.ItemPlaces
 import io.github.glocus26.planque.domain.OfflineMapStatus
 import io.github.glocus26.planque.domain.Role
+import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.ui.lobby.LobbyViewModel
+import io.github.glocus26.planque.ui.lobby.PlayerRow
 import io.github.glocus26.planque.ui.lobby.SpecialMissionUiState
 import io.github.glocus26.planque.ui.lobby.SpecialMissionViewModel
-import io.github.glocus26.planque.ui.lobby.playerRows
+import io.github.glocus26.planque.ui.lobby.teams
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,10 +32,12 @@ class LobbyViewModelTest {
     private val maps = FakeOfflineMaps()
     private var found = emptyList<GeoPoint>()
     private val places = ItemPlaces { _, _ -> found }
+    private var now = 100_000L
+    private val clock = ServerClock(elapsed = { now }, fallback = { now })
 
     @Test
     fun `runs one action at a time and shows its error`() {
-        val viewModel = LobbyViewModel(games, maps, places)
+        val viewModel = LobbyViewModel(games, maps, places, clock)
         viewModel.toggleReady()
         viewModel.setRole("u2", Role.HUNTER)
         assertEquals(listOf("ready true"), games.requests)
@@ -44,7 +50,7 @@ class LobbyViewModelTest {
 
     @Test
     fun `clears the error once reconnected`() {
-        val viewModel = LobbyViewModel(games, maps, places)
+        val viewModel = LobbyViewModel(games, maps, places, clock)
         games.answer.complete(GameError.OFFLINE)
         viewModel.toggleReady()
         games.state.value = joinedGame().copy(connected = true)
@@ -53,20 +59,20 @@ class LobbyViewModelTest {
 
     @Test
     fun `reports saved settings only on success`() {
-        val viewModel = LobbyViewModel(games, maps, places)
+        val viewModel = LobbyViewModel(games, maps, places, clock)
         val settings = joinedGame().lobby.settings.copy(durationMinutes = 60)
         games.answer.complete(GameError.SERVER)
         viewModel.saveSettings(settings)
-        assertFalse(viewModel.state.value.settingsSaved)
+        assertFalse(viewModel.state.value.saved)
 
         games.answer = CompletableDeferred(null as GameError?)
         viewModel.saveSettings(settings)
-        assertTrue(viewModel.state.value.settingsSaved)
+        assertTrue(viewModel.state.value.saved)
     }
 
     @Test
     fun `prepares the map of each new zone once`() {
-        val viewModel = LobbyViewModel(games, maps, places)
+        val viewModel = LobbyViewModel(games, maps, places, clock)
         viewModel.downloadMap()
         assertTrue(maps.requests.isEmpty())
 
@@ -83,7 +89,7 @@ class LobbyViewModelTest {
 
     @Test
     fun `the host counts as ready and starts the game`() {
-        val viewModel = LobbyViewModel(games, maps, places)
+        val viewModel = LobbyViewModel(games, maps, places, clock)
         assertEquals(1, viewModel.state.value.readyCount)
         assertFalse(viewModel.state.value.started)
         viewModel.start()
@@ -95,7 +101,7 @@ class LobbyViewModelTest {
 
     @Test
     fun `closes when the game is over`() {
-        val viewModel = LobbyViewModel(games, maps, places)
+        val viewModel = LobbyViewModel(games, maps, places, clock)
         assertFalse(viewModel.state.value.closed)
         games.state.value = GameState.None(removed = true)
         assertTrue(viewModel.state.value.closed)
@@ -104,7 +110,7 @@ class LobbyViewModelTest {
     @Test
     fun `closes if the game cannot be resumed`() {
         games.state.value = GameState.Unknown
-        val viewModel = LobbyViewModel(games, maps, places)
+        val viewModel = LobbyViewModel(games, maps, places, clock)
         assertEquals(listOf("resume"), games.requests)
         assertFalse(viewModel.state.value.closed)
         games.answer.complete(GameError.OFFLINE)
@@ -114,11 +120,88 @@ class LobbyViewModelTest {
     @Test
     fun `marks absent players only when presence is known`() {
         val game = joinedGame(hostId = "u2")
-        assertTrue(game.playerRows().none { it.offline || it.manageable })
+        assertTrue(game.teams().fugitives.none { it.offline || it.manageable })
 
         val connected = game.copy(connected = true, onlineIds = setOf("u1"))
-        assertEquals(listOf(false, true), connected.playerRows().map { it.offline })
-        assertEquals(listOf(false, true), connected.playerRows().map { it.isHost })
+        assertEquals(listOf(false, true), connected.teams().fugitives.map { it.offline })
+        assertEquals(listOf(false, true), connected.teams().fugitives.map { it.isHost })
+    }
+
+    @Test
+    fun `sorts players by side once they have one`() {
+        val joined = joinedGame("u1", "u1", "u2", "u3")
+        fun names(rows: List<PlayerRow>) = rows.map { it.player.id }
+        val players = joined.lobby.players.mapIndexed { index, player ->
+            player.copy(role = if (index == 0) Role.HUNTER else Role.FUGITIVE, hasTeam = index != 2)
+        }
+        val classic = joined.copy(lobby = joined.lobby.copy(players = players))
+        assertEquals(listOf("u1"), names(classic.teams().hunters))
+        assertEquals(listOf("u2"), names(classic.teams().fugitives))
+        assertEquals(listOf("u3"), names(classic.teams().others))
+        assertTrue(classic.teams().open)
+
+        // En Infecté, les camps n'existent qu'après le tirage ; en Rôle caché, jamais au salon.
+        fun inMode(mode: GameMode, drawnAt: Long?) = classic.copy(
+            lobby = classic.lobby.copy(settings = classic.lobby.settings.copy(mode = mode), drawnAt = drawnAt),
+        ).teams()
+        assertFalse(inMode(GameMode.INFECTED, null).shown)
+        assertEquals(3, inMode(GameMode.INFECTED, null).others.size)
+        assertEquals(listOf("u2", "u3"), names(inMode(GameMode.INFECTED, 5).fugitives))
+        assertFalse(inMode(GameMode.INFECTED, 5).open)
+        assertFalse(inMode(GameMode.HIDDEN, 5).shown)
+    }
+
+    @Test
+    fun `choosing a side then an agent makes the player ready`() {
+        games.state.value = joinedGame(hostId = "u2")
+        games.answer.complete(null)
+        val viewModel = LobbyViewModel(games, maps, places, clock)
+        viewModel.chooseTeam(Role.HUNTER)
+        assertTrue(viewModel.state.value.pickAgent)
+        viewModel.onAgentOpened()
+        assertFalse(viewModel.state.value.pickAgent)
+        viewModel.chooseAgent(Agent.SCOUT)
+        assertTrue(viewModel.state.value.saved)
+        assertEquals(listOf("team HUNTER", "agent SCOUT", "ready true"), games.requests)
+    }
+
+    @Test
+    fun `an agent alone does not make the player ready`() {
+        val joined = joinedGame(hostId = "u2")
+        games.state.value = joined.copy(
+            lobby = joined.lobby.copy(players = joined.lobby.players.map { it.copy(hasTeam = false) }),
+        )
+        games.answer.complete(null)
+        LobbyViewModel(games, maps, places, clock).chooseAgent(null)
+        assertEquals(listOf("agent null"), games.requests)
+    }
+
+    @Test
+    fun `shows a live draw once`() {
+        val joined = joinedGame()
+        fun drawn(at: Long?) = joined.copy(lobby = joined.lobby.copy(drawnAt = at))
+        games.state.value = drawn(now - 1_000)
+        val viewModel = LobbyViewModel(games, maps, places, clock)
+        // Déjà fait à l'arrivée de ce joueur.
+        assertNull(viewModel.state.value.draw)
+
+        games.state.value = drawn(now)
+        assertEquals(now, viewModel.state.value.draw)
+        now += 2_000
+        assertEquals(2_000L, viewModel.sinceDraw(100_000))
+        games.state.value = drawn(100_000).copy(connected = true)
+        assertEquals(100_000L, viewModel.state.value.draw)
+        viewModel.onDrawSeen()
+        games.state.value = drawn(100_000)
+        assertNull(viewModel.state.value.draw)
+
+        // Un camp changé à la main annule le tirage affiché.
+        games.state.value = drawn(now)
+        games.state.value = drawn(null)
+        assertNull(viewModel.state.value.draw)
+
+        games.state.value = drawn(now - 60_000)
+        assertNull(viewModel.state.value.draw)
     }
 
     @Test
@@ -128,7 +211,7 @@ class LobbyViewModelTest {
         games.state.value = joined.copy(
             lobby = joined.lobby.copy(zone = zone, settings = joined.lobby.settings.copy(itemCount = 2)),
         )
-        val viewModel = LobbyViewModel(games, maps, places)
+        val viewModel = LobbyViewModel(games, maps, places, clock)
         viewModel.start()
         assertEquals(GameError.PLACES_MISSING, viewModel.state.value.error)
         assertTrue(games.requests.isEmpty())

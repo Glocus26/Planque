@@ -33,9 +33,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         val glassSupported = GlassSettings.isSupported()
         binding.content.padForSystemBars()
         setUpHeader(binding.header, R.string.settings_title)
-        binding.nicknameRow.setOnClickListener {
-            navigateFrom(R.id.settingsFragment, R.id.action_settings_to_nickname)
-        }
         binding.profileRow.setOnClickListener {
             navigateFrom(R.id.settingsFragment, R.id.action_settings_to_profile)
         }

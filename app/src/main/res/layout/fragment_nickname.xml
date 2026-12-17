@@ -59,12 +59,10 @@
                     android:visibility="invisible" />
 
                 <LinearLayout
-                    android:id="@+id/access_group"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="18dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+                    android:orientation="vertical">
 
                     <TextView
                         android:layout_width="match_parent"
@@ -84,7 +82,7 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/save"
                     style="@style/Button.Planque.Primary"
-                    android:text="@string/nickname_save" />
+                    android:text="@string/nickname_start" />
             </LinearLayout>
         </io.github.glocus26.planque.glass.GlassFrameLayout>
     </LinearLayout>

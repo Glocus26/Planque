@@ -34,6 +34,7 @@ data class LobbyDto(
     /** Seulement dans la réponse de get_lobby : le reste est envoyé tel quel à tous. */
     @SerialName("own_role") val ownRole: RoleDto? = null,
     val special: Boolean = false,
+    @SerialName("drawn_at") val drawnAt: Long? = null,
 ) {
     fun toDomain(): Lobby = Lobby(
         id = id,
@@ -59,6 +60,7 @@ data class LobbyDto(
         pausedAt = pausedAt,
         pausedBy = pausedBy,
         launchedAt = launchedAt,
+        drawnAt = drawnAt,
     )
 }
 
@@ -93,8 +95,10 @@ data class PlayerDto(
     val agent: String? = null,
     val avatar: String? = null,
     val plus: Boolean = false,
+    val chosen: Boolean = true,
 ) {
-    fun toDomain(): Player = Player(id, nickname, role?.toDomain(), ready, capturedAt, catches, agentOf(agent), profile())
+    fun toDomain(): Player =
+        Player(id, nickname, role?.toDomain(), ready, capturedAt, catches, agentOf(agent), profile(), chosen)
 
     /** Un avatar inconnu vient d'une version plus récente : les initiales le remplacent. */
     private fun profile() = Profile(Avatar.entries.find { it.name.lowercase() == avatar }, plus)

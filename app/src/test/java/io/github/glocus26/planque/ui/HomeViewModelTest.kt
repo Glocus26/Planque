@@ -58,6 +58,10 @@ class HomeViewModelTest {
         val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess(), noUpdates())
         viewModel.createGame()
         assertTrue(viewModel.state.value.openLobby)
+        games.state.value = joinedGame()
+        assertTrue(viewModel.state.value.toPrepare)
+        games.state.value = joinedGame(hostId = "u2")
+        assertFalse(viewModel.state.value.toPrepare)
         viewModel.onLobbyOpened()
         assertFalse(viewModel.state.value.openLobby)
     }

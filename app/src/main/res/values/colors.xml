@@ -9,6 +9,14 @@
     <color name="on_hunter">#1A0D00</color>
     <color name="fugitive">#35E0C8</color>
     <color name="on_fugitive">#06231F</color>
+    <color name="ready">#5FE08A</color>
+    <color name="warning">#FFC94D</color>
+    <color name="agent_phantom">#9BB4FF</color>
+    <color name="agent_watcher">#FFC94D</color>
+    <color name="agent_scout">#7BE07F</color>
+    <color name="agent_rabbit">#FF8FC4</color>
+    <color name="agent_bomber">#FF6B5E</color>
+    <color name="agent_prank">#B78CFF</color>
     <color name="item">#A37BFF</color>
     <color name="wire_red">#FF5C5C</color>
     <color name="wire_blue">#5C9DFF</color>

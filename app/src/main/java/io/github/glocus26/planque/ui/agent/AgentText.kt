@@ -1,5 +1,6 @@
 package io.github.glocus26.planque.ui.agent
 
+import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.glocus26.planque.R
@@ -26,6 +27,17 @@ val Agent.iconRes: Int
         Agent.RABBIT -> R.drawable.ic_rabbit
         Agent.BOMBER -> R.drawable.ic_bomb
         Agent.PRANK -> R.drawable.ic_mask
+    }
+
+@get:ColorRes
+val Agent.colorRes: Int
+    get() = when (this) {
+        Agent.PHANTOM -> R.color.agent_phantom
+        Agent.WATCHER -> R.color.agent_watcher
+        Agent.SCOUT -> R.color.agent_scout
+        Agent.RABBIT -> R.color.agent_rabbit
+        Agent.BOMBER -> R.color.agent_bomber
+        Agent.PRANK -> R.color.agent_prank
     }
 
 @get:StringRes

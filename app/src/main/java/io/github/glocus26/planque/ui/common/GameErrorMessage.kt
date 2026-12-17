@@ -17,6 +17,7 @@ val GameError.messageRes: Int
         GameError.NOT_HOST -> R.string.error_not_host
         GameError.ALREADY_STARTED -> R.string.error_already_started
         GameError.ZONE_MISSING -> R.string.error_zone_missing
+        GameError.TEAM_MISSING -> R.string.error_team_missing
         GameError.ROLES_MISSING -> R.string.error_roles_missing
         GameError.TOO_FEW_PLAYERS -> R.string.error_too_few_players
         GameError.PLACES_MISSING -> R.string.error_places_missing

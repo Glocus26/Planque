@@ -2,6 +2,7 @@ package io.github.glocus26.planque.ui.lobby
 
 import android.os.Bundle
 import android.view.View
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -11,61 +12,74 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentLobbyBinding
 import io.github.glocus26.planque.domain.GameMode
-import io.github.glocus26.planque.domain.GameSettings
-import io.github.glocus26.planque.domain.OfflineMapStatus
+import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.Role
-import io.github.glocus26.planque.domain.Zone
-import io.github.glocus26.planque.ui.agent.nameRes
-import io.github.glocus26.planque.ui.agent.styleRes
+import io.github.glocus26.planque.domain.VoiceState
 import io.github.glocus26.planque.ui.common.CardButton
 import io.github.glocus26.planque.ui.common.CardLine
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.navigateFrom
 import io.github.glocus26.planque.ui.common.padForSystemBars
-import io.github.glocus26.planque.ui.common.setUpHeader
+import io.github.glocus26.planque.ui.common.setLeadingIcon
 import io.github.glocus26.planque.ui.common.showCard
 import io.github.glocus26.planque.ui.map.describe
-import io.github.glocus26.planque.ui.voice.VoicePanel
+import io.github.glocus26.planque.ui.voice.VoiceDock
 import io.github.glocus26.planque.ui.voice.VoiceViewModel
 
+/** Le salon : les deux camps face à face, et chacun choisit le sien. */
 @AndroidEntryPoint
 class LobbyFragment : Fragment(R.layout.fragment_lobby) {
 
     private val viewModel: LobbyViewModel by viewModels()
     private val voice: VoiceViewModel by viewModels()
-    private val voicePanel = VoicePanel(this) { voice }
+    private val dock = VoiceDock(this, { voice }, ::explain)
+    private var overlay: TeamDrawOverlay? = null
+
+    /** Phrase du vocal, montrée quelques secondes à la place de ce qui manque. */
+    private var explanation: String? = null
+    private val forgetExplanation = Runnable {
+        explanation = null
+        view?.let { showStatus(FragmentLobbyBinding.bind(it), viewModel.state.value) }
+    }
+
+    private val closeDraw = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() = viewModel.onDrawSeen()
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val binding = FragmentLobbyBinding.bind(view)
-        val players = PlayerAdapter(::managePlayer)
         binding.content.padForSystemBars()
-        setUpHeader(binding.header, R.string.lobby_title)
-        binding.players.adapter = players
-        binding.players.itemAnimator = null
-        binding.invite.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_invite) }
-        binding.agentRow.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_agent) }
-        binding.settingsRow.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_settings) }
-        binding.zoneRow.setOnClickListener {
-            val chosen = viewModel.state.value.game?.lobby?.zone != null
-            navigateFrom(
-                R.id.lobbyFragment,
-                if (chosen) R.id.action_lobby_to_zone else R.id.action_lobby_to_zone_editor,
-            )
+        overlay = TeamDrawOverlay(binding.draw) {
+            viewModel.onDrawSeen()
+            openAgents()
         }
-        binding.specialRow.setOnClickListener { navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_special) }
+        binding.leave.setOnClickListener { confirmLeave() }
+        binding.invite.setOnClickListener { openInvitation() }
+        binding.code.setOnClickListener { openInvitation() }
         binding.shuffle.setOnClickListener { viewModel.shuffleRoles() }
-        binding.actions.leave.setOnClickListener { confirmLeave() }
-        collectWhileStarted(viewModel.state) { render(binding, players, it) }
-        voicePanel.attach(binding.voice)
+        binding.voiceLeave.setOnClickListener { voice.setJoined(false) }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, closeDraw)
+        collectWhileStarted(viewModel.state) { render(binding, it) }
+        collectWhileStarted(voice.state) { binding.voiceLeaveGlass.isVisible = it.status != VoiceState.Status.OFF }
+        dock.attach(binding.talk)
     }
 
     override fun onDestroyView() {
-        voicePanel.detach()
+        requireView().removeCallbacks(forgetExplanation)
+        explanation = null
+        overlay?.stop()
+        overlay = null
         super.onDestroyView()
     }
 
-    private fun render(binding: FragmentLobbyBinding, players: PlayerAdapter, state: LobbyUiState) {
+    private fun openAgents() = navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_agent)
+
+    private fun openInvitation() = navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_invite)
+
+    private fun openPreparation() = navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_prepare)
+
+    private fun render(binding: FragmentLobbyBinding, state: LobbyUiState) {
         if (state.closed) {
             findNavController().popBackStack(R.id.homeFragment, false)
             return
@@ -77,115 +91,160 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         val game = state.game
         binding.content.isInvisible = game == null
         if (game == null) return
-        val lobby = game.lobby
-
-        binding.code.text = lobby.code.value
-        binding.code.contentDescription = lobby.code.value.toList().joinToString(" ")
-        binding.connection.isVisible = !game.connected
-        binding.message.isVisible = state.error != null
-        state.error?.let { binding.message.setText(it.messageRes) }
-
-        val agent = game.self?.agent
-        binding.agentSummary.text = if (agent == null) {
-            getString(R.string.agent_random)
-        } else {
-            getString(R.string.agent_summary, getString(agent.nameRes), getString(agent.styleRes))
+        if (state.pickAgent) {
+            viewModel.onAgentOpened()
+            openAgents()
         }
 
-        binding.settingsSummary.text = summary(lobby.settings)
-        binding.settingsRow.isEnabled = game.isHost
-        binding.settingsRow.isClickable = game.isHost
-        binding.settingsChevron.isVisible = game.isHost
-
-        val zoneOpens = lobby.zone != null || game.isHost
-        binding.zoneSummary.text = zoneSummary(lobby.zone, state.offlineMap, game.isHost)
-        binding.zoneRow.isEnabled = zoneOpens
-        binding.zoneRow.isClickable = zoneOpens
-        binding.zoneChevron.isVisible = zoneOpens
-
-        binding.specialRow.isVisible = game.isHost
-        binding.specialRow.isEnabled = lobby.zone != null
-        binding.specialSummary.setText(
-            when {
-                lobby.zone == null -> R.string.special_needs_zone
-                lobby.settings.specialMission -> R.string.special_ready
-                else -> R.string.special_none
-            },
+        binding.message.isVisible = state.error != null || !game.connected
+        binding.message.setText(state.error?.messageRes ?: R.string.lobby_connecting)
+        binding.message.setTextColor(
+            requireContext().getColor(if (state.error != null) R.color.danger else R.color.text_secondary),
         )
+        showSetup(binding, game)
+        showTeams(binding, game, state.busy)
+        showStatus(binding, state)
+        showStart(binding, state, game)
 
-        binding.playersTitle.text = getString(
-            R.string.lobby_players,
-            lobby.players.size,
-            state.readyCount,
-        )
-        binding.shuffle.isVisible = game.isHost && lobby.players.size > 1 && lobby.settings.mode == GameMode.CLASSIC
-        binding.shuffle.isEnabled = !state.busy
-        binding.playersHint.isVisible = game.isHost || lobby.settings.mode != GameMode.CLASSIC
-        binding.playersHint.setText(
-            when (lobby.settings.mode) {
-                GameMode.CLASSIC -> R.string.lobby_players_hint
-                GameMode.INFECTED -> R.string.lobby_infected_hint
-                GameMode.HIDDEN -> R.string.lobby_hidden_hint
-            },
-        )
-        players.submitList(game.playerRows())
+        overlay?.show(state.draw, state.draw?.let(viewModel::sinceDraw) ?: 0, game)
+        closeDraw.isEnabled = overlay?.isVisible == true
+    }
 
+    private fun showSetup(binding: FragmentLobbyBinding, game: GameState.Joined) {
+        val lobby = game.lobby
+        val settings = lobby.settings
+        binding.code.text = lobby.code.value
+        binding.code.contentDescription =
+            getString(R.string.lobby_code_description, lobby.code.value.toList().joinToString(" "))
+        binding.setup.text = getString(R.string.setup_chip, getString(settings.mode.nameRes), settings.durationMinutes)
+        binding.setup.setLeadingIcon(if (game.isHost) R.drawable.ic_settings else R.drawable.ic_info, ICON_DP)
+        binding.setup.setOnClickListener { if (game.isHost) openPreparation() else showRules(game) }
+
+        val zone = lobby.zone
+        binding.zone.text = if (zone == null) getString(R.string.lobby_zone_missing) else requireContext().describe(zone)
+        binding.zone.setLeadingIcon(R.drawable.ic_locate, ICON_DP)
+        binding.zone.isEnabled = zone != null || game.isHost
+        binding.zone.setOnClickListener {
+            if (zone == null) openPreparation() else navigateFrom(R.id.lobbyFragment, R.id.action_lobby_to_zone)
+        }
+    }
+
+    private fun showTeams(binding: FragmentLobbyBinding, game: GameState.Joined, busy: Boolean) {
+        val teams = game.teams()
+        val ownRole = game.self?.role.takeIf { game.self?.hasTeam == true }
+        fun joining(role: Role): (() -> Unit)? =
+            if (teams.open && ownRole != role) ({ viewModel.chooseTeam(role) }) else null
+
+        for (view in listOf(binding.huntersTitle, binding.hunters, binding.fugitivesTitle, binding.fugitives)) {
+            view.isVisible = teams.shown
+        }
+        binding.huntersCount.text = teams.hunters.size.toString()
+        binding.fugitivesCount.text = teams.fugitives.size.toString()
+        binding.hunters.showMembers(teams.hunters, Role.HUNTER, ::openPlayer, joining(Role.HUNTER))
+        binding.fugitives.showMembers(teams.fugitives, Role.FUGITIVE, ::openPlayer, joining(Role.FUGITIVE))
+        binding.others.showMembers(teams.others, null, ::openPlayer)
+        binding.othersTitle.isVisible = teams.others.isNotEmpty()
+        binding.othersTitle.text =
+            if (teams.shown) getString(R.string.lobby_others) else getString(R.string.lobby_everyone, teams.others.size)
+
+        val drawn = game.lobby.drawnAt != null
+        binding.drawn.isVisible = drawn
+        binding.drawn.setLeadingIcon(R.drawable.ic_shuffle, ICON_DP)
+        binding.shuffle.isVisible = game.isHost && game.lobby.settings.mode != GameMode.HIDDEN
+        binding.shuffle.isEnabled = !busy && game.lobby.players.size > 1
+        binding.shuffle.alpha = if (game.lobby.players.size > 1) 1f else 0.5f
+        binding.shuffle.setText(if (drawn) R.string.lobby_redraw else R.string.lobby_shuffle)
+    }
+
+    /** Une seule phrase : ce qui manque pour lancer, ou ce que le joueur attend. */
+    private fun showStatus(binding: FragmentLobbyBinding, state: LobbyUiState) {
+        val game = state.game ?: return
+        val lobby = game.lobby
+        val self = game.self ?: return
+        val classic = lobby.settings.mode == GameMode.CLASSIC
+        val obstacle = lobby.obstacle
+        val (text, color) = when {
+            explanation != null -> explanation to R.color.text_primary
+            classic && !self.hasTeam -> getString(R.string.lobby_pick_team) to R.color.warning
+            lobby.zone == null && !game.isHost -> getString(R.string.lobby_host_prepares) to R.color.text_secondary
+            obstacle != null -> getString(obstacle.messageRes) to R.color.warning
+            lobby.settings.mode == GameMode.HIDDEN -> getString(R.string.lobby_hidden_hint) to R.color.text_secondary
+            lobby.settings.mode == GameMode.INFECTED && lobby.drawnAt == null ->
+                getString(R.string.lobby_infected_hint) to R.color.text_secondary
+            state.readyCount < lobby.players.size ->
+                getString(R.string.lobby_waiting_ready, state.readyCount, lobby.players.size) to R.color.text_secondary
+            game.isHost -> getString(R.string.lobby_all_ready) to R.color.ready
+            else -> getString(R.string.lobby_waiting_host) to R.color.ready
+        }
+        binding.statusLine.text = text
+        binding.statusLine.setTextColor(requireContext().getColor(color))
+    }
+
+    private fun showStart(binding: FragmentLobbyBinding, state: LobbyUiState, game: GameState.Joined) {
+        val lobby = game.lobby
         val ready = game.self?.ready == true
-        binding.actions.ready.setText(
+        val toPrepare = game.isHost && lobby.zone == null
+        binding.start.setText(
             when {
+                toPrepare -> R.string.prepare_open
                 game.isHost -> R.string.lobby_start
                 ready -> R.string.lobby_not_ready
                 else -> R.string.lobby_ready
             },
         )
-        binding.actions.ready.setOnClickListener {
+        binding.start.isEnabled = !state.busy && when {
+            toPrepare -> true
+            game.isHost -> lobby.obstacle == null
+            else -> game.self?.hasTeam == true || lobby.settings.mode != GameMode.CLASSIC
+        }
+        binding.start.setOnClickListener {
             when {
+                toPrepare -> openPreparation()
                 !game.isHost -> viewModel.toggleReady()
                 state.readyCount == lobby.players.size -> viewModel.start()
                 else -> confirmStart()
             }
         }
-        binding.actions.ready.isEnabled = !state.busy
-        binding.actions.leave.isEnabled = !state.busy
     }
 
-    private fun summary(settings: GameSettings): String = getString(
-        R.string.lobby_settings_summary,
-        getString(settings.mode.nameRes),
-        settings.durationMinutes,
-        settings.headStartMinutes,
-        settings.revealMinutes,
-        settings.itemCount,
-        settings.missionCount,
+    private fun explain(text: String) {
+        val view = view ?: return
+        explanation = text
+        showStatus(FragmentLobbyBinding.bind(view), viewModel.state.value)
+        view.removeCallbacks(forgetExplanation)
+        view.postDelayed(forgetExplanation, EXPLANATION_MILLIS)
+    }
+
+    private fun showRules(game: GameState.Joined) = requireContext().showCard(
+        icon = R.drawable.ic_info,
+        title = getString(game.lobby.settings.mode.nameRes),
+        facts = requireContext().facts(game.lobby.settings),
+        cancel = CardButton(R.string.result_close),
     )
 
-    private fun zoneSummary(zone: Zone?, map: OfflineMapStatus, isHost: Boolean): String {
-        if (zone == null) return getString(if (isHost) R.string.zone_to_choose else R.string.zone_not_chosen)
-        return listOfNotNull(requireContext().describe(zone), requireContext().describe(map)).joinToString("\n")
-    }
+    private fun openPlayer(row: PlayerRow) = if (row.isSelf) openAgents() else managePlayer(row)
 
     private fun managePlayer(row: PlayerRow) {
         val player = row.player
-        val actions = buildList {
-            when (row.role) {
-                Role.HUNTER -> add(R.string.lobby_make_fugitive to { viewModel.setRole(player.id, Role.FUGITIVE) })
-                Role.FUGITIVE -> add(R.string.lobby_make_hunter to { viewModel.setRole(player.id, Role.HUNTER) })
-                null -> Unit
-            }
-            if (!row.isSelf) add(R.string.lobby_kick to { viewModel.kick(player.id) })
-        }
+        val classic = viewModel.state.value.game?.lobby?.settings?.mode == GameMode.CLASSIC
+        val sides = if (classic) Role.entries.filter { it != row.role } else emptyList()
         requireContext().showCard(
             icon = R.drawable.ic_person,
             title = player.nickname,
-            lines = actions.map { (label, action) ->
-                val kick = label == R.string.lobby_kick
+            lines = sides.map { role ->
+                val hunter = role == Role.HUNTER
                 CardLine(
-                    icon = if (kick) R.drawable.ic_close else R.drawable.ic_flag,
-                    text = getString(label),
-                    color = if (kick) R.color.danger else R.color.text_primary,
-                    onClick = action,
+                    icon = if (hunter) R.drawable.ic_target else R.drawable.ic_runner,
+                    text = getString(if (hunter) R.string.lobby_make_hunter else R.string.lobby_make_fugitive),
+                    color = role.colorRes,
+                    onClick = { viewModel.setRole(player.id, role) },
                 )
-            },
+            } + CardLine(
+                icon = R.drawable.ic_close,
+                text = getString(R.string.lobby_kick),
+                color = R.color.danger,
+                onClick = { viewModel.kick(player.id) },
+            ),
         )
     }
 
@@ -207,5 +266,10 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
             cancel = CardButton(R.string.lobby_stay),
             confirm = CardButton(R.string.game_leave_short) { viewModel.leave() },
         )
+    }
+
+    private companion object {
+        const val ICON_DP = 18
+        const val EXPLANATION_MILLIS = 4_000L
     }
 }

@@ -57,7 +57,7 @@ class NicknameViewModel @Inject constructor(
     }
 
     fun onEdited() {
-        _state.update { it.copy(problem = null) }
+        _state.update { it.copy(problem = null, saved = false) }
     }
 
     fun save(raw: String) {
@@ -84,7 +84,7 @@ class NicknameViewModel @Inject constructor(
                 repository.setNickname(nickname)
                 // Rejoindre sa propre partie y change le pseudo. Sans réseau, l'ancien y reste affiché.
                 (games.state.value as? GameState.Joined)?.let { games.join(it.lobby.code, nickname) }
-                _state.update { it.copy(saving = false, saved = true) }
+                _state.update { it.copy(current = nickname, saving = false, saved = true) }
             } catch (_: IOException) {
                 fail(NicknameUiState.Problem.SAVE_FAILED)
             }

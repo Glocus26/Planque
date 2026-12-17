@@ -35,7 +35,7 @@
                 android:paddingVertical="6dp">
 
                 <LinearLayout
-                    android:id="@+id/nickname_row"
+                    android:id="@+id/profile_row"
                     style="@style/SettingsRow.Clickable">
 
                     <LinearLayout style="@style/SettingsTexts">
@@ -43,7 +43,7 @@
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="@string/nickname_label"
+                            android:text="@string/profile_title"
                             android:textAppearance="@style/Text.Planque.Label" />
 
                         <TextView
@@ -82,32 +82,6 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:contentDescription="@string/settings_glass" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/profile_row"
-                    style="@style/SettingsRow.Clickable">
-
-                    <LinearLayout style="@style/SettingsTexts">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/profile_title"
-                            android:textAppearance="@style/Text.Planque.Label" />
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_profile_detail"
-                            android:textAppearance="@style/Text.Planque.Detail" />
-                    </LinearLayout>
-
-                    <ImageView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_chevron" />
                 </LinearLayout>
 
                 <LinearLayout style="@style/SettingsRow">

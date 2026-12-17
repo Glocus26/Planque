@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import androidx.core.location.LocationManagerCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.glocus26.planque.BuildConfig
 import io.github.glocus26.planque.domain.Access
 import io.github.glocus26.planque.domain.DeviceAccess
 import javax.inject.Inject
@@ -45,7 +46,8 @@ class AndroidDeviceAccess @Inject constructor(
     private fun read() = Access(
         preciseLocation = isGranted(Manifest.permission.ACCESS_FINE_LOCATION),
         locationOn = context.getSystemService<LocationManager>()?.let(LocationManagerCompat::isLocationEnabled) == true,
-        installs = context.packageManager.canRequestPackageInstalls(),
+        // Une version de développement ne reçoit pas de mise à jour : voir UpdateModule.
+        installs = BuildConfig.DEBUG || context.packageManager.canRequestPackageInstalls(),
         microphone = isGranted(Manifest.permission.RECORD_AUDIO),
         camera = isGranted(Manifest.permission.CAMERA),
     )

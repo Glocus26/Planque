@@ -1,273 +1,286 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/content"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:clipToPadding="false"
-    android:orientation="vertical"
-    android:padding="@dimen/screen_margin">
+    android:layout_height="match_parent">
 
-    <include
-        android:id="@+id/header"
-        layout="@layout/view_header" />
-
-    <androidx.core.widget.NestedScrollView
+    <io.github.glocus26.planque.ui.lobby.DuelGlowView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="16dp"
-        android:layout_weight="1"
-        android:fadingEdgeLength="20dp"
-        android:requiresFadingEdge="vertical"
-        android:scrollbars="none">
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="10dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:clipChildren="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/leave"
+                style="@style/Button.Planque.Glass"
+                android:layout_width="wrap_content"
+                android:minHeight="48dp"
+                android:paddingHorizontal="8dp"
+                android:text="@string/game_leave_short"
+                android:textColor="@color/text_primary"
+                app:icon="@drawable/ic_back"
+                app:iconPadding="4dp"
+                app:iconTint="@color/text_primary" />
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <io.github.glocus26.planque.glass.GlassFrameLayout
+                android:id="@+id/voice_leave_glass"
+                style="@style/Glass.Round"
+                android:layout_marginStart="8dp"
+                android:visibility="gone">
+
+                <ImageButton
+                    android:id="@+id/voice_leave"
+                    style="@style/Button.Planque.Icon"
+                    android:contentDescription="@string/voice_leave"
+                    android:src="@drawable/ic_voice_off" />
+            </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+            <io.github.glocus26.planque.glass.GlassFrameLayout
+                style="@style/Glass.Round"
+                android:layout_marginStart="8dp">
+
+                <ImageButton
+                    android:id="@+id/invite"
+                    style="@style/Button.Planque.Icon"
+                    android:contentDescription="@string/invite_title"
+                    android:src="@drawable/ic_qr" />
+            </io.github.glocus26.planque.glass.GlassFrameLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/connection"
-                style="@style/ErrorMessage"
-                android:layout_marginBottom="12dp"
-                android:text="@string/lobby_connecting"
-                android:textColor="@color/text_secondary" />
+                android:id="@+id/setup"
+                style="@style/HudChip"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minHeight="48dp"
+                android:paddingHorizontal="14dp" />
 
             <TextView
-                android:id="@+id/message"
-                style="@style/ErrorMessage"
-                android:layout_marginBottom="12dp"
-                android:visibility="gone" />
+                android:id="@+id/zone"
+                style="@style/HudChip"
+                android:layout_width="0dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:minHeight="48dp"
+                android:paddingHorizontal="14dp" />
+        </LinearLayout>
 
-            <io.github.glocus26.planque.glass.GlassFrameLayout style="@style/Glass.Card">
+        <TextView
+            android:id="@+id/message"
+            style="@style/ErrorMessage"
+            android:layout_marginTop="8dp"
+            android:visibility="gone" />
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="6dp"
+            android:layout_weight="1"
+            android:fadingEdgeLength="20dp"
+            android:requiresFadingEdge="vertical"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
                 <LinearLayout
+                    android:id="@+id/hunters_title"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:baselineAligned="true"
+                    android:orientation="horizontal">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="18dp"
-                        android:paddingTop="16dp"
-                        android:paddingBottom="8dp">
+                        android:accessibilityHeading="true"
+                        android:text="@string/lobby_hunters"
+                        android:textAllCaps="true"
+                        android:textAppearance="@style/Text.Planque.Title.Team"
+                        android:textColor="@color/hunter" />
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/join_code_description"
-                                android:textAppearance="@style/Text.Planque.Detail" />
-
-                            <TextView
-                                android:id="@+id/code"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="@style/Text.Planque.Title.Code" />
-                        </LinearLayout>
-
-                        <io.github.glocus26.planque.glass.GlassFrameLayout
-                            style="@style/Glass.Button"
-                            android:layout_width="wrap_content">
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/invite"
-                                style="@style/Button.Planque.Glass"
-                                android:layout_width="wrap_content"
-                                android:text="@string/invite_title" />
-                        </io.github.glocus26.planque.glass.GlassFrameLayout>
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/agent_row"
-                        style="@style/SettingsRow.Clickable">
-
-                        <LinearLayout style="@style/SettingsTexts">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/agent_title"
-                                android:textAppearance="@style/Text.Planque.Label" />
-
-                            <TextView
-                                android:id="@+id/agent_summary"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="@style/Text.Planque.Detail" />
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_chevron" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/zone_row"
-                        style="@style/SettingsRow.Clickable">
-
-                        <LinearLayout style="@style/SettingsTexts">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/zone_title"
-                                android:textAppearance="@style/Text.Planque.Label" />
-
-                            <TextView
-                                android:id="@+id/zone_summary"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="@style/Text.Planque.Detail" />
-                        </LinearLayout>
-
-                        <ImageView
-                            android:id="@+id/zone_chevron"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_chevron" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/settings_row"
-                        style="@style/SettingsRow.Clickable">
-
-                        <LinearLayout style="@style/SettingsTexts">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/game_settings_title"
-                                android:textAppearance="@style/Text.Planque.Label" />
-
-                            <TextView
-                                android:id="@+id/settings_summary"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="@style/Text.Planque.Detail" />
-                        </LinearLayout>
-
-                        <ImageView
-                            android:id="@+id/settings_chevron"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_chevron" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/special_row"
-                        style="@style/SettingsRow.Clickable">
-
-                        <LinearLayout style="@style/SettingsTexts">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/mission_special"
-                                android:textAppearance="@style/Text.Planque.Label" />
-
-                            <TextView
-                                android:id="@+id/special_summary"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="@style/Text.Planque.Detail" />
-                        </LinearLayout>
-
-                        <ImageView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_chevron" />
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/hunters_count"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:textAppearance="@style/Text.Planque.Title"
+                        android:textSize="20sp" />
                 </LinearLayout>
-            </io.github.glocus26.planque.glass.GlassFrameLayout>
 
-            <io.github.glocus26.planque.glass.GlassFrameLayout
-                style="@style/Glass.Card"
-                android:layout_marginTop="14dp">
-
-                <include
-                    android:id="@+id/voice"
-                    layout="@layout/view_voice"
+                <io.github.glocus26.planque.ui.common.CenteredRowsLayout
+                    android:id="@+id/hunters"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="18dp" />
-            </io.github.glocus26.planque.glass.GlassFrameLayout>
+                    android:layout_marginTop="4dp" />
 
-            <io.github.glocus26.planque.glass.GlassFrameLayout
-                style="@style/Glass.Card"
-                android:layout_marginTop="14dp"
-                android:layout_marginBottom="14dp">
+                <TextView
+                    android:id="@+id/drawn"
+                    style="@style/HudChip"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/lobby_drawn"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
-                <LinearLayout
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingVertical="10dp">
+                    android:layout_height="84dp">
+
+                    <io.github.glocus26.planque.ui.lobby.DuelLineView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
 
                     <LinearLayout
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_gravity="center"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:orientation="horizontal"
-                        android:paddingStart="18dp"
-                        android:paddingEnd="8dp">
+                        android:orientation="horizontal">
 
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/players_title"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:accessibilityHeading="true"
-                                android:textAppearance="@style/Text.Planque.Label" />
-
-                            <TextView
-                                android:id="@+id/players_hint"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="@string/lobby_players_hint"
-                                android:textAppearance="@style/Text.Planque.Detail" />
-                        </LinearLayout>
+                        <TextView
+                            android:id="@+id/code"
+                            android:layout_width="wrap_content"
+                            android:layout_height="56dp"
+                            android:background="@drawable/bg_code"
+                            android:gravity="center"
+                            android:paddingHorizontal="18dp"
+                            android:textAppearance="@style/Text.Planque.Title.Code"
+                            android:textSize="28sp" />
 
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/shuffle"
-                            style="@style/Button.Planque.Glass"
+                            style="@style/Button.Planque.Primary"
                             android:layout_width="wrap_content"
-                            android:minHeight="48dp"
+                            android:layout_marginStart="10dp"
+                            android:background="@drawable/bg_shuffle"
+                            android:paddingHorizontal="18dp"
                             android:text="@string/lobby_shuffle"
-                            android:textColor="@color/hunter" />
+                            android:textColor="@color/dock_text"
+                            android:textSize="15sp"
+                            app:backgroundTint="@null"
+                            app:icon="@drawable/ic_shuffle"
+                            app:iconPadding="6dp"
+                            app:iconTint="@color/dock_text" />
                     </LinearLayout>
+                </FrameLayout>
 
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/players"
-                        android:layout_width="match_parent"
+                <LinearLayout
+                    android:id="@+id/fugitives_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="true"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:nestedScrollingEnabled="false"
-                        app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager" />
+                        android:accessibilityHeading="true"
+                        android:text="@string/lobby_fugitives"
+                        android:textAllCaps="true"
+                        android:textAppearance="@style/Text.Planque.Title.Team"
+                        android:textColor="@color/fugitive" />
+
+                    <TextView
+                        android:id="@+id/fugitives_count"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:textAppearance="@style/Text.Planque.Title"
+                        android:textSize="20sp" />
                 </LinearLayout>
-            </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+                <io.github.glocus26.planque.ui.common.CenteredRowsLayout
+                    android:id="@+id/fugitives"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" />
+
+                <TextView
+                    android:id="@+id/others_title"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:accessibilityHeading="true"
+                    android:gravity="center"
+                    android:textAllCaps="true"
+                    android:textAppearance="@style/Text.Planque.Label"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="13sp" />
+
+                <io.github.glocus26.planque.ui.common.CenteredRowsLayout
+                    android:id="@+id/others"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <TextView
+            android:id="@+id/status_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginVertical="8dp"
+            android:accessibilityLiveRegion="polite"
+            android:gravity="center"
+            android:textAppearance="@style/Text.Planque.Label"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <io.github.glocus26.planque.ui.voice.TalkButton
+                android:id="@+id/talk"
+                style="@style/Button.Planque.Dock"
+                android:layout_width="76dp"
+                android:layout_weight="0" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/start"
+                style="@style/Button.Planque.Primary"
+                android:layout_width="0dp"
+                android:layout_height="62dp"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:text="@string/lobby_ready"
+                app:cornerRadius="20dp" />
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+    </LinearLayout>
 
     <include
-        android:id="@+id/actions"
-        layout="@layout/view_lobby_actions" />
-</LinearLayout>
+        android:id="@+id/draw"
+        layout="@layout/view_team_draw" />
+</FrameLayout>

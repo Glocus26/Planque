@@ -26,6 +26,8 @@ data class HomeUiState(
     val currentGame: GameCode? = null,
     /** La partie en cours est lancée. */
     val started: Boolean = false,
+    /** Le joueur est l'hôte et n'a pas encore choisi la zone : la préparation passe avant le salon. */
+    val toPrepare: Boolean = false,
     val creating: Boolean = false,
     /** Les autorisations obligatoires sont accordées et la localisation allumée. */
     val canJoin: Boolean = false,
@@ -67,6 +69,7 @@ class HomeViewModel @Inject constructor(
                     it.copy(
                         currentGame = (game as? GameState.Joined)?.lobby?.code,
                         started = (game as? GameState.Joined)?.lobby?.startedAt != null,
+                        toPrepare = game is GameState.Joined && game.isHost && game.lobby.zone == null,
                         error = if (game == GameState.None(removed = true)) GameError.NOT_IN_GAME else it.error,
                     )
                 }

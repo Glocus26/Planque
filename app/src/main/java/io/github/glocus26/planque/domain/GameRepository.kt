@@ -13,6 +13,9 @@ interface GameRepository {
     suspend fun leave(): GameError?
     suspend fun setReady(ready: Boolean): GameError?
 
+    /** En mode Classique, avant le lancement. */
+    suspend fun chooseTeam(role: Role): GameError?
+
     /** null pour s'en remettre au hasard. */
     suspend fun chooseAgent(agent: Agent?): GameError?
     suspend fun setProfile(profile: Profile): GameError?
@@ -25,6 +28,8 @@ interface GameRepository {
 
     /** Réservé à l'hôte, comme les actions suivantes. */
     suspend fun setRole(playerId: String, role: Role): GameError?
+
+    /** Tire les camps au sort, ou le seul premier infecté en mode Infecté. */
     suspend fun shuffleRoles(): GameError?
     suspend fun kick(playerId: String): GameError?
     suspend fun updateSettings(settings: GameSettings): GameError?
@@ -84,6 +89,9 @@ enum class GameError {
     NOT_HOST,
     ALREADY_STARTED,
     ZONE_MISSING,
+
+    /** En mode Classique, un joueur n'a pas encore de camp. */
+    TEAM_MISSING,
 
     /** Il faut au moins un chasseur et un fugitif. */
     ROLES_MISSING,

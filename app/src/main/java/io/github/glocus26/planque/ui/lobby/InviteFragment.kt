@@ -31,7 +31,7 @@ class InviteFragment : Fragment(R.layout.fragment_invite) {
                 findNavController().popBackStack(R.id.homeFragment, false)
                 return@collectWhileStarted
             }
-            if (state.started) {
+            if (state.started || state.draw != null) {
                 findNavController().popBackStack(R.id.lobbyFragment, false)
                 return@collectWhileStarted
             }

@@ -181,7 +181,7 @@ class GameHud(
         }
 
         binding.card.isVisible =
-            listOf(binding.pact, binding.captureCode, binding.results, binding.mission, binding.action).any { it.isVisible }
+            listOf(binding.pact, binding.captureCode.root, binding.results, binding.mission, binding.action).any { it.isVisible }
     }
 
     private fun showPact(frame: Frame) {
@@ -205,15 +205,16 @@ class GameHud(
     private fun showCaptureCode(frame: Frame) {
         val near = frame.state.encounters
         val code = near.firstNotNullOfOrNull { it.code }.takeIf { !frame.hunter && frame.hunting }
-        binding.captureCode.isVisible = code != null
+        val card = binding.captureCode
+        card.root.isVisible = code != null
         if (code == null) return
         val names = near.mapNotNull { encounter ->
             frame.game.lobby.players.find { it.id == encounter.playerId }?.nickname
         }
-        binding.captureQr.content = code.qrContent
-        binding.captureTimer.text = context.getString(R.string.seconds_short, frame.state.encounterSeconds)
-        binding.captureDigits.text = code.value
-        binding.captureDetail.text = context.getString(R.string.capture_caught_by, names.joinToString())
+        card.captureQr.content = code.qrContent
+        card.captureDigits.text = code.value
+        card.captureDetail.text =
+            context.getString(R.string.capture_caught_by, names.joinToString(), frame.state.encounterSeconds)
     }
 
     private fun showDock(frame: Frame) {
@@ -227,14 +228,10 @@ class GameHud(
 
         showPowers(frame)
 
-        // Pendant une capture, son bouton est juste au-dessus.
-        binding.contact.isVisible = (frame.hunter || frame.hidden) && frame.hunting && !frame.capturing
+        // Ailleurs qu'en Rôle caché, les contacts s'ouvrent seuls. Pendant une capture, son bouton est juste au-dessus.
+        binding.contact.isVisible = frame.hidden && frame.hunting && !frame.capturing
         binding.contact.isActivated = true
         binding.contact.isEnabled = !state.busy
-        binding.contact.setText(if (frame.hidden) R.string.radio_short else R.string.capture_short)
-        binding.contact.contentDescription =
-            context.getString(if (frame.hidden) R.string.radio_search else R.string.capture_search)
-        binding.contact.setIconResource(if (frame.hidden) R.drawable.ic_radar else R.drawable.ic_target)
         binding.contact.setOnClickListener { viewModel.contact() }
 
         val owned = state.items.items?.owned.orEmpty()

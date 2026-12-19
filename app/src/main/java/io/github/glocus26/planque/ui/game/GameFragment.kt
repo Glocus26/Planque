@@ -18,6 +18,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentGameBinding
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Timeline.Phase
 import io.github.glocus26.planque.ui.access.AccessFragment
 import io.github.glocus26.planque.ui.common.collectWhileStarted
@@ -27,6 +28,8 @@ import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.map.FRANCE
 import io.github.glocus26.planque.ui.map.MapEngine
 import io.github.glocus26.planque.ui.map.coveredArea
+import io.github.glocus26.planque.ui.map.declinationAt
+import io.github.glocus26.planque.ui.map.facings
 import io.github.glocus26.planque.ui.voice.VoiceDock
 import io.github.glocus26.planque.ui.voice.VoiceViewModel
 import javax.inject.Inject
@@ -61,10 +64,19 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         binding.locate.setOnClickListener {
             viewModel.state.value.session.own?.let { own -> binding.backdrop.moveTo(own.point) }
         }
+        binding.north.setOnClickListener { binding.backdrop.faceNorth() }
+        binding.backdrop.onBearing = { bearing ->
+            binding.northGlass.isVisible = bearing != 0f
+            binding.north.rotation = -bearing
+        }
         binding.backdrop.onTap = viewModel::aimAt
         val hud = GameHud(binding, viewModel, dialogs)
         this.hud = hud
         collectWhileStarted(viewModel.state) { render(binding, hud, it) }
+        collectWhileStarted(requireContext().facings()) { degrees ->
+            val own = viewModel.state.value.session.own ?: return@collectWhileStarted
+            binding.backdrop.showFacing(degrees + declinationAt(own.point))
+        }
         voiceDock.attach(binding.dockTalk)
     }
 
@@ -76,10 +88,12 @@ class GameFragment : Fragment(R.layout.fragment_game) {
     override fun onStart() {
         super.onStart()
         serviceRequested = false
+        viewModel.onScreen(true)
     }
 
     /** Avant la destruction de la carte, qui suit le cycle de vie de la vue. */
     override fun onStop() {
+        viewModel.onScreen(false)
         viewModel.viewpoint = view?.let { FragmentGameBinding.bind(it).backdrop.viewpoint }
         super.onStop()
     }
@@ -104,6 +118,12 @@ class GameFragment : Fragment(R.layout.fragment_game) {
         if (game == null || phase == null) return
         startService(state, phase)
         showPause(binding, state, game)
+        if (state.caged) {
+            viewModel.onCageShown()
+            // En Infecté, la capture a déjà changé son camp.
+            val infected = getString(R.string.prison_infected).takeIf { game.self?.role == Role.HUNTER }
+            binding.prison.close(getString(R.string.prison_title), infected)
+        }
         if (state.safetyUnread && !safetyShown && phase != Phase.Over) {
             safetyShown = true
             dialogs.safety()

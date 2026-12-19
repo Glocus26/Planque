@@ -7,6 +7,7 @@ import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.round
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -65,32 +66,39 @@ sealed interface Zone {
             } % 2 == 1
         }
 
-        val areaSquareMeters: Double
-            get() {
-                val flat = flatten(points)
-                return abs(flat.indices.sumOf { i -> cross(flat[i], flat[(i + 1) % flat.size]) }) / 2
-            }
+        val areaSquareMeters: Double get() = area(flatten(points))
 
         /** null si le tracé peut servir de zone. */
         fun problem(): Problem? = when {
             points.size < MIN_POINTS -> Problem.INCOMPLETE
             max(bounds.widthMeters, bounds.heightMeters) > MAX_SPAN_METERS -> Problem.TOO_LARGE
-            crossesItself() -> Problem.CROSSING
+            crossing(flatten(points)) != null -> Problem.CROSSING
             areaSquareMeters < MIN_AREA_SQUARE_METERS -> Problem.TOO_SMALL
             else -> null
         }
 
-        private fun crossesItself(): Boolean {
-            val flat = flatten(points)
-            val count = flat.size
-            for (i in 0 until count) {
-                for (j in i + 1 until count) {
-                    // Deux côtés voisins se touchent toujours, par leur sommet commun.
-                    if (j == i + 1 || (j + 1) % count == i) continue
-                    if (intersect(flat[i], flat[i + 1], flat[j], flat[(j + 1) % count])) return true
+        companion object {
+            /** Contour d'un tracé fait au doigt, fermé et sans boucle parasite. null pour un simple toucher. */
+            fun traced(trace: List<GeoPoint>): Polygon? {
+                if (trace.size < MIN_POINTS) return null
+                val flat = flatten(trace)
+                var tolerance = TRACE_TOLERANCE_METERS
+                var outline = simplify(flat, tolerance)
+                while (outline.size > MAX_POINTS) {
+                    tolerance *= 1.3
+                    outline = simplify(flat, tolerance)
                 }
+                // Le doigt dépasse presque toujours son point de départ : seule la plus grande boucle compte.
+                while (true) {
+                    val (i, j) = crossing(outline) ?: break
+                    val meeting = listOf(meeting(outline[i], outline[i + 1], outline[j], outline[(j + 1) % outline.size]))
+                    val inner = meeting + outline.subList(i + 1, j + 1)
+                    val outer = outline.subList(0, i + 1) + meeting + outline.subList(j + 1, outline.size)
+                    outline = if (area(inner) > area(outer)) inner else outer
+                }
+                if (outline.size < MIN_POINTS) return null
+                return Polygon(outline.map { trace.first().moved(it.y, it.x).rounded() })
             }
-            return false
         }
     }
 
@@ -100,10 +108,11 @@ sealed interface Zone {
         const val MIN_RADIUS_METERS = 100
         const val MAX_RADIUS_METERS = 3000
         const val MIN_POINTS = 3
-        const val MAX_POINTS = 20
+        const val MAX_POINTS = 40
         const val MAX_SPAN_METERS = 6000.0
         const val MIN_AREA_SQUARE_METERS = 10_000.0
         private const val CIRCLE_SIDES = 72
+        private const val TRACE_TOLERANCE_METERS = 2.0
     }
 }
 
@@ -118,6 +127,52 @@ private fun flatten(points: List<GeoPoint>): List<FlatPoint> {
     return points.map {
         FlatPoint((it.longitude - origin.longitude) * longitudeScale, (it.latitude - origin.latitude) * METERS_PER_DEGREE)
     }
+}
+
+private fun area(outline: List<FlatPoint>): Double =
+    abs(outline.indices.sumOf { i -> cross(outline[i], outline[(i + 1) % outline.size]) }) / 2
+
+/** Les deux premiers côtés qui se coupent, désignés par leur premier sommet. */
+private fun crossing(outline: List<FlatPoint>): Pair<Int, Int>? {
+    val count = outline.size
+    for (i in 0 until count) {
+        for (j in i + 1 until count) {
+            // Deux côtés voisins se touchent toujours, par leur sommet commun.
+            if (j == i + 1 || (j + 1) % count == i) continue
+            if (intersect(outline[i], outline[i + 1], outline[j], outline[(j + 1) % count])) return i to j
+        }
+    }
+    return null
+}
+
+/** Où se coupent a → b et c → d. */
+private fun meeting(a: FlatPoint, b: FlatPoint, c: FlatPoint, d: FlatPoint): FlatPoint {
+    val along = FlatPoint(b.x - a.x, b.y - a.y)
+    val other = FlatPoint(d.x - c.x, d.y - c.y)
+    val scale = cross(along, other)
+    if (scale == 0.0) return c
+    val part = cross(FlatPoint(c.x - a.x, c.y - a.y), other) / scale
+    return FlatPoint(a.x + part * along.x, a.y + part * along.y)
+}
+
+/** Douglas-Peucker : retire les points qui s'écartent de moins de [tolerance] mètres du trait restant. */
+private fun simplify(line: List<FlatPoint>, tolerance: Double): List<FlatPoint> {
+    if (line.size < 3) return line
+    val start = line.first()
+    val end = line.last()
+    val farthest = (1 until line.lastIndex).maxBy { distance(line[it], start, end) }
+    if (distance(line[farthest], start, end) <= tolerance) return listOf(start, end)
+    return simplify(line.subList(0, farthest + 1), tolerance) +
+        simplify(line.subList(farthest, line.size), tolerance).drop(1)
+}
+
+/** Du point au segment a → b, qui peut être réduit à un point. */
+private fun distance(point: FlatPoint, a: FlatPoint, b: FlatPoint): Double {
+    val x = b.x - a.x
+    val y = b.y - a.y
+    val length = x * x + y * y
+    val part = if (length == 0.0) 0.0 else (((point.x - a.x) * x + (point.y - a.y) * y) / length).coerceIn(0.0, 1.0)
+    return hypot(point.x - a.x - part * x, point.y - a.y - part * y)
 }
 
 private fun cross(a: FlatPoint, b: FlatPoint): Double = a.x * b.y - a.y * b.x
@@ -136,6 +191,9 @@ fun GeoPoint.distanceTo(other: GeoPoint): Double {
     val flat = flatten(listOf(this, other)).last()
     return hypot(flat.x, flat.y)
 }
+
+/** À dix centimètres près : une zone est renvoyée à tous à chaque changement du salon. */
+private fun GeoPoint.rounded() = GeoPoint(round(latitude * 1e6) / 1e6, round(longitude * 1e6) / 1e6)
 
 /** Direction de [other], en degrés depuis le nord, dans le sens des aiguilles d'une montre. */
 fun GeoPoint.bearingTo(other: GeoPoint): Int {

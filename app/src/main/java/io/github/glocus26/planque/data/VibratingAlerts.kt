@@ -29,6 +29,9 @@ class VibratingAlerts @Inject constructor(
     override fun stageReached() = alert(INFO, 0, 150, 100, 60)
     override fun pactOffered() = alert(ATTENTION, 0, 60, 60, 60, 60, 60, 200, 500)
     override fun contact() = alert(DANGER, 0, 100, 60, 100, 60, 400)
+
+    /** De loin la plus longue : elle doit arrêter quelqu'un qui court, téléphone en poche. */
+    override fun mustWalk() = alert(DANGER, 0, 1000, 250, 1000, 250, 1000, 250, 1000)
     override fun alarm() = alert(DANGER, 0, 80, 80, 80, 80, 80, 80, 400)
     override fun spotted() = alert(DANGER, 0, 300, 100, 300)
     override fun captured() = alert(ATTENTION, 0, 1000)

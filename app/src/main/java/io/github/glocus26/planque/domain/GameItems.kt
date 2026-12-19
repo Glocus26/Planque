@@ -104,6 +104,7 @@ class GameItems @Inject constructor(
     private val reloads = Channel<Unit>(Channel.CONFLATED)
     private var position: GeoPoint? = null
     private var role: Role? = null
+    private var pickAfter = 0L
     private val passed = RecentPositions()
 
     /** La boussole ne répond qu'à celui qui l'utilise ; le radar, à tout le camp. */
@@ -118,6 +119,7 @@ class GameItems @Inject constructor(
         position = null
         ownProbe = null
         missionRetryAt = 0
+        pickAfter = 0
         passed.clear()
         this.role = role
         try {
@@ -126,7 +128,7 @@ class GameItems @Inject constructor(
                 launch { forgetOldNews() }
                 launch { forgetOldContacts() }
                 launch { watchMissions(role, timeline, positions) }
-                launch { watchEncounters() }
+                launch { watchEncounters(role) }
                 launch { forgetOldExtraction() }
                 launch { holdZones(timeline) }
                 launch { followStages(role, timeline) }
@@ -160,9 +162,10 @@ class GameItems @Inject constructor(
         }
     }
 
-    /** Sans réseau, le prochain point GPS vaudra nouvel essai. */
+    /** Après un refus ou sans réseau, un point GPS suivant vaudra nouvel essai. */
     private suspend fun pickNearby(role: Role, timeline: Timeline, moved: LocationTracker.Event.Moved) {
         if (moved.accuracyMeters > MAX_ERROR_METERS) return
+        if (clock.now() < pickAfter) return
         if (role == Role.HUNTER && timeline.phaseAt(clock.now()) is Timeline.Phase.HeadStart) return
         val reach = REACH_METERS + minOf(moved.accuracyMeters, MAX_TOLERANCE_METERS)
         val nearest = _state.value.items?.onMap.orEmpty()
@@ -170,6 +173,7 @@ class GameItems @Inject constructor(
             .minByOrNull { it.point.distanceTo(moved.point) } ?: return
         val answer = repository.pick(nearest.id, moved.point)
         show(answer)
+        if (answer.picked == null) pickAfter = clock.now() + RETRY_PICK_DELAY
         answer.picked?.let {
             tell(ItemsState.News.Picked(it))
             alerts.itemPicked()
@@ -194,12 +198,12 @@ class GameItems @Inject constructor(
             }
     }
 
-    private suspend fun watchEncounters() {
+    private suspend fun watchEncounters(role: Role) {
         var known = emptySet<String>()
         _state.map { it.items?.encounters.orEmpty() }.distinctUntilChanged().collect { encounters ->
             val current = encounters.map { it.playerId }.toSet()
             if ((current - known).isNotEmpty()) {
-                alerts.contact()
+                if (role == Role.FUGITIVE) alerts.mustWalk() else alerts.contact()
                 _state.update { if (it.news == ItemsState.News.SearchingContact) it.copy(news = null) else it }
             }
             known = current
@@ -238,7 +242,9 @@ class GameItems @Inject constructor(
         }
     }
 
-    /** null si la recherche est partie. La réponse, s'il y en a une, arrive dans les rencontres. */
+    suspend fun signalPresence(at: GeoPoint): Boolean = repository.signalPresence(at)
+
+    /** La radio du mode Rôle caché. null si la recherche est partie. La réponse arrive dans les rencontres. */
     suspend fun contact(): ItemError? {
         val from = position ?: return ItemError.NO_POSITION
         tell(ItemsState.News.SearchingContact)
@@ -514,6 +520,7 @@ class GameItems @Inject constructor(
         const val MISSION_MARGIN_METERS = 10f
         const val HOLD_INTERVAL = 10_000L
         const val HOLD_MEMORY = 25_000L
+        const val RETRY_PICK_DELAY = 5_000L
         const val RETRY_DELAY = 10_000L
 
         /** Les deux horloges ne sont pas accordées à la milliseconde. */

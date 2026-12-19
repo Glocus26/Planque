@@ -5,6 +5,7 @@ import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameItems
 import io.github.glocus26.planque.domain.GameSession
+import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.GameState
 import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Item
@@ -13,6 +14,7 @@ import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.LocationTracker
 import io.github.glocus26.planque.domain.Power
+import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.TeamItems
 import io.github.glocus26.planque.domain.Timeline.Phase
@@ -160,6 +162,45 @@ class GameViewModelTest {
         assertEquals(false, state.pause?.canResume)
         games.state.value = started().copy(lobby = lobby.copy(hostId = "someone", pausedBy = "u1"))
         assertEquals(true, viewModel().state.first { it.pause != null }.pause?.canResume)
+    }
+
+    @Test
+    fun `in Classic, the host can capture a fugitive`() = runTest {
+        val game = started()
+        val (host, free) = game.lobby.players
+        val players = listOf(
+            host, free,
+            free.copy(id = "u3", role = Role.HUNTER),
+            free.copy(id = "u4", capturedAt = 1),
+        )
+        val lobby = game.lobby.copy(players = players)
+        assertEquals(listOf("u2"), game.copy(lobby = lobby).suspects.map { it.id })
+        for (mode in GameMode.entries - GameMode.CLASSIC) {
+            assertTrue(game.copy(lobby = lobby.copy(settings = lobby.settings.copy(mode = mode))).suspects.isEmpty())
+        }
+
+        val viewModel = viewModel()
+        games.answer.complete(GameError.NOT_FUGITIVE)
+        viewModel.forceCapture("u2")
+        assertEquals(listOf("force capture u2"), games.requests)
+        assertEquals(GameError.NOT_FUGITIVE, viewModel.state.first { it.error != null }.error)
+    }
+
+    @Test
+    fun `the prison closes once on a fresh capture`() = runTest {
+        now = 10 * 60_000
+        val game = started()
+        fun caught(at: Long) = game.copy(
+            lobby = game.lobby.copy(players = game.lobby.players.map { if (it.id == "u1") it.copy(capturedAt = at) else it }),
+        )
+        val viewModel = viewModel()
+        assertFalse(viewModel.state.first { it.game != null }.caged)
+        games.state.value = caught(at = 5 * 60_000)
+        assertFalse(viewModel.state.first { it.game?.self?.capturedAt != null }.caged)
+        games.state.value = caught(at = now - 1_000)
+        assertTrue(viewModel.state.first { it.caged }.caged)
+        viewModel.onCageShown()
+        assertFalse(viewModel.state.first { !it.caged }.caged)
     }
 
     @Test

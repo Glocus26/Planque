@@ -133,16 +133,36 @@
             android:clipChildren="false"
             android:orientation="vertical">
 
-            <io.github.glocus26.planque.glass.GlassFrameLayout
-                style="@style/Glass.Round"
-                android:layout_gravity="end">
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:clipChildren="false"
+                android:orientation="horizontal">
 
-                <ImageButton
-                    android:id="@+id/locate"
-                    style="@style/Button.Planque.Icon"
-                    android:contentDescription="@string/zone_locate"
-                    android:src="@drawable/ic_locate" />
-            </io.github.glocus26.planque.glass.GlassFrameLayout>
+                <io.github.glocus26.planque.glass.GlassFrameLayout
+                    android:id="@+id/north_glass"
+                    style="@style/Glass.Round"
+                    android:layout_marginEnd="8dp"
+                    android:visibility="gone">
+
+                    <ImageButton
+                        android:id="@+id/north"
+                        style="@style/Button.Planque.Icon"
+                        android:contentDescription="@string/map_north"
+                        android:src="@drawable/ic_north" />
+                </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+                <io.github.glocus26.planque.glass.GlassFrameLayout
+                    style="@style/Glass.Round">
+
+                    <ImageButton
+                        android:id="@+id/locate"
+                        style="@style/Button.Planque.Icon"
+                        android:contentDescription="@string/zone_locate"
+                        android:src="@drawable/ic_locate" />
+                </io.github.glocus26.planque.glass.GlassFrameLayout>
+            </LinearLayout>
 
             <!-- Seulement ce qui demande une décision maintenant. -->
             <io.github.glocus26.planque.glass.GlassFrameLayout
@@ -266,49 +286,12 @@
                         </LinearLayout>
                     </LinearLayout>
 
-                    <LinearLayout
+                    <include
                         android:id="@+id/capture_code"
+                        layout="@layout/view_capture_code"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:visibility="gone">
-
-                        <io.github.glocus26.planque.ui.common.QrCodeView
-                            android:id="@+id/capture_qr"
-                            android:layout_width="120dp"
-                            android:layout_height="120dp"
-                            android:background="@drawable/bg_qr"
-                            android:contentDescription="@string/capture_qr" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="16dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/capture_timer"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:fontFeatureSettings="tnum"
-                                android:textAppearance="@style/Text.Planque.Title"
-                                android:textColor="@color/danger" />
-
-                            <TextView
-                                android:id="@+id/capture_digits"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="@style/Text.Planque.Title.Code" />
-
-                            <TextView
-                                android:id="@+id/capture_detail"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:textAppearance="@style/Text.Planque.Detail" />
-                        </LinearLayout>
-                    </LinearLayout>
+                        android:visibility="gone" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/results"
@@ -378,7 +361,10 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/contact"
                     style="@style/Button.Planque.Dock"
-                    android:visibility="gone" />
+                    android:contentDescription="@string/radio_search"
+                    android:text="@string/radio_short"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_radar" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/items"
@@ -450,4 +436,11 @@
             </LinearLayout>
         </io.github.glocus26.planque.glass.GlassFrameLayout>
     </FrameLayout>
+
+    <io.github.glocus26.planque.ui.game.PrisonView
+        android:id="@+id/prison"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:accessibilityLiveRegion="assertive"
+        android:visibility="gone" />
 </FrameLayout>

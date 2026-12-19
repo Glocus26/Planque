@@ -260,7 +260,7 @@ test('refuse les zones mal formées ou trop grandes', async () => {
     { ...circle, radius: 99 }, { ...circle, radius: 3001 }, { ...circle, radius: '500' }, { ...circle, radius: undefined },
     { ...circle, center: point(91, 0) }, { ...circle, center: { lat: 48 } }, { ...circle, center: null }, { ...circle, note: 'x' },
     { type: 'polygon' }, { type: 'polygon', points: 'x' }, { type: 'polygon', points: polygon.points.slice(1) },
-    { type: 'polygon', points: Array(21).fill(point(48.85, 2.35)) },
+    { type: 'polygon', points: Array(41).fill(point(48.85, 2.35)) },
     { type: 'polygon', points: [...polygon.points, { lat: 'a', lng: 2 }] },
     { type: 'polygon', points: [point(48.85, 2.35), point(48.92, 2.35), point(48.86, 2.37)] },
     { type: 'polygon', points: [point(48.85, 2.35), point(48.86, 2.45), point(48.86, 2.37)] },
@@ -767,6 +767,131 @@ test('capture : cinq essais et soixante secondes', async () => {
   assert.equal((await call(3, 'capture', code)).error, 'no_contact');
 });
 
+test('triche : l’hôte capture un fugitif sans contact, et lui seul', async () => {
+  const id = await huntGame();
+  assert.deepEqual(await call(3, 'force_capture', users[2]), { error: 'not_host' });
+  for (const wrong of [users[3], users[9]]) {
+    assert.deepEqual(await call(1, 'force_capture', wrong), { error: 'not_fugitive' });
+  }
+  await assert.rejects(call('anon', 'force_capture', users[2]), /permission denied/);
+
+  await call(1, 'pause_game');
+  assert.equal(player(await call(1, 'force_capture', users[2]), 2).captured_at, null);
+  await call(1, 'resume_game');
+
+  await touch(1, 2, 1);
+  const lobby = await call(1, 'force_capture', users[2]);
+  assert.ok(player(lobby, 2).captured_at);
+  assert.equal(player(lobby, 1).catches, 0);
+  assert.equal(lobby.winner, null);
+  assert.deepEqual((await items(1)).contacts, []);
+  assert.deepEqual((await as(2, 'select private.can_use_team($1) as ok', [await topic(id, 'fugitive')]))[0], { ok: false });
+  assert.deepEqual(await call(1, 'force_capture', users[2]), { error: 'not_fugitive' });
+  assert.equal((await call(1, 'force_capture', users[4])).winner, 'hunter');
+});
+
+test('triche : un hôte capturé arbitre encore, mais seulement en Classique', async () => {
+  await huntGame();
+  await db.query('update public.games set host_id = $1', [users[2]]);
+  await call(1, 'capture', await touch(1, 2, 1));
+  assert.ok(player(await call(2, 'force_capture', users[4]), 4).captured_at);
+
+  await db.exec('delete from public.games');
+  await huntGame(6, 'infected');
+  const infected = await call(1, 'get_lobby');
+  const prey = infected.players.find((p) => p.role === 'fugitive' && p.id !== users[1]);
+  assert.ok((await call(1, 'force_capture', prey.id)).players.every((p) => !p.captured_at));
+
+  await db.exec('delete from public.games');
+  const { fugitives } = await hiddenGame();
+  const lobby = await call(1, 'force_capture', users[fugitives.find((user) => user !== 1)]);
+  assert.ok(lobby.players.every((p) => p.role === null && !p.captured_at));
+  await assert.rejects(as(1, 'select private.force_capture(null)'), /permission denied/);
+});
+
+const be = (user, at) => call(user, 'signal_presence', at.lat, at.lng);
+const close = point(48.8503, 2.35); // 33 m
+const touches = async () => (await events('touch')).length;
+
+test('contact automatique : dès que les deux camps sont à portée, sans dire où', async () => {
+  const id = await huntGame();
+  assert.deepEqual(await be(1, here), {});
+  assert.deepEqual(await be(3, close), {}); // deux chasseurs
+  await be(2, point(48.8506, 2.35)); // 67 m de 1, 33 m de 3
+  assert.deepEqual((await items(2)).contacts.map((c) => c.player_id), [users[3]]);
+  assert.deepEqual((await items(1)).contacts, []);
+  assert.deepEqual(await be(2, close), {});
+  assert.deepEqual((await items(2)).contacts.map((c) => c.player_id).sort(), [users[1], users[3]]);
+  const [{ code }] = (await items(2)).contacts;
+  assert.match(code, /^\d{4}$/);
+  assert.equal((await items(1)).contacts[0].code, null);
+  const heard = await events('touch');
+  assert.ok(heard.every((m) => Object.keys(m.payload).length === 0));
+  assert.deepEqual([...new Set(heard.map((m) => m.topic))].sort(), [await topic(id, 'fugitive'), await topic(id, 'hunter')]);
+  assert.equal((await call(1, 'capture', code)).captured, users[2]);
+  await be(1, here);
+  await be(2, here); // hors jeu
+  assert.deepEqual((await items(1)).contacts, []);
+});
+
+test('contact automatique : se prolonge tant qu’ils sont proches, mais pas sans essais', async () => {
+  await huntGame();
+  await be(1, here);
+  await be(2, here);
+  const [first] = (await items(2)).contacts;
+  const told = await touches();
+  await be(1, here);
+  await be(2, here);
+  assert.equal(await touches(), told);
+  const shorten = (seconds) =>
+    db.query("update public.contacts set expires_at = clock_timestamp() + make_interval(secs => $1)", [seconds]);
+  await shorten(10);
+  await be(1, here);
+  const [second] = (await items(2)).contacts;
+  assert.equal(second.code, first.code);
+  assert.ok(second.expires_at > Date.now() + 50_000);
+
+  const wrong = first.code === '1234' ? '4321' : '1234';
+  for (let i = 0; i < 5; i++) await call(1, 'capture', wrong);
+  await shorten(10);
+  await be(1, here);
+  assert.ok((await items(2)).contacts[0].expires_at < Date.now() + 20_000);
+  await shorten(-1);
+  await db.exec("update public.contacts set code = 'vieux'");
+  await be(1, here);
+  assert.equal((await call(1, 'capture', (await items(2)).contacts[0].code)).captured, users[2]);
+});
+
+test('contact automatique : ni avant le départ, ni immunisé, ni avec une vieille position, ni en Rôle caché', async () => {
+  const id = await huntGame(3);
+  const meet = async () => { await be(2, here); await be(1, here); return (await items(1)).contacts.length; };
+  assert.equal(await meet(), 0);
+  await ago(6);
+  await db.query(
+    "insert into public.powers (id, game_id, user_id, role, effect, lat, lng, until_at) values ($1, $2, $3, 'fugitive', 'immune', 0, 0, now() + interval '3 minutes')",
+    [probe(900), id, users[2]],
+  );
+  assert.equal(await meet(), 0);
+  assert.equal(await touches(), 0);
+  await db.exec('delete from public.powers');
+  await call(1, 'pause_game');
+  await be(2, here);
+  await be(1, here);
+  await call(1, 'resume_game');
+  assert.deepEqual((await items(1)).contacts, []);
+  await db.exec("update public.presences set seen_at = seen_at - interval '91 seconds'");
+  await be(1, here);
+  assert.deepEqual((await items(1)).contacts, []);
+  assert.equal(await meet(), 1);
+  await assert.rejects(as(1, 'select * from public.presences'), /permission denied/);
+
+  await db.exec('delete from public.games');
+  const { hunter, fugitives } = await hiddenGame();
+  await be(fugitives[0], here);
+  assert.deepEqual(await be(hunter, here), {});
+  assert.deepEqual((await items(hunter)).contacts, []);
+});
+
 test('infecté : un seul chasseur au départ, et chaque capturé le devient', async () => {
   const id = await huntGame(6, 'infected');
   const { players, zones } = { ...(await call(1, 'get_lobby')), ...(await items(1)) };
@@ -1256,6 +1381,10 @@ test('réaction en chaîne : un chasseur soufflé doit s’éloigner avant de ch
   await report(3, north(500));
   await noPause();
   assert.equal((await call(1, 'start_contact', probe(902), here.lat, here.lng)).error, 'retreat');
+  const before = (await items(1)).contacts;
+  await be(2, here);
+  await be(1, here);
+  assert.deepEqual((await items(1)).contacts, before);
   assert.equal((await call(3, 'start_contact', probe(903), here.lat, here.lng)).error, undefined);
   assert.deepEqual((await items(1)).sensors.map((s) => s.kind).filter((k) => k === 'retreat'), ['retreat']);
   assert.ok(!(await items(3)).sensors.some((s) => s.kind === 'retreat'));

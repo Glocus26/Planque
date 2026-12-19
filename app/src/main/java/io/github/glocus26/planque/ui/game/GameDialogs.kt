@@ -41,6 +41,11 @@ class GameDialogs(
             text(R.string.pause_menu_detail),
             onClick = viewModel::pause,
         )
+        val captureLine = CardLine(
+            R.drawable.ic_lock,
+            text(R.string.force_capture),
+            text(R.string.force_capture_menu),
+        ) { chooseSuspect(game) }
         val leaveLine = if (game.isHost) {
             CardLine(R.drawable.ic_stop, text(R.string.game_stop), text(R.string.game_stop_menu), R.color.danger) { confirmStop() }
         } else {
@@ -53,11 +58,31 @@ class GameDialogs(
             lines = listOfNotNull(
                 voiceLine.takeIf { voice.isJoined && !over },
                 pauseLine.takeUnless { over },
+                captureLine.takeIf { game.isHost && !over && game.suspects.isNotEmpty() },
                 // À la fin, l'hôte a déjà le bouton de retour au salon.
                 leaveLine.takeUnless { over && game.isHost },
             ),
         )
     }
+
+    private fun chooseSuspect(game: GameState.Joined) = context.showCard(
+        icon = R.drawable.ic_lock,
+        title = text(R.string.force_capture),
+        text = text(R.string.force_capture_choose),
+        lines = game.suspects.map { player ->
+            CardLine(R.drawable.ic_person, player.nickname) { confirmCapture(player) }
+        },
+        cancel = CardButton(R.string.force_capture_cancel),
+    )
+
+    private fun confirmCapture(player: Player) = context.showCard(
+        icon = R.drawable.ic_lock,
+        title = fragment.getString(R.string.force_capture_title, player.nickname),
+        text = text(R.string.force_capture_detail),
+        color = R.color.danger,
+        cancel = CardButton(R.string.force_capture_cancel),
+        confirm = CardButton(R.string.force_capture_confirm) { viewModel.forceCapture(player.id) },
+    )
 
     fun safety() = context.showCard(
         icon = R.drawable.ic_shield,

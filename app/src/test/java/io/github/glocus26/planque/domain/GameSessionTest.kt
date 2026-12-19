@@ -35,6 +35,8 @@ class GameSessionTest {
     private val incoming = MutableSharedFlow<TeamPosition>()
     private val sent = mutableListOf<GeoPoint>()
     private val rounds = mutableListOf<Int>()
+    private val intervals = mutableListOf<Long>()
+    private val server = FakeItemRepository()
     private val alerts = mutableListOf<String>()
 
     private fun running(role: Role): GameState.Joined {
@@ -52,7 +54,10 @@ class GameSessionTest {
 
     private fun TestScope.session() = GameSession(
         games = games,
-        locations = { positions },
+        locations = { interval ->
+            intervals += interval
+            positions
+        },
         team = { _, round, _, _, outgoing ->
             channelFlow {
                 rounds += round
@@ -61,25 +66,17 @@ class GameSessionTest {
             }
         },
         clock = ServerClock(elapsed = { currentTime }, fallback = { currentTime }),
-        alerts = object : GameAlerts {
+        alerts = object : GameAlerts by SilentAlerts {
             override fun huntersReleased() { alerts += "release" }
             override fun revealed() { alerts += "reveal" }
             override fun leftZone() { alerts += "zone" }
-            override fun itemPicked() = Unit
-            override fun missionNearby() = Unit
-            override fun contact() = Unit
-            override fun pactOffered() = Unit
-            override fun alarm() = Unit
-            override fun stageReached() = Unit
-            override fun locationLost() = Unit
             override fun paused() { alerts += "paused" }
             override fun resumed() { alerts += "resumed" }
-            override fun spotted() = Unit
             override fun captured() { alerts += "captured" }
             override fun gameOver() { alerts += "over" }
         },
         voice = VoiceChat(games, voice, FakeVoiceCues()),
-        items = GameItems(FakeItemRepository(), ServerClock(elapsed = { currentTime }, fallback = { currentTime }), SilentAlerts),
+        items = GameItems(server, ServerClock(elapsed = { currentTime }, fallback = { currentTime }), SilentAlerts),
         tracks = noRecord(),
     )
 
@@ -170,6 +167,39 @@ class GameSessionTest {
         assertEquals(2, sent.size)
         advanceTimeBy(10 * minute)
         assertEquals(12, sent.size)
+        run.cancel()
+    }
+
+    private val presences get() = server.requests.count { it == "presence" }
+
+    @Test
+    fun `signals its presence during the hunt, when sure of it and moving`() = runTest {
+        val run = launch { session().run() }
+        positions.emit(at(0.0))
+        advanceTimeBy(5 * minute)
+        assertEquals(0, presences)
+        positions.emit(at(0.0, accuracy = 60f))
+        advanceTimeBy(20_000)
+        assertEquals(0, presences)
+        positions.emit(at(0.0))
+        advanceTimeBy(30_000)
+        assertEquals(1, presences)
+        positions.emit(at(30.0))
+        advanceTimeBy(10_001)
+        assertEquals(2, presences)
+        run.cancel()
+    }
+
+    @Test
+    fun `follows the player closely only while the map is visible`() = runTest {
+        val session = session()
+        val run = launch { session.run() }
+        runCurrent()
+        session.watch(true)
+        runCurrent()
+        session.watch(false)
+        runCurrent()
+        assertEquals(listOf(10_000L, 1_000L, 10_000L), intervals)
         run.cancel()
     }
 
@@ -302,6 +332,7 @@ class GameSessionTest {
         advanceTimeBy(10 * minute + 1)
         assertEquals(listOf("signature 1"), games.requests)
         assertEquals(emptyList<GeoPoint>(), sent)
+        assertEquals(0, presences)
         run.cancel()
     }
 

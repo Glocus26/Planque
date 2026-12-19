@@ -17,8 +17,11 @@ interface GameAlerts {
     /** Le QG propose un pacte, pour peu de temps. */
     fun pactOffered()
 
-    /** Un adversaire est à portée : une capture est possible. */
+    /** Un fugitif est à portée : une capture est possible. */
     fun contact()
+
+    /** Un chasseur est à portée : le fugitif n'a plus le droit de courir. */
+    fun mustWalk()
 
     /** Une alarme de son camp sonne, ou un confinement se referme. */
     fun alarm()

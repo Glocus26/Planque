@@ -45,7 +45,7 @@ class ZoneEditorFragment : Fragment(R.layout.fragment_zone_editor) {
         setUpHeader(binding.header, R.string.zone_title)
         binding.backdrop.attachTo(viewLifecycleOwner)
         binding.backdrop.onTap = viewModel::onMapTapped
-        binding.backdrop.onHandleMoved = viewModel::onHandleMoved
+        binding.backdrop.onHandleMoved = { _, point -> viewModel.onCenterMoved(point) }
         binding.backdrop.show(viewModel.state.value.outline, viewModel.state.value.handles)
         showInitialArea(binding)
 
@@ -56,7 +56,7 @@ class ZoneEditorFragment : Fragment(R.layout.fragment_zone_editor) {
         binding.shape.addOnButtonCheckedListener { _, id, checked ->
             if (checked) viewModel.setShape(if (id == R.id.shape_circle) Shape.CIRCLE else Shape.POLYGON)
         }
-        binding.undo.setOnClickListener { viewModel.removeLastPoint() }
+        binding.retrace.setOnClickListener { viewModel.clearTrace() }
         binding.locate.setOnClickListener { locate() }
         binding.save.setOnClickListener { viewModel.save() }
         collectWhileStarted(viewModel.state) { render(binding, it) }
@@ -99,6 +99,7 @@ class ZoneEditorFragment : Fragment(R.layout.fragment_zone_editor) {
             return
         }
         binding.backdrop.show(state.outline, state.handles)
+        binding.backdrop.onTraced = if (state.tracing) viewModel::onTraced else null
         state.frame?.let { frame ->
             viewModel.onFramed()
             binding.panel.doOnLayout {
@@ -111,11 +112,11 @@ class ZoneEditorFragment : Fragment(R.layout.fragment_zone_editor) {
         }
 
         val circle = state.shape == Shape.CIRCLE
-        val drawn = state.handles.isNotEmpty()
+        val drawn = state.outline.isNotEmpty()
         binding.radiusRow.isVisible = circle && drawn
         binding.radius.value = state.radiusMeters.toFloat()
         binding.radiusValue.text = requireContext().distance(state.radiusMeters)
-        binding.undo.isVisible = !circle && drawn
+        binding.retrace.isVisible = !circle && drawn
         // Déjà placée, la zone n'attend plus la position du téléphone.
         val searching = state.locating && !drawn && state.error == null
         binding.hint.text = if (searching) requireContext().searchingText(state.satellites) else getString(hint(state))
@@ -145,7 +146,7 @@ class ZoneEditorFragment : Fragment(R.layout.fragment_zone_editor) {
             Zone.Problem.CROSSING -> R.string.zone_problem_crossing
             Zone.Problem.TOO_SMALL -> R.string.zone_problem_small
             Zone.Problem.TOO_LARGE -> R.string.zone_problem_large
-            null -> if (circle) R.string.zone_hint_move_center else R.string.zone_hint_move_points
+            null -> if (circle) R.string.zone_hint_move_center else R.string.zone_hint_traced
         }
     }
 

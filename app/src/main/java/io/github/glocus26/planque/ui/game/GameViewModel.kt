@@ -78,6 +78,8 @@ data class GameUiState(
     /** On ne joue pas sans position : la partie attend derrière l'écran des autorisations. */
     val locationMissing: Boolean = false,
     val pause: Pause? = null,
+    /** Le joueur vient d'être capturé : la grille doit se refermer, une fois. */
+    val caged: Boolean = false,
     /** Consignes de sécurité à montrer avant la première partie. */
     val safetyUnread: Boolean = false,
 )
@@ -107,7 +109,7 @@ data class PowersState(val agent: Agent, val ability: Status, val ultimate: Stat
 @HiltViewModel
 class GameViewModel @Inject constructor(
     private val games: GameRepository,
-    session: GameSession,
+    private val session: GameSession,
     private val items: GameItems,
     private val clock: ServerClock,
     access: DeviceAccess,
@@ -119,6 +121,7 @@ class GameViewModel @Inject constructor(
         val error: GameError? = null,
         val itemError: ItemError? = null,
         val aim: Aim? = null,
+        val cageSeen: Long? = null,
     )
 
     /** Ce que le service de partie tient à jour. */
@@ -126,6 +129,9 @@ class GameViewModel @Inject constructor(
 
     private val action = MutableStateFlow(Action())
     private val aim = MutableStateFlow<Aim?>(null)
+
+    /** Capture dont la grille a déjà été montrée. */
+    private val cageSeen = MutableStateFlow<Long?>(null)
     private val resumeFailed = MutableStateFlow(false)
 
     /** Endroit de la carte à retrouver quand l'écran est recréé. */
@@ -136,7 +142,7 @@ class GameViewModel @Inject constructor(
         combine(
             games.state,
             combine(session.state, items.state, access.state, settings.settings, ::Live),
-            combine(action, aim) { action, aim -> action.copy(aim = aim) },
+            combine(action, aim, cageSeen) { action, aim, seen -> action.copy(aim = aim, cageSeen = seen) },
             resumeFailed,
             seconds(),
             ::describe,
@@ -205,6 +211,7 @@ class GameViewModel @Inject constructor(
                     canResume = game.isHost || lobby.pausedBy == game.ownId,
                 )
             },
+            caged = game.self?.capturedAt?.let { it != action.cageSeen && time - it < CAGE_MEMORY } == true,
             safetyUnread = !live.settings.safetyRead,
         )
     }
@@ -235,9 +242,18 @@ class GameViewModel @Inject constructor(
 
     fun skipHeadStart() = perform { games.skipHeadStart() }
 
+    fun forceCapture(playerId: String) = perform { games.forceCapture(playerId) }
+
     fun pause() = perform { games.pause() }
 
     fun endPause() = perform { games.endPause() }
+
+    /** La carte est à l'écran, ou ne l'est plus. */
+    fun onScreen(visible: Boolean) = session.watch(visible)
+
+    fun onCageShown() {
+        cageSeen.value = (games.state.value as? GameState.Joined)?.self?.capturedAt
+    }
 
     fun onSafetyRead() {
         viewModelScope.launch {
@@ -299,6 +315,8 @@ class GameViewModel @Inject constructor(
     }
 
     private companion object {
+        /** Téléphone en poche, la grille attend que l'écran se rallume, mais pas au-delà. */
+        const val CAGE_MEMORY = 2 * 60_000L
         const val ITEM_ERROR_SHOWN_FOR = 6_000L
     }
 }

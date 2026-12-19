@@ -44,6 +44,9 @@ interface GameRepository {
     /** Lâche les chasseurs sans attendre la fin de l'avance. */
     suspend fun skipHeadStart(): GameError?
 
+    /** En cas de triche, en Classique : capture ce fugitif sans contact ni code. */
+    suspend fun forceCapture(playerId: String): GameError?
+
     /** Ramène tout le monde au salon. */
     suspend fun stop(): GameError?
 
@@ -71,6 +74,13 @@ sealed interface GameState {
     ) : GameState {
         val isHost: Boolean get() = lobby.hostId == ownId
         val self: Player? get() = lobby.players.find { it.id == ownId }
+
+        /** Ceux que l'hôte peut déclarer capturés, en Classique seulement. */
+        val suspects: List<Player>
+            get() = lobby.players.filter {
+                lobby.settings.mode == GameMode.CLASSIC &&
+                    it.id != ownId && it.role == Role.FUGITIVE && it.capturedAt == null
+            }
     }
 }
 
@@ -98,6 +108,9 @@ enum class GameError {
 
     /** Le mode Rôle caché en demande au moins trois. */
     TOO_FEW_PLAYERS,
+
+    /** Ce joueur est un chasseur, ou déjà capturé. */
+    NOT_FUGITIVE,
 
     /** Pas assez d'endroits où poser les objets : carte absente, ou zone sans rues. */
     PLACES_MISSING,

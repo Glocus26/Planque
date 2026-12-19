@@ -50,6 +50,12 @@
         <item name="android:letterSpacing">0.16</item>
     </style>
 
+    <style name="Text.Planque.Title.Code.Big">
+        <item name="android:textSize">52sp</item>
+        <item name="lineHeight">60sp</item>
+        <item name="android:lineHeight" tools:ignore="NewApi">60sp</item>
+    </style>
+
     <!-- Boutons -->
     <style name="Button.Planque.Primary" parent="Widget.Material3.Button">
         <item name="android:layout_width">match_parent</item>

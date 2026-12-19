@@ -109,6 +109,10 @@ class OnlineGameRepository @Inject constructor(
 
     override suspend fun skipHeadStart(): GameError? = request("skip_head_start")
 
+    override suspend fun forceCapture(playerId: String): GameError? = request("force_capture") {
+        put("p_player_id", playerId)
+    }
+
     override suspend fun endPause(): GameError? = request("resume_game")
 
     override suspend fun setRole(playerId: String, role: Role): GameError? = request("set_player_role") {
@@ -316,6 +320,7 @@ class OnlineGameRepository @Inject constructor(
             "zone_missing" to GameError.ZONE_MISSING,
             "roles_missing" to GameError.ROLES_MISSING,
             "too_few_players" to GameError.TOO_FEW_PLAYERS,
+            "not_fugitive" to GameError.NOT_FUGITIVE,
             "places_missing" to GameError.PLACES_MISSING,
         )
     }

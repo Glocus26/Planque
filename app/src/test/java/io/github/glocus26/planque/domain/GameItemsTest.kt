@@ -27,10 +27,15 @@ class GameItemsTest {
     private val timeline = Timeline(0, GameSettings(GameMode.CLASSIC, 45, 5, 5))
     private val positions = MutableStateFlow<Moved?>(null)
     private val server = FakeItemRepository().apply { answer = ItemAnswer(TeamItems(false, listOf(radar), emptyList())) }
+    private val felt = mutableListOf<String>()
+    private val alerts = object : GameAlerts by SilentAlerts {
+        override fun contact() { felt += "contact" }
+        override fun mustWalk() { felt += "walk" }
+    }
     private lateinit var items: GameItems
 
     private fun TestScope.follow(role: Role = Role.FUGITIVE): Job {
-        items = GameItems(server, ServerClock(elapsed = { currentTime }, fallback = { currentTime }), SilentAlerts)
+        items = GameItems(server, ServerClock(elapsed = { currentTime }, fallback = { currentTime }), alerts)
         return launch { items.follow(role, timeline, positions) }.also { runCurrent() }
     }
 
@@ -67,6 +72,9 @@ class GameItemsTest {
         server.answer = ItemAnswer(items = null, error = ItemError.NETWORK)
         moveTo(5.0)
         moveTo(4.0)
+        assertEquals(1, picks)
+        advanceTimeBy(5_001)
+        moveTo(5.0)
         assertEquals(2, picks)
         assertNull(items.state.value.news)
         follow.cancel()
@@ -198,6 +206,22 @@ class GameItemsTest {
         items.on(TeamEvent.MissionWon(Role.FUGITIVE))
         assertEquals(News.PublicMission(ours = true), items.state.value.news)
         follow.cancel()
+    }
+
+    @Test
+    fun `a contact stops the fugitive and calls the hunter, once`() = runTest {
+        for ((role, alert) in listOf(Role.FUGITIVE to "walk", Role.HUNTER to "contact")) {
+            felt.clear()
+            val follow = follow(role)
+            for (end in listOf(60_000, 90_000)) {
+                val encounter = Encounter("u2", currentTime + end, null)
+                server.answer = ItemAnswer(TeamItems(false, emptyList(), emptyList(), encounters = listOf(encounter)))
+                items.on(TeamEvent.Touch)
+                runCurrent()
+            }
+            assertEquals(listOf(alert), felt)
+            follow.cancel()
+        }
     }
 
     @Test

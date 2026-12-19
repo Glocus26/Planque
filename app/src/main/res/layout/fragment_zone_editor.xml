@@ -110,10 +110,10 @@
                 </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/undo"
+                    android:id="@+id/retrace"
                     style="@style/Button.Planque.Glass"
                     android:layout_height="48dp"
-                    android:text="@string/zone_undo"
+                    android:text="@string/zone_retrace"
                     android:visibility="gone" />
 
                 <com.google.android.material.button.MaterialButton

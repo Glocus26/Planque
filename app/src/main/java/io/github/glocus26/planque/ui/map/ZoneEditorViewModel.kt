@@ -40,8 +40,11 @@ data class ZoneEditorUiState(
 
     data class Frame(val zone: Zone, val animate: Boolean)
 
-    /** Points que l'on peut glisser. */
-    val handles: List<GeoPoint> get() = if (shape == Shape.CIRCLE) listOfNotNull(center) else points
+    /** Points que l'on peut glisser : seulement le centre d'un cercle. */
+    val handles: List<GeoPoint> get() = if (shape == Shape.CIRCLE) listOfNotNull(center) else emptyList()
+
+    /** Le doigt dessine au lieu de déplacer la carte. */
+    val tracing: Boolean get() = shape == Shape.POLYGON && points.isEmpty() && !saving
 
     val outline: List<GeoPoint>
         get() = if (shape == Shape.CIRCLE) circle?.outline.orEmpty() else points
@@ -107,28 +110,22 @@ class ZoneEditorViewModel @Inject constructor(
     fun setRadius(meters: Int) = _state.update { it.copy(radiusMeters = meters, error = null) }
 
     fun onMapTapped(point: GeoPoint) = _state.update { state ->
-        when {
-            state.saving -> state
-            state.shape == ZoneEditorUiState.Shape.CIRCLE -> {
-                val frame = ZoneEditorUiState.Frame(Zone.Circle(point, state.radiusMeters), animate = true)
-                // Le premier appui se fait souvent de loin : on s'approche pour régler le rayon.
-                state.copy(center = point, error = null, frame = frame.takeIf { state.center == null })
-            }
-            state.points.size >= Zone.MAX_POINTS -> state
-            else -> state.copy(points = state.points + point, error = null)
-        }
+        if (state.saving || state.shape != ZoneEditorUiState.Shape.CIRCLE) return@update state
+        val frame = ZoneEditorUiState.Frame(Zone.Circle(point, state.radiusMeters), animate = true)
+        // Le premier appui se fait souvent de loin : on s'approche pour régler le rayon.
+        state.copy(center = point, error = null, frame = frame.takeIf { state.center == null })
     }
 
-    fun onHandleMoved(index: Int, point: GeoPoint) = _state.update { state ->
-        when {
-            state.saving -> state
-            state.shape == ZoneEditorUiState.Shape.CIRCLE -> state.copy(center = point, error = null)
-            index !in state.points.indices -> state
-            else -> state.copy(points = state.points.toMutableList().also { it[index] = point }, error = null)
-        }
+    fun onCenterMoved(point: GeoPoint) = _state.update { state ->
+        if (state.saving || state.shape != ZoneEditorUiState.Shape.CIRCLE) state else state.copy(center = point, error = null)
     }
 
-    fun removeLastPoint() = _state.update { it.copy(points = it.points.dropLast(1), error = null) }
+    /** [trace] : le chemin du doigt, d'un seul geste. */
+    fun onTraced(trace: List<GeoPoint>) = _state.update { state ->
+        if (!state.tracing) state else state.copy(points = Zone.Polygon.traced(trace)?.points.orEmpty(), error = null)
+    }
+
+    fun clearTrace() = _state.update { if (it.saving) it else it.copy(points = emptyList(), error = null) }
 
     fun save() {
         val state = _state.value

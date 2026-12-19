@@ -2,6 +2,10 @@ package io.github.glocus26.planque.ui.map
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PointF
 import android.graphics.Rect
 import android.util.AttributeSet
@@ -9,6 +13,7 @@ import androidx.annotation.ColorRes
 import android.view.MotionEvent
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -35,6 +40,7 @@ import io.github.glocus26.planque.domain.GeoBounds
 import io.github.glocus26.planque.domain.GeoPoint
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Zone
+import io.github.glocus26.planque.domain.turnBetween
 import io.github.glocus26.planque.glass.GlassSource
 import kotlin.math.hypot
 
@@ -53,7 +59,6 @@ class GameMapView @JvmOverloads constructor(
             .textureMode(true)
             .foregroundLoadColor(context.getColor(R.color.map_ground))
             .maxZoomPreference(MAX_ZOOM)
-            .rotateGesturesEnabled(false)
             .tiltGesturesEnabled(false)
             .compassEnabled(false)
             .logoEnabled(false)
@@ -69,16 +74,26 @@ class GameMapView @JvmOverloads constructor(
     private var trails = emptyList<Trail>()
     private var pendingCamera: ((MapLibreMap) -> Unit)? = null
     private var draggedHandle: Int? = null
+    /** Chemin du doigt en train de dessiner. */
+    private var trace = emptyList<GeoPoint>()
+    private var lastTraced = PointF()
+    private var facing: Float? = null
 
     var onTap: ((GeoPoint) -> Unit)? = null
 
     /** Sans écouteur, les poignées ne se déplacent pas. */
     var onHandleMoved: ((index: Int, point: GeoPoint) -> Unit)? = null
 
+    /** Avec un écouteur, un doigt dessine et deux déplacent la carte. */
+    var onTraced: ((List<GeoPoint>) -> Unit)? = null
+
+    /** Direction affichée en haut de l'écran, en degrés depuis le nord. */
+    var onBearing: ((Float) -> Unit)? = null
+
     init {
         addView(mapView)
         @SuppressLint("ClickableViewAccessibility") // Le glisser n'a pas d'équivalent en un clic.
-        mapView.setOnTouchListener { _, event -> dragHandle(event) }
+        mapView.setOnTouchListener { _, event -> if (onTraced != null) draw(event) else dragHandle(event) }
     }
 
     fun attachTo(owner: LifecycleOwner) {
@@ -100,12 +115,18 @@ class GameMapView @JvmOverloads constructor(
                 onTap?.invoke(GeoPoint(point.latitude, point.longitude))
                 true
             }
+            ready.addOnCameraMoveListener { onBearing?.invoke(bearingOf(ready)) }
+            ready.addOnCameraIdleListener {
+                // Comme sur les autres cartes, presque au nord veut dire au nord.
+                if (turnBetween(bearingOf(ready), 0f) in 0.1f..NORTH_SNAP) faceNorth()
+            }
             ready.setStyle(Style.Builder().fromUri(STYLE)) {
                 addShapeLayers(it)
                 style = it
                 draw()
                 drawSignatures()
                 drawMarkers()
+                turnArrow()
                 drawItems()
                 drawTrails()
             }
@@ -128,6 +149,7 @@ class GameMapView @JvmOverloads constructor(
     /** Un objet (point plein) ou une mission (anneau). */
     data class Spot(val point: GeoPoint, val label: String, val ring: Boolean = false)
 
+    /** [own] : une flèche plutôt qu'un point, dès que [showFacing] en donne la direction. */
     data class Marker(val point: GeoPoint, val label: String, val role: Role, val own: Boolean)
 
     /** Le chemin parcouru par un joueur. */
@@ -151,6 +173,14 @@ class GameMapView @JvmOverloads constructor(
         drawMarkers()
     }
 
+    /** Vers où regarde le joueur, en degrés depuis le nord. */
+    fun showFacing(degrees: Float) {
+        val first = facing == null
+        facing = degrees
+        if (first) drawMarkers()
+        turnArrow()
+    }
+
     fun showItems(next: List<Spot>) {
         if (next == items) return
         items = next
@@ -162,21 +192,30 @@ class GameMapView @JvmOverloads constructor(
         map.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(point.latitude, point.longitude), zoom))
     }
 
+    fun faceNorth() = withMap { it.animateCamera(CameraUpdateFactory.bearingTo(0.0)) }
+
     /** Endroit affiché, à garder pour recréer la vue à l'identique. */
-    data class Viewpoint(val center: GeoPoint, val zoom: Double)
+    data class Viewpoint(val center: GeoPoint, val zoom: Double, val bearing: Double)
 
     /** null tant que la carte n'est pas prête. */
     val viewpoint: Viewpoint?
         get() {
             val camera = map?.cameraPosition ?: return null
             val center = camera.target ?: return null
-            return Viewpoint(GeoPoint(center.latitude, center.longitude), camera.zoom)
+            return Viewpoint(GeoPoint(center.latitude, center.longitude), camera.zoom, camera.bearing)
         }
 
     fun restore(viewpoint: Viewpoint) = withMap { map ->
-        val center = LatLng(viewpoint.center.latitude, viewpoint.center.longitude)
-        map.moveCamera(CameraUpdateFactory.newLatLngZoom(center, viewpoint.zoom))
+        val camera = CameraPosition.Builder()
+            .target(LatLng(viewpoint.center.latitude, viewpoint.center.longitude))
+            .zoom(viewpoint.zoom)
+            .bearing(viewpoint.bearing)
+            .build()
+        map.moveCamera(CameraUpdateFactory.newCameraPosition(camera))
+        onBearing?.invoke(viewpoint.bearing.toFloat())
     }
+
+    private fun bearingOf(map: MapLibreMap): Float = map.cameraPosition.bearing.toFloat()
 
     /** Cadre [bounds] dans la partie visible : [covered] est ce que l'écran recouvre de chaque côté. */
     fun frame(bounds: GeoBounds, covered: Rect, animate: Boolean) = withMap { map ->
@@ -204,6 +243,49 @@ class GameMapView @JvmOverloads constructor(
             if (map != null) pendingCamera = null
         }
     }
+
+    private fun draw(event: MotionEvent): Boolean {
+        val projection = map?.projection ?: return false
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                trace = listOf(projection.fromScreenLocation(PointF(event.x, event.y)).toDomain())
+                lastTraced = PointF(event.x, event.y)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (trace.isEmpty()) return false
+                val step = TRACE_STEP_DP * resources.displayMetrics.density
+                val path = (0 until event.historySize).map { PointF(event.getHistoricalX(it), event.getHistoricalY(it)) } +
+                    PointF(event.x, event.y)
+                for (point in path) {
+                    if (hypot(point.x - lastTraced.x, point.y - lastTraced.y) < step) continue
+                    trace = trace + projection.fromScreenLocation(point).toDomain()
+                    lastTraced = point
+                }
+                draw()
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                if (trace.isEmpty()) return false
+                trace = emptyList()
+                draw()
+                // La carte n'a pas vu le premier doigt se poser.
+                val down = MotionEvent.obtain(event.downTime, event.eventTime, MotionEvent.ACTION_DOWN, event.x, event.y, 0)
+                mapView.onTouchEvent(down)
+                down.recycle()
+                return false
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (trace.isEmpty()) return false
+                val finished = trace
+                trace = emptyList()
+                if (event.actionMasked == MotionEvent.ACTION_UP) onTraced?.invoke(finished)
+                draw()
+            }
+            else -> return trace.isNotEmpty()
+        }
+        return true
+    }
+
+    private fun LatLng.toDomain() = GeoPoint(latitude, longitude)
 
     private fun dragHandle(event: MotionEvent): Boolean {
         val listener = onHandleMoved ?: return false
@@ -262,10 +344,11 @@ class GameMapView @JvmOverloads constructor(
 
     private fun draw() {
         val style = style ?: return
-        val outline = shape.outline.map { it.toGeoJson() }
-        val geometry = when (outline.size) {
-            0, 1 -> null
-            2 -> LineString.fromLngLats(outline)
+        val drawing = trace.isNotEmpty()
+        val outline = trace.ifEmpty { shape.outline }.map { it.toGeoJson() }
+        val geometry = when {
+            outline.size < 2 -> null
+            drawing || outline.size == 2 -> LineString.fromLngLats(outline)
             else -> Polygon.fromLngLats(listOf(outline + outline.first()))
         }
         val zone = if (geometry == null) emptyList() else listOf(Feature.fromGeometry(geometry))
@@ -336,7 +419,17 @@ class GameMapView @JvmOverloads constructor(
                 PropertyFactory.circleStrokeWidth(
                     Expression.switchCase(Expression.get(OWN), Expression.literal(3f), Expression.literal(1.5f)),
                 ),
-            ),
+            ).withFilter(Expression.not(Expression.has(ARROW))),
+        )
+        Role.entries.forEach { style.addImage(it.name, arrow(it)) }
+        style.addLayer(
+            SymbolLayer(ARROW, MARKERS).withProperties(
+                PropertyFactory.iconImage(Expression.get(ARROW)),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true),
+                // Elle suit la carte quand on la tourne.
+                PropertyFactory.iconRotationAlignment(Property.ICON_ROTATION_ALIGNMENT_MAP),
+            ).withFilter(Expression.has(ARROW)),
         )
         style.addLayer(
             SymbolLayer("marker-name", MARKERS).withProperties(
@@ -346,6 +439,38 @@ class GameMapView @JvmOverloads constructor(
                 PropertyFactory.textOffset(arrayOf(0f, 0.8f)),
             ),
         )
+    }
+
+    /** Pointe vers le haut, son milieu sur la position du joueur. */
+    private fun arrow(role: Role): Bitmap {
+        val metrics = resources.displayMetrics
+        val size = (ARROW_DP * metrics.density).toInt()
+        val bitmap = Bitmap.createBitmap(metrics, size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        canvas.scale(size / ARROW_DP, size / ARROW_DP)
+        val path = Path().apply {
+            moveTo(18f, 5f)
+            lineTo(28f, 29f)
+            lineTo(18f, 24f)
+            lineTo(8f, 29f)
+            close()
+        }
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 5f
+            strokeJoin = Paint.Join.ROUND
+            color = context.getColor(R.color.text_primary)
+        }
+        canvas.drawPath(path, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = context.getColor(colorOf(role))
+        canvas.drawPath(path, paint)
+        return bitmap
+    }
+
+    private fun turnArrow() {
+        val degrees = facing ?: return
+        style?.getLayerAs<SymbolLayer>(ARROW)?.setProperties(PropertyFactory.iconRotate(degrees))
     }
 
     /** Un nom de joueur passe avant ceux des rues. */
@@ -376,6 +501,7 @@ class GameMapView @JvmOverloads constructor(
                 addStringProperty(LABEL, marker.label)
                 addStringProperty(COLOR, hexColor(marker.role))
                 addBooleanProperty(OWN, marker.own)
+                if (marker.own && facing != null) addStringProperty(ARROW, marker.role.name)
             }
         }
         style?.getSourceAs<GeoJsonSource>(MARKERS)?.setGeoJson(FeatureCollection.fromFeatures(features))
@@ -403,8 +529,10 @@ class GameMapView @JvmOverloads constructor(
         style?.getSourceAs<GeoJsonSource>(TRAILS)?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
-    private fun hexColor(role: Role): String =
-        hexColor(if (role == Role.HUNTER) R.color.hunter else R.color.fugitive)
+    private fun hexColor(role: Role): String = hexColor(colorOf(role))
+
+    @ColorRes
+    private fun colorOf(role: Role): Int = if (role == Role.HUNTER) R.color.hunter else R.color.fugitive
 
     private fun hexColor(@ColorRes color: Int): String = "#%06X".format(context.getColor(color) and 0xFFFFFF)
 
@@ -424,9 +552,13 @@ class GameMapView @JvmOverloads constructor(
         const val LABEL = "label"
         const val COLOR = "color"
         const val OWN = "own"
+        const val ARROW = "arrow"
+        const val ARROW_DP = 36f
+        const val NORTH_SNAP = 8f
         const val CLOSE_ZOOM = 15.5
         const val MAX_ZOOM = 18.0
         const val FRAME_MARGIN_DP = 28
         const val HANDLE_REACH_DP = 26
+        const val TRACE_STEP_DP = 4
     }
 }

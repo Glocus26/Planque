@@ -146,6 +146,7 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun setSpecialMission(mission: SpecialMission?) = request("special ${mission?.question}")
     override suspend fun start(places: List<GeoPoint>) = request("start ${places.size}")
     override suspend fun skipHeadStart() = request("skip head start")
+    override suspend fun forceCapture(playerId: String) = request("force capture $playerId")
     override suspend fun stop() = request("stop")
     override suspend fun sendSignature(index: Int, position: GeoPoint) = request("signature $index")
     override suspend fun keepInSync() = awaitCancellation()
@@ -188,6 +189,10 @@ class FakeItemRepository : ItemRepository {
     override suspend fun startContact(probeId: String, position: GeoPoint) = answer.also { requests += "contact" }
     override suspend fun capture(code: CaptureCode) = answer.also { requests += "capture ${code.value}" }
     override suspend fun holdZone(zoneId: String, position: GeoPoint) = answer.also { requests += "hold $zoneId" }
+    override suspend fun signalPresence(position: GeoPoint): Boolean {
+        requests += "presence"
+        return true
+    }
     override suspend fun answerProbe(probeId: String, position: GeoPoint) {
         requests += "answer $probeId"
     }
@@ -215,6 +220,7 @@ object SilentAlerts : GameAlerts {
     override fun itemPicked() = Unit
     override fun missionNearby() = Unit
     override fun contact() = Unit
+    override fun mustWalk() = Unit
     override fun pactOffered() = Unit
     override fun alarm() = Unit
     override fun stageReached() = Unit

@@ -4,7 +4,7 @@ Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit, libre, sans pub.
 
 ## État
 
-En développement. La version 0.16 permet de créer une partie, de la rejoindre par code, QR code ou NFC,
+En développement. La version 0.19 permet de créer une partie, de la rejoindre par code, QR code ou NFC,
 et de la préparer ensemble dans un salon en temps réel : rôles, réglages et zone de jeu dessinée sur
 la carte, qui se télécharge pour fonctionner hors ligne. Une fois la partie lancée, chaque camp voit
 ses équipiers en direct, et les fugitifs sont révélés à intervalles réguliers par un cercle de 150 m.
@@ -13,8 +13,8 @@ pour parler. Des objets posés dans les rues se ramassent en passant à côté :
 à son camp, le radar et la boussole cherchent les adversaires, le brouilleur et la balise modifient la
 prochaine révélation. Les missions sont des mini-jeux à réussir sur place pour avantager son camp.
 
-Pour capturer, un chasseur à moins de 40 m d'un fugitif a 60 s pour obtenir son code, à la main ou par
-QR code. En Classique, les fugitifs gagnent en tenant la vraie zone d'extraction parmi trois, les
+Dès qu'un chasseur est à moins de 40 m d'un fugitif, les deux téléphones vibrent : le fugitif n'a plus le droit
+de courir, et le chasseur a 60 s pour obtenir son code, à la main ou par QR code. En Classique, les fugitifs gagnent en tenant la vraie zone d'extraction parmi trois, les
 chasseurs en capturant tout le monde ou au bout du temps. En Infecté, chaque capturé devient chasseur. En Rôle
 caché, les camps sont secrets : une radio de proximité dit si le joueur d'à côté est un allié.
 Deux téléphones avec NFC se capturent aussi dos à dos. À la fin, chacun peut revoir son trajet et ceux de

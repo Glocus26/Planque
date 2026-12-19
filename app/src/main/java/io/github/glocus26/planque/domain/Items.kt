@@ -124,9 +124,12 @@ interface ItemRepository {
     suspend fun openPact(): ItemAnswer
     suspend fun answerPact(accept: Boolean): ItemAnswer
 
-    /** Cherche un joueur à portée de main : un fugitif pour un chasseur, n'importe qui en Rôle caché. [probeId] est choisi par le téléphone. */
+    /** En Rôle caché, cherche qui est à portée de main. [probeId] est choisi par le téléphone. */
     suspend fun startContact(probeId: String, position: GeoPoint): ItemAnswer
     suspend fun capture(code: CaptureCode): ItemAnswer
+
+    /** Le serveur compare les camps et ouvre les contacts. Faux s'il n'a pas répondu. */
+    suspend fun signalPresence(position: GeoPoint): Boolean
 
     /** Signale au serveur que le joueur est dans une zone d'extraction, pour la tenir ou la contester. */
     suspend fun holdZone(zoneId: String, position: GeoPoint): ItemAnswer

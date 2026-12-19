@@ -80,6 +80,9 @@ class OnlineItems @Inject constructor(private val server: GameServer) : ItemRepo
         putPosition(position)
     }
 
+    override suspend fun signalPresence(position: GeoPoint): Boolean =
+        request("signal_presence") { putPosition(position) } != null
+
     override suspend fun answerProbe(probeId: String, position: GeoPoint) {
         // Trop tard pour réessayer : la recherche n'attend que quelques secondes.
         request("answer_probe") {

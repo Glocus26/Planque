@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Le panneau est moins haut : le code passe à côté du QR code. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/capture_alert"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:accessibilityLiveRegion="assertive"
+        android:background="@drawable/bg_alert"
+        android:gravity="center"
+        android:padding="12dp"
+        android:text="@string/capture_no_running"
+        android:textAppearance="@style/Text.Planque.Title"
+        android:textColor="@color/night" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <io.github.glocus26.planque.ui.common.QrCodeView
+            android:id="@+id/capture_qr"
+            android:layout_width="120dp"
+            android:layout_height="120dp"
+            android:background="@drawable/bg_qr"
+            android:contentDescription="@string/capture_qr" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/capture_digits"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textAppearance="@style/Text.Planque.Title.Code.Big" />
+
+            <TextView
+                android:id="@+id/capture_detail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:textAppearance="@style/Text.Planque.Label" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.glocus26.planque.R
-import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.ItemKind
 import io.github.glocus26.planque.domain.ItemsState.News
@@ -148,9 +147,7 @@ fun Context.describe(news: News, role: Role, lobby: Lobby): String = when (news)
     )
     is News.Spotted -> resources.getQuantityString(R.plurals.news_spotted, news.count, news.count)
     is News.PublicMission -> getString(if (news.ours) R.string.news_mission_ours else R.string.news_mission_theirs)
-    News.SearchingContact -> getString(
-        if (lobby.settings.mode == GameMode.HIDDEN) R.string.news_radio_searching else R.string.news_contact_searching,
-    )
+    News.SearchingContact -> getString(R.string.news_radio_searching)
     is News.Identified -> news.allies.entries.mapNotNull { (id, ally) ->
         val name = lobby.players.find { it.id == id }?.nickname ?: return@mapNotNull null
         getString(if (ally) R.string.news_ally else R.string.news_opponent, name)

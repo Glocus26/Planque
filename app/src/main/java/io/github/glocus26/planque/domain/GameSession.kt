@@ -5,6 +5,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -51,6 +52,13 @@ class GameSession @Inject constructor(
 ) {
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
+
+    /** La carte est à l'écran : la flèche suit le joueur en direct. En poche, des points espacés suffisent. */
+    private val watched = MutableStateFlow(false)
+
+    fun watch(visible: Boolean) {
+        watched.value = visible
+    }
 
     private data class Running(
         val gameId: String,
@@ -107,6 +115,7 @@ class GameSession @Inject constructor(
                     launch { games.keepInSync() }
                     launch { trackOwnPosition(game) }
                     launch { shareWithTeam(game) }
+                    launch { signalPresence(game) }
                     launch { followTimeline(game, waiting) }
                     launch { tracks.record(game.trackKey, game.ownId, game.role, _state) }
                     launch { items.follow(game.role, game.timeline, _state.map { it.own }.distinctUntilChanged()) }
@@ -140,9 +149,13 @@ class GameSession @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private suspend fun trackOwnPosition(game: Running) {
         // Certains pouvoirs regardent si le joueur court ou s'arrête : il faut des points rapprochés.
-        val intervals = items.state.map { state ->
+        val intervals = combine(items.state, watched) { state, watched ->
             val closely = state.items?.tracking?.let { it.everyMillis <= CLOSE_REPORTS }
-            if (closely == true) CLOSE_INTERVAL else game.role.interval
+            when {
+                watched -> LIVE_INTERVAL
+                closely == true -> CLOSE_INTERVAL
+                else -> game.role.interval
+            }
         }.distinctUntilChanged()
         intervals.flatMapLatest(locations::track).collect { event ->
             when (event) {
@@ -176,7 +189,16 @@ class GameSession @Inject constructor(
             }
         }
         // En Rôle caché, une position dirait qui est dans quel camp.
-        val positions = if (game.hidden) emptyFlow() else usefulPositions(game.role)
+        val positions = if (game.hidden) {
+            emptyFlow()
+        } else {
+            flow {
+                sendWhenUseful(game.role) {
+                    emit(it.point)
+                    true
+                }
+            }
+        }
         val rounds = games.state.mapNotNull { (it as? GameState.Joined)?.lobby?.teamRound }.distinctUntilChanged()
         rounds.flatMapLatest { round ->
             team.exchange(game.gameId, round, game.ownId, game.role, positions)
@@ -191,18 +213,25 @@ class GameSession @Inject constructor(
         }
     }
 
-    /** Un joueur caché n'envoie qu'un signe de vie par minute. */
-    private fun usefulPositions(role: Role): Flow<GeoPoint> = flow {
+    /** Le serveur ouvre un contact quand un chasseur et un fugitif sont proches. En Rôle caché, il trahirait les rôles. */
+    private suspend fun signalPresence(game: Running) {
+        if (game.hidden) return
+        delayUntil(game.timeline.releaseAt + SERVER_MARGIN)
+        sendWhenUseful(game.role) { it.accuracyMeters <= MAX_CONTACT_ERROR_METERS && items.signalPresence(it.point) }
+    }
+
+    /** Un joueur caché n'envoie qu'un signe de vie par minute. [send] renvoie faux pour réessayer au tour suivant. */
+    private suspend fun sendWhenUseful(role: Role, send: suspend (LocationTracker.Event.Moved) -> Boolean) {
         var sent: GeoPoint? = null
         var sentAt = 0L
         while (true) {
-            val current = _state.value.own?.point
+            val current = _state.value.own
             val last = sent
             if (current != null &&
-                (last == null || last.distanceTo(current) >= MIN_MOVE_METERS || clock.now() - sentAt >= HEARTBEAT)
+                (last == null || last.distanceTo(current.point) >= MIN_MOVE_METERS || clock.now() - sentAt >= HEARTBEAT) &&
+                send(current)
             ) {
-                emit(current)
-                sent = current
+                sent = current.point
                 sentAt = clock.now()
             }
             delay(role.interval)
@@ -271,10 +300,17 @@ class GameSession @Inject constructor(
         }
 
     private companion object {
+        const val LIVE_INTERVAL = 1_000L
         const val CLOSE_REPORTS = 5_000L
         const val CLOSE_INTERVAL = 2_500L
         const val MIN_MOVE_METERS = 10.0
         const val MAX_ZONE_ERROR_METERS = 40f
+
+        /** Au-delà, un fugitif pourrait être arrêté par un chasseur d'une autre rue. */
+        const val MAX_CONTACT_ERROR_METERS = 30f
+
+        /** Les deux horloges ne sont pas accordées à la milliseconde. */
+        const val SERVER_MARGIN = 1_000L
         const val HEARTBEAT = 60_000L
         const val LOST_AFTER = 3 * HEARTBEAT
         const val RETRY_DELAY = 10_000L

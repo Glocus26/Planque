@@ -20,5 +20,6 @@ val GameError.messageRes: Int
         GameError.TEAM_MISSING -> R.string.error_team_missing
         GameError.ROLES_MISSING -> R.string.error_roles_missing
         GameError.TOO_FEW_PLAYERS -> R.string.error_too_few_players
+        GameError.NOT_FUGITIVE -> R.string.error_not_fugitive
         GameError.PLACES_MISSING -> R.string.error_places_missing
     }

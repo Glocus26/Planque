@@ -38,30 +38,31 @@ class ZoneEditorViewModelTest {
         editor.onFramed()
 
         editor.setRadius(800)
-        editor.onHandleMoved(0, corners[1])
+        editor.onCenterMoved(corners[1])
         editor.onMapTapped(corners[2])
         assertEquals(Zone.Circle(corners[2], 800), editor.state.value.zone)
         assertNull(editor.state.value.frame)
     }
 
     @Test
-    fun `draws a polygon point by point`() {
+    fun `draws a polygon in one gesture, then starts again`() {
         val editor = editor()
+        editor.onTraced(corners)
+        assertTrue(editor.state.value.points.isEmpty())
         editor.setShape(Shape.POLYGON)
-        corners.forEach(editor::onMapTapped)
-        assertEquals(Zone.Polygon(corners), editor.state.value.zone)
-        editor.removeLastPoint()
+        editor.onMapTapped(here)
+        assertNull(editor.state.value.zone)
+        assertTrue(editor.state.value.tracing)
+        editor.onTraced(listOf(here))
         assertEquals(Zone.Problem.INCOMPLETE, editor.state.value.problem)
-        editor.onHandleMoved(5, here)
-        assertEquals(corners.take(2), editor.state.value.points)
-    }
 
-    @Test
-    fun `stops at the maximum number of points`() {
-        val editor = editor()
-        editor.setShape(Shape.POLYGON)
-        repeat(Zone.MAX_POINTS + 3) { editor.onMapTapped(here) }
-        assertEquals(Zone.MAX_POINTS, editor.state.value.points.size)
+        editor.onTraced(corners)
+        assertEquals(Zone.Polygon(corners), editor.state.value.zone)
+        assertFalse(editor.state.value.tracing)
+        editor.onTraced(corners.reversed())
+        assertEquals(corners, editor.state.value.points)
+        editor.clearTrace()
+        assertTrue(editor.state.value.tracing)
     }
 
     @Test

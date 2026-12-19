@@ -67,7 +67,7 @@ class JoinViewModelTest {
 
     @Test
     fun `requires location to join`() {
-        val access = FakeDeviceAccess(Access(preciseLocation = false, locationOn = true, installs = true))
+        val access = FakeDeviceAccess(Access(preciseLocation = false, locationOn = true, installs = true, unrestrictedBattery = true))
         val viewModel = JoinViewModel(games, FakeSettingsRepository(nickname("Lenny")), access)
         viewModel.join("K7Q2")
         assertEquals(Problem.NoAccess, viewModel.state.value.problem)

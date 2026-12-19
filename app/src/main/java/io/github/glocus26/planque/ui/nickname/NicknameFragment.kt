@@ -56,7 +56,7 @@ class NicknameFragment : Fragment(R.layout.fragment_nickname) {
         }
         binding.content.isInvisible = !state.loaded
         binding.save.isEnabled = !state.saving
-        accessPanel.show(binding.access, state.access, installs = true, optional = true)
+        accessPanel.show(binding.access, state.access, playing = false)
         binding.input.isActivated = state.problem != null && state.problem != NicknameUiState.Problem.ACCESS_MISSING
         binding.message.isInvisible = state.problem == null
         binding.message.text = state.problem?.let(requireContext()::describe)

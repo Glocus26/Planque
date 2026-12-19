@@ -1,6 +1,7 @@
 package io.github.glocus26.planque.ui.access
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -31,8 +32,9 @@ class AccessPanel(private val fragment: Fragment) {
             if (unseen && answers.values.any { !it }) fragment.openAppSettings()
         }
 
-    /** [optional] : ajoute le micro et la caméra. */
-    fun show(list: LinearLayout, access: Access, installs: Boolean, optional: Boolean) {
+    /** [playing] : la partie est lancée, seule la localisation compte. */
+    @SuppressLint("BatteryLife") // Le Play Store réserve cette demande à certaines apps ; Planque n'y est pas.
+    fun show(list: LinearLayout, access: Access, playing: Boolean) {
         list.removeAllViews()
         val off = access.preciseLocation && !access.locationOn
         list.add(
@@ -48,19 +50,19 @@ class AccessPanel(private val fragment: Fragment) {
                 ask(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             }
         }
-        if (installs) {
-            list.add(access.installs, R.string.access_installs, R.string.access_installs_detail) {
-                val app = Uri.fromParts("package", fragment.requireContext().packageName, null)
-                open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, app))
-            }
+        if (playing) return
+        val app = Uri.fromParts("package", fragment.requireContext().packageName, null)
+        list.add(access.unrestrictedBattery, R.string.access_battery, R.string.access_battery_detail) {
+            open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app))
         }
-        if (optional) {
-            list.add(access.microphone, R.string.access_microphone, R.string.access_microphone_detail) {
-                ask(Manifest.permission.RECORD_AUDIO)
-            }
-            list.add(access.camera, R.string.access_camera, R.string.access_camera_detail) {
-                ask(Manifest.permission.CAMERA)
-            }
+        list.add(access.installs, R.string.access_installs, R.string.access_installs_detail) {
+            open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, app))
+        }
+        list.add(access.microphone, R.string.access_microphone, R.string.access_microphone_detail) {
+            ask(Manifest.permission.RECORD_AUDIO)
+        }
+        list.add(access.camera, R.string.access_camera, R.string.access_camera_detail) {
+            ask(Manifest.permission.CAMERA)
         }
     }
 

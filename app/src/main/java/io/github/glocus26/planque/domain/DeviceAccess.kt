@@ -9,13 +9,15 @@ data class Access(
     val locationOn: Boolean = false,
     /** Planque peut installer ses mises à jour, sans passer par un magasin d'applications. */
     val installs: Boolean = false,
+    /** Android laisse Planque travailler téléphone en poche, sans l'endormir pour économiser la batterie. */
+    val unrestrictedBattery: Boolean = false,
     val microphone: Boolean = false,
     val camera: Boolean = false,
 ) {
     val canPlay: Boolean get() = preciseLocation && locationOn
 
     /** Pour créer son profil, puis pour créer ou rejoindre une partie. */
-    val canJoin: Boolean get() = canPlay && installs
+    val canJoin: Boolean get() = canPlay && installs && unrestrictedBattery
 }
 
 interface DeviceAccess {

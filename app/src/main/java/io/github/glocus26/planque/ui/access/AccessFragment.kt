@@ -36,7 +36,7 @@ class AccessFragment : Fragment(R.layout.fragment_access) {
         binding.resume.isVisible = !playing
         binding.resume.setOnClickListener { close() }
         collectWhileStarted(viewModel.state) { access ->
-            panel.show(binding.access, access, installs = !playing, optional = !playing)
+            panel.show(binding.access, access, playing)
             binding.resume.isEnabled = access.canJoin
             if (playing && access.canPlay) close()
         }

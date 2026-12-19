@@ -20,8 +20,8 @@ caché, les camps sont secrets : une radio de proximité dit si le joueur d'à c
 Deux téléphones avec NFC se capturent aussi dos à dos. À la fin, chacun peut revoir son trajet et ceux de
 son camp, gardés sur son seul téléphone jusqu'à la partie suivante.
 
-Au premier lancement, Planque demande la localisation précise et le droit d'installer ses mises à jour,
-tous deux obligatoires, puis le micro et la caméra, facultatifs. Sans localisation allumée, on ne peut ni
+Au premier lancement, Planque demande la localisation précise, la batterie sans restriction et le droit
+d'installer ses mises à jour, tous obligatoires, puis le micro et la caméra, facultatifs. Sans localisation allumée, on ne peut ni
 créer, ni rejoindre, ni jouer.
 
 La carte se remplit peu à peu : les objets au départ des chasseurs, les missions après un sixième de la

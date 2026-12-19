@@ -26,7 +26,7 @@ App Android de chasse à l'homme GPS. Kotlin, vues XML, MVVM, Hilt ; module `gla
 - Contact : `signal_presence` (serveur) compare les dernières positions des deux camps et ouvre seul un contact à 40 m. Il ne renvoie rien, et les positions (`presences`) ne sortent jamais. En Rôle caché, il trahirait les rôles : la radio reste manuelle (`start_contact`). Le fugitif en contact n'a plus le droit de courir : `mustWalk` et le bandeau de `view_capture_code`.
 - Triche : en Classique seulement, `force_capture` laisse l'hôte capturer un fugitif sans contact (menu de la partie). Ses effets doivent rester ceux de `capture`.
 - Tirage au sort : le serveur date le tirage (`drawn_at`), `TeamDraw` (domaine, testé) calcule chaque image à l'heure du serveur pour que tous les téléphones montrent la même.
-- Autorisations : `DeviceAccess` dit ce qui est accordé, `AccessPanel` le demande. `canJoin` (localisation précise et allumée, installation) ouvre l'inscription, la création et l'entrée ; `canPlay` (localisation seule) bloque la partie en cours.
+- Autorisations : `DeviceAccess` dit ce qui est accordé, `AccessPanel` le demande. `canJoin` (localisation précise et allumée, batterie sans restriction, installation) ouvre l'inscription, la création et l'entrée ; `canPlay` (localisation seule) bloque la partie en cours.
 - Mises à jour : `Updates` (domaine, testé) lit la dernière version GitHub ; l'APK doit avoir une empreinte, et Android vérifie sa signature. Inactif en debug.
 - Trajets : `TrackRecorder` note ce que le téléphone sait déjà, jamais envoyé, et seule la dernière partie est gardée.
 - NFC : `PhoneCard` donne à l'autre téléphone le contenu du QR code, celui du salon ou d'une capture. Son identifiant et celui de `res/xml/phone_card.xml` doivent rester les mêmes.

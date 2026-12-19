@@ -96,7 +96,7 @@ fun noUpdates() = Updates(
 )
 
 class FakeDeviceAccess(
-    initial: Access = Access(preciseLocation = true, locationOn = true, installs = true),
+    initial: Access = Access(preciseLocation = true, locationOn = true, installs = true, unrestrictedBattery = true),
 ) : DeviceAccess {
     override val state = MutableStateFlow(initial)
     override fun refresh() = Unit

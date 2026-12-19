@@ -14,6 +14,11 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
+    <!-- Pour demander la batterie sans restriction : la partie continue téléphone en poche. -->
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:ignore="BatteryLife" />
+
     <!-- L'app n'est pas sur un magasin : elle installe elle-même ses mises à jour. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

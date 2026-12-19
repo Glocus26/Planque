@@ -143,7 +143,11 @@
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/rules"
                     style="@style/Button.Planque.Glass"
-                    android:layout_marginTop="12dp"
+                    android:layout_width="wrap_content"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="6dp"
+                    android:background="@android:color/transparent"
+                    android:minHeight="48dp"
                     android:text="@string/rules_title" />
             </LinearLayout>
         </io.github.glocus26.planque.glass.GlassFrameLayout>

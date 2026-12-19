@@ -90,7 +90,7 @@ class HomeViewModelTest {
 
     @Test
     fun `does not create a game without location`() {
-        val access = FakeDeviceAccess(Access(preciseLocation = true, locationOn = false, installs = true))
+        val access = FakeDeviceAccess(Access(preciseLocation = true, locationOn = false, installs = true, unrestrictedBattery = true))
         val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")), access, noUpdates())
         assertFalse(viewModel.state.value.canJoin)
         viewModel.createGame()

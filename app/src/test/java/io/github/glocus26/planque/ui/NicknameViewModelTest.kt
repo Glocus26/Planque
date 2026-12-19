@@ -73,15 +73,17 @@ class NicknameViewModelTest {
     }
 
     @Test
-    fun `first launch requires location and updates but not the microphone`() {
-        access.state.value = Access(preciseLocation = true, locationOn = false, installs = true)
+    fun `first launch requires location, updates and battery but not the microphone`() {
+        val required = access.state.value
+        access.state.value = required.copy(locationOn = false)
         viewModel.save("Lenny")
-        assertEquals(Problem.ACCESS_MISSING, viewModel.state.value.problem)
-        access.state.value = Access(preciseLocation = true, locationOn = true, installs = false)
-        assertEquals(Problem.ACCESS_MISSING, viewModel.state.value.problem)
+        for (missing in listOf(required.copy(installs = false), required.copy(unrestrictedBattery = false))) {
+            access.state.value = missing
+            assertEquals(Problem.ACCESS_MISSING, viewModel.state.value.problem)
+        }
         assertNull(settings.settings.value.nickname)
 
-        access.state.value = Access(preciseLocation = true, locationOn = true, installs = true)
+        access.state.value = required
         assertNull(viewModel.state.value.problem)
         viewModel.save("Lenny")
         assertTrue(viewModel.state.value.saved)

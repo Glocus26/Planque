@@ -1,10 +1,10 @@
 # Planque
 
-Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit, libre, sans pub.
+Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit et libre.
 
 ## État
 
-En développement. La version 0.20 permet de créer une partie, de la rejoindre par code, QR code ou NFC,
+En développement. La version 0.21 permet de créer une partie, de la rejoindre par code, QR code ou NFC,
 et de la préparer ensemble dans un salon en temps réel : rôles, réglages et zone de jeu dessinée sur
 la carte, qui se télécharge pour fonctionner hors ligne. Une fois la partie lancée, chaque camp voit
 ses équipiers en direct, et les fugitifs sont révélés à intervalles réguliers par un cercle de 150 m.
@@ -40,6 +40,9 @@ N'importe quel joueur peut mettre la partie en pause pour tous, en cas de probl�
 reprend où on en était. Les règles et les consignes de sécurité sont dans l'app. Planque+ ajoute trois
 agents, les avatars, un cadre irisé au salon et une carte de membre. Son paiement est un jeu : Ddc Pay
 débite un solde offert, jamais d'argent réel.
+
+Dans ses réglages, l'hôte peut activer une pub, éteinte par défaut : une courte vidéo, contenue dans l'app, passe sur
+tous les téléphones avant le lancement. La toucher propose de télécharger l'app qu'elle présente.
 
 ## Compiler
 

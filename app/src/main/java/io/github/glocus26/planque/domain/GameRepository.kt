@@ -38,6 +38,9 @@ interface GameRepository {
     /** null pour la retirer. */
     suspend fun setSpecialMission(mission: SpecialMission?): GameError?
 
+    /** Fait commencer la pub sur tous les téléphones. Voir [AdBreak]. */
+    suspend fun playAd(): GameError?
+
     /** [places] : endroits où le serveur peut poser les objets, au moins autant que les réglages en demandent. */
     suspend fun start(places: List<GeoPoint>): GameError?
 

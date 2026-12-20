@@ -146,6 +146,8 @@ class OnlineGameRepository @Inject constructor(
         put("p_answer", mission?.answer)
     }
 
+    override suspend fun playAd(): GameError? = request("play_ad")
+
     override suspend fun start(places: List<GeoPoint>): GameError? = request("start_game") {
         put("p_places", json.encodeToJsonElement(places.map(PointDto::of)))
     }

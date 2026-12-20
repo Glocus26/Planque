@@ -109,7 +109,10 @@ class GameDialogs(
     }
 
     fun items(owned: List<Item>) {
-        if (owned.size == 1) return item(owned.single())
+        if (owned.size == 1) {
+            item(owned.single())
+            return
+        }
         context.showCard(
             icon = R.drawable.ic_bag,
             title = text(R.string.items_title),

@@ -29,6 +29,8 @@
     <color name="iris_pink">#FFB9E0</color>
     <color name="iris_cream">#FFE9C2</color>
     <color name="iris_mint">#B4FFE0</color>
+    <!-- Le fond de la vidéo, pour la prolonger jusqu'aux bords. -->
+    <color name="ad_ground">#0A0A0C</color>
     <color name="plus_veil">#080B14</color>
     <color name="plus_card_top">#262E4A</color>
     <color name="plus_card_bottom">#0D1120</color>

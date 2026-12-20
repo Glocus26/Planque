@@ -36,17 +36,23 @@ fun Context.showCard(
     text: CharSequence? = null,
     facts: List<CharSequence> = emptyList(),
     lines: List<CardLine> = emptyList(),
-    @ColorRes color: Int = R.color.hunter,
+    /** null : l'icône est une image, qui garde ses couleurs et remplit son cadre. */
+    @ColorRes color: Int? = R.color.hunter,
     cancel: CardButton? = null,
     confirm: CardButton? = null,
     cancelable: Boolean = true,
-) {
+): Popup {
     val inflater = LayoutInflater.from(this)
     val binding = DialogCardBinding.inflate(inflater)
     val popup = Popup(this, binding.root, binding.veil, binding.frame, binding.card, cancelable)
 
     binding.cardIcon.setImageResource(icon)
-    binding.cardIcon.imageTintList = ColorStateList.valueOf(getColor(color))
+    if (color == null) {
+        binding.cardIcon.background = null
+        binding.cardIcon.setPadding(0, 0, 0, 0)
+    } else {
+        binding.cardIcon.imageTintList = ColorStateList.valueOf(getColor(color))
+    }
     binding.cardTitle.text = title
     binding.cardText.isVisible = text != null
     binding.cardText.text = text
@@ -73,4 +79,5 @@ fun Context.showCard(
         view.setOnClickListener { popup.dismiss(button.onClick) }
     }
     popup.show(title)
+    return popup
 }

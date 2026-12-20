@@ -183,6 +183,25 @@ test('tirage : daté pour tous, oublié dès qu’un camp change', async () => {
   assert.equal((await call(2, 'choose_team', 'hunter')).drawn_at, null);
 });
 
+test('pub : datée pour tous par l’hôte, oubliée au lancement', async () => {
+  const { code } = await call(1, 'create_game', 'Lenny');
+  await call(2, 'join_game', code, 'Zoé');
+  assert.deepEqual(await call(2, 'play_ad'), { error: 'not_host' });
+  assert.deepEqual(await call(3, 'play_ad'), { error: 'not_in_game' });
+  await assert.rejects(as('anon', 'select public.play_ad()'), /permission denied/);
+  const lobby = await call(1, 'play_ad');
+  assert.ok(Math.abs(lobby.ad_at - lobby.server_time - 1000) < 1000);
+  assert.equal(lobby.started_at, null);
+  assert.equal((await call(2, 'get_lobby')).ad_at, lobby.ad_at);
+
+  await call(1, 'update_game_settings', 'infected', 45, 5, 5, 0, 0);
+  await call(1, 'update_zone', { type: 'circle', center: { lat: 48.85, lng: 2.35 }, radius: 500 });
+  const started = await call(1, 'start_game', '[]');
+  assert.ok(started.started_at);
+  assert.equal(started.ad_at, null);
+  assert.deepEqual(await call(1, 'play_ad'), { error: 'already_started' });
+});
+
 test('infecté : le Patient Zéro tiré au salon le reste au lancement', async () => {
   const { code } = await call(1, 'create_game', 'Lenny');
   for (let i = 2; i <= 6; i++) await call(i, 'join_game', code, `Joueur ${i}`);

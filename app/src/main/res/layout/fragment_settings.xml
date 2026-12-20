@@ -108,6 +108,30 @@
                         android:contentDescription="@string/settings_sounds" />
                 </LinearLayout>
 
+                <LinearLayout style="@style/SettingsRow">
+
+                    <LinearLayout style="@style/SettingsTexts">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_ads"
+                            android:textAppearance="@style/Text.Planque.Label" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_ads_detail"
+                            android:textAppearance="@style/Text.Planque.Detail" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/ads_switch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/settings_ads" />
+                </LinearLayout>
+
                 <LinearLayout
                     android:id="@+id/battery_row"
                     style="@style/SettingsRow.Clickable">

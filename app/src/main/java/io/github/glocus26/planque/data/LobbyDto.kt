@@ -35,6 +35,7 @@ data class LobbyDto(
     @SerialName("own_role") val ownRole: RoleDto? = null,
     val special: Boolean = false,
     @SerialName("drawn_at") val drawnAt: Long? = null,
+    @SerialName("ad_at") val adAt: Long? = null,
 ) {
     fun toDomain(): Lobby = Lobby(
         id = id,
@@ -61,6 +62,7 @@ data class LobbyDto(
         pausedBy = pausedBy,
         launchedAt = launchedAt,
         drawnAt = drawnAt,
+        adAt = adAt,
     )
 }
 

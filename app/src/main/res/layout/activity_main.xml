@@ -33,4 +33,10 @@
         android:id="@+id/popups"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
+
+    <!-- Par-dessus tout, quel que soit l'écran ouvert. -->
+    <include
+        android:id="@+id/ad"
+        layout="@layout/view_ad"
+        android:visibility="gone" />
 </FrameLayout>

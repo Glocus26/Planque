@@ -59,5 +59,15 @@ class MainActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.keepProfile() }
         }
+        val ad = AdOverlay(binding.ad, onBackPressedDispatcher, viewModel::serverTime, viewModel::downloadAdApp)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                try {
+                    viewModel.ad.collect(ad::show)
+                } finally {
+                    ad.hide()
+                }
+            }
+        }
     }
 }

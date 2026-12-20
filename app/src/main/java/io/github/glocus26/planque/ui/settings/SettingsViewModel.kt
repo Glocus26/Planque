@@ -48,6 +48,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setSoundsEnabled(enabled: Boolean) = save { repository.setSoundsEnabled(enabled) }
 
+    fun setAdsEnabled(enabled: Boolean) = save { repository.setAdsEnabled(enabled) }
+
     private fun save(write: suspend () -> Unit) {
         viewModelScope.launch {
             saveFailed.value = false

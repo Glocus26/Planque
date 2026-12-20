@@ -112,6 +112,8 @@ class FakeSettingsRepository(nickname: Nickname? = null) : SettingsRepository {
 
     override suspend fun setSoundsEnabled(enabled: Boolean) = write { it.copy(soundsEnabled = enabled) }
 
+    override suspend fun setAdsEnabled(enabled: Boolean) = write { it.copy(adsEnabled = enabled) }
+
     override suspend fun setProfile(profile: Profile) = write { it.copy(profile = profile) }
 
     override suspend fun setSafetyRead() = write { it.copy(safetyRead = true) }
@@ -148,6 +150,7 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun updateSettings(settings: GameSettings) = request("settings ${settings.durationMinutes}")
     override suspend fun updateZone(zone: Zone) = request("zone ${zone.outline.size}")
     override suspend fun setSpecialMission(mission: SpecialMission?) = request("special ${mission?.question}")
+    override suspend fun playAd() = request("ad")
     override suspend fun start(places: List<GeoPoint>) = request("start ${places.size}")
     override suspend fun skipHeadStart() = request("skip head start")
     override suspend fun forceCapture(playerId: String) = request("force capture $playerId")

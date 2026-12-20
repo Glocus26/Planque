@@ -33,6 +33,7 @@ class DataStoreSettingsRepository @Inject constructor(
                 },
                 glassEnabled = preferences[GLASS_ENABLED] ?: true,
                 soundsEnabled = preferences[SOUNDS_ENABLED] ?: false,
+                adsEnabled = preferences[ADS_ENABLED] ?: false,
                 profile = Profile.of(
                     avatar = preferences[AVATAR]?.let { name -> Avatar.entries.find { it.name == name } },
                     plus = preferences[PLUS] ?: false,
@@ -54,6 +55,10 @@ class DataStoreSettingsRepository @Inject constructor(
 
     override suspend fun setSoundsEnabled(enabled: Boolean) {
         dataStore.edit { it[SOUNDS_ENABLED] = enabled }
+    }
+
+    override suspend fun setAdsEnabled(enabled: Boolean) {
+        dataStore.edit { it[ADS_ENABLED] = enabled }
     }
 
     override suspend fun setProfile(profile: Profile) {
@@ -78,6 +83,7 @@ class DataStoreSettingsRepository @Inject constructor(
 
     private companion object {
         val SOUNDS_ENABLED = booleanPreferencesKey("sounds_enabled")
+        val ADS_ENABLED = booleanPreferencesKey("ads_enabled")
         val AVATAR = stringPreferencesKey("avatar")
         val PLUS = booleanPreferencesKey("plus")
         val SAFETY_READ = booleanPreferencesKey("safety_read")

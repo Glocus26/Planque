@@ -23,7 +23,15 @@
     <color name="wire_yellow">#FFD84D</color>
     <color name="wire_green">#4FD67A</color>
     <color name="pause_veil">#CC0B0F16</color>
-    <color name="plus">#FFD36B</color>
+    <!-- Planque+ : un verre irisé, loin de l'orange et du turquoise des camps. -->
+    <color name="iris_sky">#9FE4FF</color>
+    <color name="iris_violet">#C3B1FF</color>
+    <color name="iris_pink">#FFB9E0</color>
+    <color name="iris_cream">#FFE9C2</color>
+    <color name="iris_mint">#B4FFE0</color>
+    <color name="plus_veil">#080B14</color>
+    <color name="plus_card_top">#262E4A</color>
+    <color name="plus_card_bottom">#0D1120</color>
     <color name="danger">#FF8A80</color>
     <color name="text_selection">#66FF8A1F</color>
 

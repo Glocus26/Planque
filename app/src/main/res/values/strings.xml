@@ -431,7 +431,7 @@
     <string name="rules_infected_title">Le mode Infecté</string>
     <string name="rules_infected">Un seul chasseur au départ. Chaque fugitif capturé rejoint la meute. S\'il reste un fugitif libre à la fin du temps, les fugitifs gagnent.</string>
     <string name="rules_agents_title">Les agents</string>
-    <string name="rules_agents">Chacun choisit un agent au salon. Il donne une capacité qui se recharge, et un ultime utilisable une fois par partie. Leur effet dépend du camp : lis leur fiche avant de partir.</string>
+    <string name="rules_agents">Chacun choisit un agent au salon. Il donne une capacité qui se recharge, et un ultime utilisable une fois par partie. Leur effet dépend du camp : lis leur fiche avant de partir. Lapin, Artificier et Prank viennent avec Planque+ ; le hasard ne les donne qu\'à ses membres.</string>
     <string name="safety_read">J\'ai compris</string>
     <string name="safety_road">Regarde la route avant ton écran</string>
     <string name="safety_road_detail">À pied, jamais en courant sur la chaussée</string>
@@ -452,10 +452,48 @@
 
     <string name="profile_title">Ton profil</string>
     <string name="profile_detail">Choisis un avatar, ou appuie encore dessus pour revenir à tes initiales.</string>
+    <string name="profile_locked">Avec Planque+, remplace tes initiales par un avatar.</string>
     <string name="plus_name">Planque+</string>
-    <string name="plus_detail">Quatre avatars de plus et un badge au salon. C\'est gratuit, pour toujours, et ça ne change rien au jeu.</string>
-    <string name="plus_enable">Activer gratuitement</string>
-    <string name="plus_disable">Désactiver Planque+</string>
+    <string name="plus_sign" translatable="false">+</string>
+    <string name="plus_price">4,99 €</string>
+    <string name="plus_home">3 agents à débloquer avec Planque+</string>
+    <string name="plus_home_member">Ta carte Planque+</string>
+    <string name="plus_discover">Découvrir Planque+</string>
+    <string name="plus_pitch">Trois agents de plus, et un style que tout le salon remarque.</string>
+    <string name="plus_agents_locked">Trois agents à débloquer</string>
+    <string name="plus_agents_open">Tes trois agents</string>
+    <string name="plus_frame">Cadre irisé</string>
+    <string name="plus_frame_detail">Autour de ton avatar, visible par tout le salon.</string>
+    <string name="plus_avatars">Seize avatars</string>
+    <string name="plus_avatars_detail">À la place de tes initiales, visibles par tous.</string>
+    <string name="plus_card">Carte de membre</string>
+    <string name="plus_card_detail">À ton nom, avec ta date d\'entrée.</string>
+    <string name="plus_free">Sans Planque+, le jeu est entier : talkie, vocal, objets, missions et tous les modes.</string>
+    <string name="plus_buy">Débloquer · %1$s</string>
+    <string name="plus_terms">Achat unique, à vie. Paiement avec Ddc Pay.</string>
+    <string name="plus_later">Plus tard</string>
+    <string name="plus_since">Membre depuis le %1$s</string>
+    <string name="plus_member">Membre à vie</string>
+    <string name="plus_unlock_agent">Débloquer</string>
+    <string name="plus_locked_description">%1$s, avec Planque+</string>
+    <string name="plus_leave">Rendre Planque+</string>
+    <string name="plus_leave_title">Rendre Planque+ ?</string>
+    <string name="plus_leave_detail">Ddc Pay te rend tes %1$s. Tu perds les trois agents, le cadre et les avatars.</string>
+    <string name="plus_leave_confirm">Rendre</string>
+    <string name="plus_stay">Garder</string>
+    <string name="pay_name">Ddc Pay</string>
+    <string name="pay_once">Achat unique, à vie</string>
+    <string name="pay_balance">Solde Ddc Pay</string>
+    <string name="pay_balance_detail">Offert</string>
+    <string name="pay_balance_empty">0,00 €</string>
+    <string name="pay_hold">Maintiens pour payer</string>
+    <string name="pay_ready">Débité de ton solde Ddc Pay</string>
+    <string name="pay_processing">Paiement en cours…</string>
+    <string name="pay_accepted">Paiement accepté</string>
+    <string name="pay_failed">Le paiement n\'a pas pu être enregistré. Réessaie.</string>
+    <string name="unlock_title">Tu as Planque+</string>
+    <string name="unlock_detail">Trois agents rejoignent ton équipe.</string>
+    <string name="unlock_continue">Continuer</string>
     <string-array name="avatar_names">
         <item>Renard</item>
         <item>Loup</item>

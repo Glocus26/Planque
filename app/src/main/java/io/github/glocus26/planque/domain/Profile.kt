@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 
-/** Dessiné avec les polices du téléphone : aucune image à embarquer. [plus] : réservé à Planque+. */
-enum class Avatar(val emoji: String, val plus: Boolean = false) {
+/** Dessiné avec les polices du téléphone : aucune image à embarquer. */
+enum class Avatar(val emoji: String) {
     FOX("🦊"),
     WOLF("🐺"),
     OWL("🦉"),
@@ -19,14 +19,20 @@ enum class Avatar(val emoji: String, val plus: Boolean = false) {
     SNAKE("🐍"),
     SHARK("🦈"),
     CAT("🐱"),
-    DRAGON("🐲", plus = true),
-    UNICORN("🦄", plus = true),
-    GHOST("👻", plus = true),
-    ROBOT("🤖", plus = true),
+    DRAGON("🐲"),
+    UNICORN("🦄"),
+    GHOST("👻"),
+    ROBOT("🤖"),
 }
 
 /** Ce que les autres voient en plus du pseudo. Aucun effet sur le jeu. */
-data class Profile(val avatar: Avatar? = null, val plus: Boolean = false)
+data class Profile(val avatar: Avatar? = null, val plus: Boolean = false) {
+
+    companion object {
+        /** Un avatar demande Planque+, même choisi avant cette règle : sans lui, les initiales. */
+        fun of(avatar: Avatar?, plus: Boolean) = Profile(avatar.takeIf { plus }, plus)
+    }
+}
 
 /** Garde l'avatar et le badge à jour dans la partie. Un échec attend le prochain changement : rien de grave. */
 class ProfileSync @Inject constructor(private val settings: SettingsRepository, private val games: GameRepository) {

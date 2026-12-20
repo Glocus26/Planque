@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="@dimen/screen_margin">
+
+        <!-- Coupe ce qui défile : sinon il passerait par-dessus le titre et les boutons. -->
+        <include
+            android:id="@+id/header"
+            layout="@layout/view_header" />
+
+        <androidx.core.widget.NestedScrollView
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fadingEdgeLength="20dp"
+            android:requiresFadingEdge="vertical"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:orientation="vertical"
+                android:paddingVertical="14dp">
+
+                <LinearLayout
+                    android:id="@+id/offer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/offer_portrait"
+                        android:layout_width="92dp"
+                        android:layout_height="102dp"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:textAppearance="@style/Text.Planque.Title"
+                        android:textSize="38sp" />
+
+                    <TextView
+                        android:id="@+id/offer_name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:accessibilityHeading="true"
+                        android:text="@string/plus_name"
+                        android:textAppearance="@style/Text.Planque.Title.Display"
+                        android:textSize="46sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:maxWidth="300dp"
+                        android:text="@string/plus_pitch"
+                        android:textAppearance="@style/Text.Planque" />
+                </LinearLayout>
+
+                <FrameLayout
+                    android:id="@+id/member_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="212dp"
+                    android:visibility="gone">
+
+                    <io.github.glocus26.planque.ui.plus.MemberCardView
+                        android:id="@+id/card_face"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
+
+                    <TextView
+                        android:id="@+id/card_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_margin="22dp"
+                        android:text="@string/plus_name"
+                        android:textAppearance="@style/Text.Planque.Title"
+                        android:textSize="26sp" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="bottom"
+                        android:layout_margin="20dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/card_portrait"
+                            android:layout_width="64dp"
+                            android:layout_height="70dp"
+                            android:gravity="center"
+                            android:importantForAccessibility="no"
+                            android:textAppearance="@style/Text.Planque.Title"
+                            android:textSize="26sp" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/card_nickname"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:textAppearance="@style/Text.Planque.Title" />
+
+                            <TextView
+                                android:id="@+id/card_since"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:textAppearance="@style/Text.Planque.Detail" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </FrameLayout>
+
+                <io.github.glocus26.planque.glass.GlassFrameLayout
+                    style="@style/Glass.Card"
+                    android:layout_marginTop="18dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/agents_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="6dp"
+                            android:accessibilityHeading="true"
+                            android:gravity="center"
+                            android:textAppearance="@style/Text.Planque.Label" />
+
+                        <LinearLayout
+                            android:id="@+id/offer_agents"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal" />
+                    </LinearLayout>
+                </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+                <LinearLayout
+                    android:id="@+id/perks"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/free"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:gravity="center"
+                    android:text="@string/plus_free"
+                    android:textAppearance="@style/Text.Planque.Detail" />
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+
+        <TextView
+            android:id="@+id/message"
+            style="@style/ErrorMessage"
+            android:layout_marginTop="8dp"
+            android:text="@string/error_save"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/offer_actions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:orientation="vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/buy"
+                style="@style/Button.Planque.Primary.Plus" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginVertical="8dp"
+                android:gravity="center"
+                android:text="@string/plus_terms"
+                android:textAppearance="@style/Text.Planque.Detail" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/later"
+                style="@style/Button.Planque.Glass"
+                android:text="@string/plus_later" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/give_back"
+            style="@style/Button.Planque.Glass"
+            android:layout_width="wrap_content"
+            android:layout_gravity="center_horizontal"
+            android:background="@android:color/transparent"
+            android:minHeight="48dp"
+            android:text="@string/plus_leave"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <include
+        android:id="@+id/unlock"
+        layout="@layout/view_plus_unlock" />
+</FrameLayout>

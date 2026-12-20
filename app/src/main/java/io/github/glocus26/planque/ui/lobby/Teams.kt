@@ -3,6 +3,7 @@ package io.github.glocus26.planque.ui.lobby
 import android.content.Context
 import android.graphics.Color
 import android.view.LayoutInflater
+import android.view.animation.OvershootInterpolator
 import androidx.annotation.ColorRes
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.children
@@ -19,6 +20,7 @@ import io.github.glocus26.planque.ui.agent.iconRes
 import io.github.glocus26.planque.ui.agent.nameRes
 import io.github.glocus26.planque.ui.common.CenteredRowsLayout
 import io.github.glocus26.planque.ui.common.HexagonDrawable
+import io.github.glocus26.planque.ui.common.irisColors
 
 data class PlayerRow(
     val player: Player,
@@ -78,7 +80,14 @@ fun ItemMemberBinding.showPlayer(player: Player, role: Role?) {
     val color = context.getColor(role?.colorRes ?: R.color.text_secondary)
     hexagon.text = player.profile.avatar?.emoji ?: Nickname.initialsOf(player.nickname)
     hexagon.setTextColor(color)
-    hexagon.background = HexagonDrawable(context, context.getColor(R.color.surface), color)
+    val plus = player.profile.plus
+    hexagon.background = HexagonDrawable(
+        context,
+        context.getColor(R.color.surface),
+        color,
+        borderDp = if (plus) 4f else 3f,
+        borderColors = context.irisColors().takeIf { plus },
+    )
     val agent = player.agent
     badge.isVisible = agent != null
     if (agent != null) badge.setImageResource(agent.iconRes)
@@ -105,6 +114,18 @@ fun CenteredRowsLayout.showMembers(
         if (row != null) binding.showRow(row, onClick) else binding.showFreePlace(checkNotNull(role), onJoin)
     }
 }
+
+/** L'entrée d'un membre de Planque+, jouée une seule fois : sa case fait un tour sur elle-même. */
+fun CenteredRowsLayout.welcome(index: Int) {
+    val hexagon = ItemMemberBinding.bind(getChildAt(index)).hexagon
+    hexagon.rotationY = -360f
+    hexagon.scaleX = 0.6f
+    hexagon.scaleY = 0.6f
+    hexagon.animate().rotationY(0f).scaleX(1f).scaleY(1f).setDuration(WELCOME_MILLIS)
+        .setInterpolator(OvershootInterpolator(1.2f)).start()
+}
+
+private const val WELCOME_MILLIS = 900L
 
 private fun ItemMemberBinding.showRow(row: PlayerRow, onClick: (PlayerRow) -> Unit) {
     val context = root.context

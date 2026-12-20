@@ -27,17 +27,13 @@ class ProfileViewModel @Inject constructor(private val repository: SettingsRepos
         combine(repository.settings, saveFailed) { settings, failed -> ProfileUiState(settings.profile, failed) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Choisir deux fois le même revient aux initiales. Ceux de Planque+ demandent de l'activer. */
+    /** Choisir deux fois le même revient aux initiales. Sans Planque+, il n'y a qu'elles. */
     fun choose(avatar: Avatar) = change { profile ->
         when {
-            avatar.plus && !profile.plus -> profile
+            !profile.plus -> profile
             profile.avatar == avatar -> profile.copy(avatar = null)
             else -> profile.copy(avatar = avatar)
         }
-    }
-
-    fun setPlus(enabled: Boolean) = change { profile ->
-        profile.copy(plus = enabled, avatar = profile.avatar?.takeIf { enabled || !it.plus })
     }
 
     private fun change(edit: (Profile) -> Profile) {

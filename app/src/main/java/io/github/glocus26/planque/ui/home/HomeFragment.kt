@@ -13,6 +13,7 @@ import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.navigateFrom
 import io.github.glocus26.planque.ui.common.padForSystemBars
+import io.github.glocus26.planque.ui.common.setIris
 
 @AndroidEntryPoint
 class HomeFragment : Fragment(R.layout.fragment_home) {
@@ -25,6 +26,7 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.player.setOnClickListener { open(R.id.action_home_to_profile) }
         binding.update.setOnClickListener { open(R.id.action_home_to_settings) }
         binding.settings.setOnClickListener { open(R.id.action_home_to_settings) }
+        binding.plus.setOnClickListener { open(R.id.action_home_to_plus) }
         binding.rules.setOnClickListener { open(R.id.action_home_to_rules) }
         binding.join.setOnClickListener { enter { open(R.id.action_home_to_join) } }
         collectWhileStarted(viewModel.state) { render(binding, it) }
@@ -53,6 +55,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
             }
         }
         binding.create.isEnabled = !state.creating
+        binding.appTitle.setText(if (state.plus) R.string.plus_name else R.string.app_name)
+        binding.appTitle.setIris(state.plus)
+        binding.plus.setText(if (state.plus) R.string.plus_home_member else R.string.plus_home)
+        binding.plus.isVisible = !state.started
         binding.update.isVisible = state.update != null
         state.update?.let { binding.update.text = getString(R.string.update_home, it) }
         binding.message.isVisible = state.error != null
@@ -60,6 +66,10 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         if (state.openLobby) {
             viewModel.onLobbyOpened()
             openLobby(state)
+        }
+        if (state.offerPlus) {
+            viewModel.onPlusOffered()
+            open(R.id.action_home_to_plus)
         }
     }
 

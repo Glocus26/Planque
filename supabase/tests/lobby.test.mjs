@@ -1028,6 +1028,21 @@ test('agents : choisis au salon, tirés au sort sinon, figés en partie', async 
   assert.equal((await power(2)).error, 'unavailable'); // avant le départ
 });
 
+test('agents : le hasard ne donne ceux de Planque+ qu’à ses membres', async () => {
+  const { id } = await readyGame(2, 3, 4);
+  await call(2, 'set_profile', null, true);
+  const drawn = { member: new Set(), others: new Set() };
+  for (let i = 0; i < 40; i++) {
+    await db.query('update public.games set started_at = null where id = $1', [id]);
+    await db.query('update public.game_players set agent = null where game_id = $1', [id]);
+    await db.query('update public.games set started_at = now() where id = $1', [id]);
+    const { rows } = await db.query('select plus, agent from public.game_players where game_id = $1', [id]);
+    for (const row of rows) drawn[row.plus ? 'member' : 'others'].add(row.agent);
+  }
+  assert.deepEqual([...drawn.others].sort(), ['phantom', 'scout', 'watcher']);
+  assert.ok(['rabbit', 'bomber', 'prank'].some((agent) => drawn.member.has(agent)));
+});
+
 test('agents : recharge, ultime unique, remis à neuf au salon', async () => {
   await agentGame({ 1: 'watcher', 2: 'phantom' });
   const first = await power(2);

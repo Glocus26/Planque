@@ -64,6 +64,13 @@
             app:popEnterAnim="@anim/screen_fade_in"
             app:popExitAnim="@anim/screen_fade_out" />
         <action
+            android:id="@+id/action_home_to_plus"
+            app:destination="@id/plusFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+        <action
             android:id="@+id/action_home_to_settings"
             app:destination="@id/settingsFragment"
             app:enterAnim="@anim/screen_enter"
@@ -272,7 +279,15 @@
 
     <fragment
         android:id="@+id/agentFragment"
-        android:name="io.github.glocus26.planque.ui.agent.AgentFragment" />
+        android:name="io.github.glocus26.planque.ui.agent.AgentFragment">
+        <action
+            android:id="@+id/action_agent_to_plus"
+            app:destination="@id/plusFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+    </fragment>
 
     <fragment
         android:id="@+id/inviteFragment"
@@ -307,7 +322,19 @@
 
     <fragment
         android:id="@+id/profileFragment"
-        android:name="io.github.glocus26.planque.ui.profile.ProfileFragment" />
+        android:name="io.github.glocus26.planque.ui.profile.ProfileFragment">
+        <action
+            android:id="@+id/action_profile_to_plus"
+            app:destination="@id/plusFragment"
+            app:enterAnim="@anim/screen_enter"
+            app:exitAnim="@anim/screen_fade_out"
+            app:popEnterAnim="@anim/screen_fade_in"
+            app:popExitAnim="@anim/screen_fade_out" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/plusFragment"
+        android:name="io.github.glocus26.planque.ui.plus.PlusFragment" />
 
     <fragment
         android:id="@+id/rulesFragment"

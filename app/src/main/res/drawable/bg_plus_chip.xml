@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item>
+        <shape>
+            <gradient
+                android:angle="0"
+                android:centerColor="@color/iris_violet"
+                android:endColor="@color/iris_pink"
+                android:startColor="@color/iris_sky" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="2dp"
+        android:left="2dp"
+        android:right="2dp"
+        android:top="2dp">
+        <drawable class="io.github.glocus26.planque.glass.GlassDrawable"
+            app:glassBevel="12dp"
+            app:glassCornerRadius="22dp"
+            app:glassFlatColor="@color/night"
+            app:glassFrost="3dp"
+            app:glassTint="@color/glass_strong" />
+    </item>
+</layer-list>

@@ -89,6 +89,27 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `offers plus once, and never to a player in a game`() {
+        val settings = FakeSettingsRepository(nickname("Lenny"))
+        games.state.value = GameState.Unknown
+        val viewModel = HomeViewModel(games, settings, FakeDeviceAccess(), noUpdates())
+        assertFalse(viewModel.state.value.offerPlus)
+        games.state.value = joinedGame()
+        games.answer.complete(null)
+        assertFalse(viewModel.state.value.offerPlus)
+
+        games.state.value = GameState.None()
+        assertTrue(viewModel.state.value.offerPlus)
+        viewModel.onPlusOffered()
+        games.state.value = joinedGame()
+        games.state.value = GameState.None()
+        assertFalse(viewModel.state.value.offerPlus)
+
+        settings.settings.value = settings.settings.value.copy(plusSeen = true)
+        assertFalse(HomeViewModel(games, settings, FakeDeviceAccess(), noUpdates()).state.value.offerPlus)
+    }
+
+    @Test
     fun `does not create a game without location`() {
         val access = FakeDeviceAccess(Access(preciseLocation = true, locationOn = false, installs = true, unrestrictedBattery = true))
         val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")), access, noUpdates())

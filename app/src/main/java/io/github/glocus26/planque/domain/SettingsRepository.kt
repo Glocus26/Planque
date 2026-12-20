@@ -10,6 +10,10 @@ data class Settings(
     val profile: Profile = Profile(),
     /** Le joueur a lu les consignes de sécurité. */
     val safetyRead: Boolean = false,
+    /** Jour d'entrée dans Planque+, pour la carte de membre. */
+    val plusSince: Long? = null,
+    /** La page Planque+ a déjà été vue : elle ne s'ouvre plus d'elle-même. */
+    val plusSeen: Boolean = false,
 )
 
 interface SettingsRepository {
@@ -29,4 +33,10 @@ interface SettingsRepository {
 
     /** @throws java.io.IOException si l'écriture échoue. */
     suspend fun setSafetyRead()
+
+    /** @throws java.io.IOException si l'écriture échoue. */
+    suspend fun setPlusSince(time: Long)
+
+    /** @throws java.io.IOException si l'écriture échoue. */
+    suspend fun setPlusSeen()
 }

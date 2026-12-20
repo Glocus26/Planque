@@ -17,6 +17,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -36,6 +37,9 @@ data class HomeUiState(
     val update: String? = null,
     /** La partie vient d'être créée : ouvrir le lobby. */
     val openLobby: Boolean = false,
+    val plus: Boolean = false,
+    /** Montrer Planque+ maintenant : une seule fois, et jamais à quelqu'un qui joue. */
+    val offerPlus: Boolean = false,
 ) {
     sealed interface Player {
         data object Loading : Player
@@ -52,6 +56,10 @@ class HomeViewModel @Inject constructor(
     updates: Updates,
 ) : ViewModel() {
 
+    /** Tant qu'une partie peut encore être reprise, Planque+ attend. */
+    private val resumed = MutableStateFlow(games.state.value != GameState.Unknown)
+    private var plusOffered = false
+
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
@@ -60,8 +68,13 @@ class HomeViewModel @Inject constructor(
             settings.settings.collect { current ->
                 val nickname = current.nickname
                 val player = if (nickname == null) HomeUiState.Player.Unnamed else HomeUiState.Player.Named(nickname, current.profile.avatar)
-                _state.update { it.copy(player = player) }
+                _state.update { it.copy(player = player, plus = current.profile.plus) }
             }
+        }
+        viewModelScope.launch {
+            combine(settings.settings, games.state, resumed) { current, game, resumed ->
+                resumed && game !is GameState.Joined && current.nickname != null && !current.plusSeen && !current.profile.plus
+            }.collect { offer -> _state.update { it.copy(offerPlus = offer && !plusOffered) } }
         }
         viewModelScope.launch {
             games.state.collect { game ->
@@ -86,7 +99,15 @@ class HomeViewModel @Inject constructor(
         // Une recherche par lancement de l'app suffit.
         if (updates.state.value == UpdateState.Unknown) viewModelScope.launch { updates.check() }
         // Sans réseau, l'accueil reste utilisable : l'échec n'a pas à être signalé ici.
-        if (games.state.value == GameState.Unknown) viewModelScope.launch { games.resume() }
+        if (games.state.value == GameState.Unknown) viewModelScope.launch {
+            games.resume()
+            resumed.value = true
+        }
+    }
+
+    fun onPlusOffered() {
+        plusOffered = true
+        _state.update { it.copy(offerPlus = false) }
     }
 
     fun createGame() {

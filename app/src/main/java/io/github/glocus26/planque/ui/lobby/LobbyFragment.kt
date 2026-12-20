@@ -36,6 +36,9 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
     private val dock = VoiceDock(this, { voice }, ::explain)
     private var overlay: TeamDrawOverlay? = null
 
+    /** Membres de Planque+ dont l'entrée a déjà été montrée. */
+    private val welcomed = mutableSetOf<String>()
+
     /** Phrase du vocal, montrée quelques secondes à la place de ce qui manque. */
     private var explanation: String? = null
     private val forgetExplanation = Runnable {
@@ -143,6 +146,15 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         binding.hunters.showMembers(teams.hunters, Role.HUNTER, ::openPlayer, joining(Role.HUNTER))
         binding.fugitives.showMembers(teams.fugitives, Role.FUGITIVE, ::openPlayer, joining(Role.FUGITIVE))
         binding.others.showMembers(teams.others, null, ::openPlayer)
+        for ((view, rows) in listOf(
+            binding.hunters to teams.hunters,
+            binding.fugitives to teams.fugitives,
+            binding.others to teams.others,
+        )) {
+            rows.forEachIndexed { index, row ->
+                if (row.player.profile.plus && welcomed.add(row.player.id)) view.welcome(index)
+            }
+        }
         binding.othersTitle.isVisible = teams.others.isNotEmpty()
         binding.othersTitle.text =
             if (teams.shown) getString(R.string.lobby_others) else getString(R.string.lobby_everyone, teams.others.size)

@@ -28,24 +28,28 @@ class ProfileTest {
         games.answer.complete(null)
         val sync = launch { ProfileSync(settings, games).run() }
         assertTrue(games.requests.isEmpty())
-        settings.setProfile(Profile(Avatar.FOX))
+        settings.setProfile(Profile(Avatar.FOX, plus = true))
         games.state.value = joinedGame().copy(connected = true)
-        assertEquals(listOf("profile FOX false"), games.requests)
+        assertEquals(listOf("profile FOX true"), games.requests)
         sync.cancel()
     }
 
     @Test
-    fun `plus avatars need plus, and leave with it`() {
+    fun `without plus an avatar gives way to the initials`() {
+        assertEquals(Profile(), Profile.of(Avatar.FOX, plus = false))
+        assertEquals(Profile(Avatar.FOX, plus = true), Profile.of(Avatar.FOX, plus = true))
+    }
+
+    @Test
+    fun `avatars need plus`() {
         val viewModel = ProfileViewModel(settings)
-        viewModel.choose(Avatar.DRAGON)
+        viewModel.choose(Avatar.FOX)
         assertEquals(Profile(), settings.settings.value.profile)
-        viewModel.setPlus(true)
+        settings.settings.value = settings.settings.value.copy(profile = Profile(plus = true))
         viewModel.choose(Avatar.DRAGON)
         assertEquals(Profile(Avatar.DRAGON, plus = true), settings.settings.value.profile)
-        viewModel.setPlus(false)
-        assertEquals(Profile(), settings.settings.value.profile)
         viewModel.choose(Avatar.FOX)
         viewModel.choose(Avatar.FOX)
-        assertEquals(Profile(), settings.settings.value.profile)
+        assertEquals(Profile(plus = true), settings.settings.value.profile)
     }
 }

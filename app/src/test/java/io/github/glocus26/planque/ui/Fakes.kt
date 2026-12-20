@@ -116,6 +116,10 @@ class FakeSettingsRepository(nickname: Nickname? = null) : SettingsRepository {
 
     override suspend fun setSafetyRead() = write { it.copy(safetyRead = true) }
 
+    override suspend fun setPlusSince(time: Long) = write { it.copy(plusSince = time) }
+
+    override suspend fun setPlusSeen() = write { it.copy(plusSeen = true) }
+
     private fun write(change: (Settings) -> Settings) {
         if (writesFail) throw IOException("disque plein")
         settings.update(change)

@@ -2,9 +2,11 @@ package io.github.glocus26.planque.ui.agent
 
 import android.content.res.ColorStateList
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.widget.ImageView
 import android.widget.LinearLayout
+import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.os.bundleOf
 import androidx.core.view.isInvisible
@@ -23,7 +25,9 @@ import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.ui.common.HexagonDrawable
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.facts
+import io.github.glocus26.planque.ui.common.irisColors
 import io.github.glocus26.planque.ui.common.messageRes
+import io.github.glocus26.planque.ui.common.navigateFrom
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setLeadingIcon
 import io.github.glocus26.planque.ui.common.setUpHeader
@@ -69,6 +73,7 @@ class AgentFragment : Fragment(R.layout.fragment_agent) {
             render(binding, faces, viewModel.state.value)
         }
         binding.choose.setOnClickListener { viewModel.chooseAgent(shown) }
+        binding.unlock.setOnClickListener { navigateFrom(R.id.agentFragment, R.id.action_agent_to_plus) }
         binding.random.setOnClickListener { viewModel.chooseAgent(null) }
         collectWhileStarted(viewModel.state) { render(binding, faces, it) }
     }
@@ -76,7 +81,6 @@ class AgentFragment : Fragment(R.layout.fragment_agent) {
     private fun addFace(binding: FragmentAgentBinding, agent: Agent): ImageView = ImageView(requireContext()).apply {
         setImageResource(agent.iconRes)
         imageTintList = ColorStateList.valueOf(context.getColor(agent.colorRes))
-        contentDescription = getString(agent.nameRes)
         setPadding((FACE_PADDING_DP * resources.displayMetrics.density).toInt())
         val margin = (FACE_MARGIN_DP * resources.displayMetrics.density).toInt()
         val size = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
@@ -104,8 +108,11 @@ class AgentFragment : Fragment(R.layout.fragment_agent) {
         val known = game.lobby.decidedRole(self)
         val role = known ?: side
         showSide(binding, role, fixed = known != null)
-        showAgent(binding, agent, role)
-        for ((other, face) in faces) face.showFace(other, selected = other == agent)
+        val locked = agent.plus && !state.plus
+        showAgent(binding, agent, role, locked)
+        for ((other, face) in faces) face.showFace(other, selected = other == agent, locked = other.plus && !state.plus)
+        binding.choose.isVisible = !locked
+        binding.unlock.isVisible = locked
         binding.choose.isEnabled = !state.busy
         binding.random.isEnabled = !state.busy
     }
@@ -119,12 +126,18 @@ class AgentFragment : Fragment(R.layout.fragment_agent) {
         binding.side.isEnabled = !fixed
     }
 
-    private fun showAgent(binding: FragmentAgentBinding, agent: Agent, role: Role) {
+    private fun showAgent(binding: FragmentAgentBinding, agent: Agent, role: Role, locked: Boolean) {
         val context = requireContext()
         val color = context.getColor(agent.colorRes)
         binding.portrait.setImageResource(agent.iconRes)
         binding.portrait.imageTintList = ColorStateList.valueOf(color)
-        binding.portrait.background = HexagonDrawable(context, ColorUtils.setAlphaComponent(color, 0x2E), color, 4f)
+        binding.portrait.background = HexagonDrawable(
+            context,
+            ColorUtils.setAlphaComponent(color, 0x2E),
+            color,
+            4f,
+            borderColors = context.irisColors().takeIf { locked },
+        )
         binding.name.setText(agent.nameRes)
         binding.name.setTextColor(color)
         binding.style.setText(agent.styleRes)
@@ -145,8 +158,12 @@ class AgentFragment : Fragment(R.layout.fragment_agent) {
         }
     }
 
-    private fun ImageView.showFace(agent: Agent, selected: Boolean) {
+    private fun ImageView.showFace(agent: Agent, selected: Boolean, locked: Boolean) {
         val color = context.getColor(agent.colorRes)
+        val name = context.getString(agent.nameRes)
+        contentDescription = if (locked) context.getString(R.string.plus_locked_description, name) else name
+        foregroundGravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+        foreground = if (locked) ContextCompat.getDrawable(context, R.drawable.ic_plus_lock) else null
         isSelected = selected
         alpha = if (selected) 1f else 0.55f
         background = HexagonDrawable(
@@ -154,6 +171,7 @@ class AgentFragment : Fragment(R.layout.fragment_agent) {
             ColorUtils.setAlphaComponent(color, if (selected) 0x40 else 0x14),
             color,
             if (selected) 3f else 1.5f,
+            borderColors = context.irisColors().takeIf { locked },
         )
     }
 

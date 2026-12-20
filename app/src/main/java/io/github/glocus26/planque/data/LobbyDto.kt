@@ -101,7 +101,7 @@ data class PlayerDto(
         Player(id, nickname, role?.toDomain(), ready, capturedAt, catches, agentOf(agent), profile(), chosen)
 
     /** Un avatar inconnu vient d'une version plus récente : les initiales le remplacent. */
-    private fun profile() = Profile(Avatar.entries.find { it.name.lowercase() == avatar }, plus)
+    private fun profile() = Profile.of(Avatar.entries.find { it.name.lowercase() == avatar }, plus)
 }
 
 @Serializable

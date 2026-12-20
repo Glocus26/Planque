@@ -43,7 +43,7 @@ fun Context.showCard(
 ) {
     val inflater = LayoutInflater.from(this)
     val binding = DialogCardBinding.inflate(inflater)
-    val popup = Popup(this, binding, cancelable)
+    val popup = Popup(this, binding.root, binding.veil, binding.frame, binding.card, cancelable)
 
     binding.cardIcon.setImageResource(icon)
     binding.cardIcon.imageTintList = ColorStateList.valueOf(getColor(color))

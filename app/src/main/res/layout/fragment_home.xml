@@ -90,6 +90,7 @@
                 android:src="@drawable/ic_logo" />
 
             <TextView
+                android:id="@+id/app_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -105,6 +106,15 @@
                 android:maxWidth="280dp"
                 android:text="@string/home_tagline"
                 android:textAppearance="@style/Text.Planque" />
+
+            <TextView
+                android:id="@+id/plus"
+                style="@style/HudChip"
+                android:layout_marginTop="20dp"
+                android:background="@drawable/bg_plus_chip"
+                android:minHeight="48dp"
+                android:paddingHorizontal="18dp"
+                android:text="@string/plus_home" />
         </LinearLayout>
 
         <io.github.glocus26.planque.glass.GlassFrameLayout style="@style/Glass.Card">

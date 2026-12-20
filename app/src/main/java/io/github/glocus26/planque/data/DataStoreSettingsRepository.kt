@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.glocus26.planque.domain.Avatar
 import io.github.glocus26.planque.domain.Nickname
@@ -32,11 +33,13 @@ class DataStoreSettingsRepository @Inject constructor(
                 },
                 glassEnabled = preferences[GLASS_ENABLED] ?: true,
                 soundsEnabled = preferences[SOUNDS_ENABLED] ?: false,
-                profile = Profile(
+                profile = Profile.of(
                     avatar = preferences[AVATAR]?.let { name -> Avatar.entries.find { it.name == name } },
                     plus = preferences[PLUS] ?: false,
                 ),
                 safetyRead = preferences[SAFETY_READ] ?: false,
+                plusSince = preferences[PLUS_SINCE],
+                plusSeen = preferences[PLUS_SEEN] ?: false,
             )
         }
         .distinctUntilChanged()
@@ -65,11 +68,21 @@ class DataStoreSettingsRepository @Inject constructor(
         dataStore.edit { it[SAFETY_READ] = true }
     }
 
+    override suspend fun setPlusSince(time: Long) {
+        dataStore.edit { it[PLUS_SINCE] = time }
+    }
+
+    override suspend fun setPlusSeen() {
+        dataStore.edit { it[PLUS_SEEN] = true }
+    }
+
     private companion object {
         val SOUNDS_ENABLED = booleanPreferencesKey("sounds_enabled")
         val AVATAR = stringPreferencesKey("avatar")
         val PLUS = booleanPreferencesKey("plus")
         val SAFETY_READ = booleanPreferencesKey("safety_read")
+        val PLUS_SINCE = longPreferencesKey("plus_since")
+        val PLUS_SEEN = booleanPreferencesKey("plus_seen")
         val NICKNAME = stringPreferencesKey("nickname")
         val GLASS_ENABLED = booleanPreferencesKey("glass_enabled")
     }

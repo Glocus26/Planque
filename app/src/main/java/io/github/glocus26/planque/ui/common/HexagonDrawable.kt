@@ -11,16 +11,18 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.graphics.SweepGradient
 import android.graphics.drawable.Drawable
 import androidx.annotation.ColorInt
 
-/** Case d'un joueur ou d'un agent. [dashed] : une place libre. */
+/** Case d'un joueur ou d'un agent. [dashed] : une place libre. [borderColors] : un bord à reflets (Planque+). */
 class HexagonDrawable(
     context: Context,
     @param:ColorInt private val fillColor: Int,
     @param:ColorInt private val borderColor: Int = Color.TRANSPARENT,
     borderDp: Float = 3f,
     dashed: Boolean = false,
+    private val borderColors: IntArray? = null,
 ) : Drawable() {
 
     private val density = context.resources.displayMetrics.density
@@ -56,6 +58,7 @@ class HexagonDrawable(
         path.lineTo(left, bottom - quarter)
         path.lineTo(left, top + quarter)
         path.close()
+        borderColors?.let { border.shader = SweepGradient(bounds.exactCenterX(), bounds.exactCenterY(), it, null) }
     }
 
     override fun draw(canvas: Canvas) {

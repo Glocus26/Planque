@@ -19,13 +19,16 @@ import io.github.glocus26.planque.domain.Avatar
 import io.github.glocus26.planque.domain.Nickname
 import io.github.glocus26.planque.ui.common.HexagonDrawable
 import io.github.glocus26.planque.ui.common.collectWhileStarted
+import io.github.glocus26.planque.ui.common.irisColors
+import io.github.glocus26.planque.ui.common.navigateFrom
 import io.github.glocus26.planque.ui.common.padForSystemBars
+import io.github.glocus26.planque.ui.common.setIris
 import io.github.glocus26.planque.ui.common.setUpHeader
 import io.github.glocus26.planque.ui.nickname.NicknameUiState
 import io.github.glocus26.planque.ui.nickname.NicknameViewModel
 import io.github.glocus26.planque.ui.nickname.describe
 
-/** Le pseudo, l'avatar, et Planque+ : des décorations gratuites, sans effet sur le jeu. */
+/** Le pseudo, l'avatar, et le chemin vers Planque+. */
 @AndroidEntryPoint
 class ProfileFragment : Fragment(R.layout.fragment_profile) {
 
@@ -38,11 +41,8 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         prefilled = savedInstanceState != null
         binding.content.padForSystemBars()
         setUpHeader(binding.header, R.string.profile_title)
-        binding.portrait.background = HexagonDrawable(
-            requireContext(),
-            requireContext().getColor(R.color.surface),
-            requireContext().getColor(R.color.fugitive),
-        )
+        binding.plusTitle.setIris(true)
+        binding.plus.setOnClickListener { openPlus() }
         binding.save.setOnClickListener { rename(binding) }
         binding.input.setOnEditorActionListener { _, action, _ ->
             (action == EditorInfo.IME_ACTION_DONE).also { if (it) rename(binding) }
@@ -84,19 +84,28 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
         showPortrait(binding)
     }
 
+    private fun openPlus() = navigateFrom(R.id.profileFragment, R.id.action_profile_to_plus)
+
     private fun showPortrait(binding: FragmentProfileBinding) {
-        val avatar = viewModel.state.value?.profile?.avatar?.emoji
+        val profile = viewModel.state.value?.profile
+        val avatar = profile?.avatar?.emoji
+        binding.portrait.background = HexagonDrawable(
+            requireContext(),
+            requireContext().getColor(R.color.surface),
+            requireContext().getColor(R.color.fugitive),
+            borderColors = requireContext().irisColors().takeIf { profile?.plus == true },
+        )
         binding.portrait.text = avatar ?: naming.state.value.current?.value?.let(Nickname::initialsOf)
     }
 
     private fun showAvatars(binding: FragmentProfileBinding) {
         val names = resources.getStringArray(R.array.avatar_names)
         val choices = Avatar.entries.map { avatar ->
-            val grid = if (avatar.plus) binding.plusAvatars else binding.avatars
-            avatar to ViewAvatarBinding.inflate(LayoutInflater.from(requireContext()), grid, true).root.apply {
+            avatar to ViewAvatarBinding.inflate(LayoutInflater.from(requireContext()), binding.avatars, true).root.apply {
                 text = avatar.emoji
-                contentDescription = names[avatar.ordinal]
-                setOnClickListener { viewModel.choose(avatar) }
+                setOnClickListener {
+                    if (viewModel.state.value?.profile?.plus == true) viewModel.choose(avatar) else openPlus()
+                }
             }
         }
         collectWhileStarted(viewModel.state) { state ->
@@ -104,17 +113,18 @@ class ProfileFragment : Fragment(R.layout.fragment_profile) {
             val plus = state.profile.plus
             for ((avatar, choice) in choices) {
                 choice.isSelected = avatar == state.profile.avatar
-                choice.isEnabled = !avatar.plus || plus
-                choice.alpha = if (choice.isEnabled) 1f else LOCKED_ALPHA
+                choice.alpha = if (plus) 1f else LOCKED_ALPHA
+                val name = names[avatar.ordinal]
+                choice.contentDescription = if (plus) name else getString(R.string.plus_locked_description, name)
             }
             showPortrait(binding)
             binding.message.isVisible = state.saveFailed
-            binding.plus.setText(if (plus) R.string.plus_disable else R.string.plus_enable)
-            binding.plus.setOnClickListener { viewModel.setPlus(!plus) }
+            binding.avatarsDetail.setText(if (plus) R.string.profile_detail else R.string.profile_locked)
+            binding.plus.setText(if (plus) R.string.plus_home_member else R.string.plus_discover)
         }
     }
 
     private companion object {
-        const val LOCKED_ALPHA = 0.35f
+        const val LOCKED_ALPHA = 0.5f
     }
 }

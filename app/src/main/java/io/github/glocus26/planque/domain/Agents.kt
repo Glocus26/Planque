@@ -7,8 +7,11 @@ import kotlin.math.sin
  * Personnage choisi au salon. Chacun a une capacité qui se recharge et un ultime par partie, différents
  * pour un fugitif et pour un chasseur. Le serveur décide de leurs effets.
  */
-enum class Agent {
-    PHANTOM, WATCHER, SCOUT, RABBIT, BOMBER, PRANK;
+enum class Agent(
+    /** Réservé à Planque+. Le hasard du serveur ne le donne pas aux autres (private.prepare_agents). */
+    val plus: Boolean = false,
+) {
+    PHANTOM, WATCHER, SCOUT, RABBIT(plus = true), BOMBER(plus = true), PRANK(plus = true);
 
     /** Le joueur doit d'abord montrer une direction. */
     fun needsDirection(ultimate: Boolean): Boolean = this == SCOUT && !ultimate

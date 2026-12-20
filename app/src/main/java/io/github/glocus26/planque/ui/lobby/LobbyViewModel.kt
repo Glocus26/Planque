@@ -14,6 +14,7 @@ import io.github.glocus26.planque.domain.OfflineMapStatus
 import io.github.glocus26.planque.domain.OfflineMaps
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.ServerClock
+import io.github.glocus26.planque.domain.SettingsRepository
 import io.github.glocus26.planque.domain.TeamDraw
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -38,6 +39,8 @@ data class LobbyUiState(
     val pickAgent: Boolean = false,
     /** Plus de partie à afficher : revenir à l'accueil. */
     val closed: Boolean = false,
+    /** Le joueur a Planque+, même si le salon ne le sait pas encore. */
+    val plus: Boolean = false,
 ) {
     val started: Boolean get() = game?.lobby?.startedAt != null
 
@@ -52,12 +55,16 @@ class LobbyViewModel @Inject constructor(
     private val maps: OfflineMaps,
     private val places: ItemPlaces,
     private val clock: ServerClock,
+    settings: SettingsRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LobbyUiState())
     val state: StateFlow<LobbyUiState> = _state.asStateFlow()
 
     init {
+        viewModelScope.launch {
+            settings.settings.collect { current -> _state.update { it.copy(plus = current.profile.plus) } }
+        }
         viewModelScope.launch {
             games.state.collect { game ->
                 _state.update {
@@ -119,10 +126,13 @@ class LobbyViewModel @Inject constructor(
     }
 
     /** null pour s'en remettre au hasard. Avec un camp et un agent, le joueur est prêt. */
-    fun chooseAgent(agent: Agent?) = perform {
-        val error = games.chooseAgent(agent) ?: confirmReady()
-        _state.update { it.copy(saved = error == null) }
-        error
+    fun chooseAgent(agent: Agent?) {
+        if (agent?.plus == true && !_state.value.plus) return
+        perform {
+            val error = games.chooseAgent(agent) ?: confirmReady()
+            _state.update { it.copy(saved = error == null) }
+            error
+        }
     }
 
     private suspend fun confirmReady(): GameError? {

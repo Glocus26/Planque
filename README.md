@@ -4,7 +4,7 @@ Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit, libre, sans pub.
 
 ## État
 
-En développement. La version 0.19 permet de créer une partie, de la rejoindre par code, QR code ou NFC,
+En développement. La version 0.20 permet de créer une partie, de la rejoindre par code, QR code ou NFC,
 et de la préparer ensemble dans un salon en temps réel : rôles, réglages et zone de jeu dessinée sur
 la carte, qui se télécharge pour fonctionner hors ligne. Une fois la partie lancée, chaque camp voit
 ses équipiers en direct, et les fugitifs sont révélés à intervalles réguliers par un cercle de 150 m.
@@ -37,8 +37,9 @@ Une fois par partie, le QG propose un pacte secret à un fugitif : un avantage c
 peut aussi préparer une mission spéciale, un lieu et une question dont la réponse se lit sur place.
 
 N'importe quel joueur peut mettre la partie en pause pour tous, en cas de problème : le temps s'arrête et tout
-reprend où on en était. Les règles et les consignes de sécurité sont dans l'app. Planque+ ajoute un badge et
-quatre avatars, gratuitement et sans rien changer au jeu.
+reprend où on en était. Les règles et les consignes de sécurité sont dans l'app. Planque+ ajoute trois
+agents, les avatars, un cadre irisé au salon et une carte de membre. Son paiement est un jeu : Ddc Pay
+débite un solde offert, jamais d'argent réel.
 
 ## Compiler
 

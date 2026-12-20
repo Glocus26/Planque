@@ -16,19 +16,28 @@ import androidx.core.view.isNotEmpty
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import io.github.glocus26.planque.R
-import io.github.glocus26.planque.databinding.DialogCardBinding
 
 /**
  * Une fenêtre posée dans l'activité. Un Dialog aurait sa propre fenêtre Android, d'où le verre ne
  * verrait pas l'écran derrière. Il faut donc refaire ici ce qu'un Dialog donne : le retour, les
  * lecteurs d'écran et le clavier ne doivent plus atteindre l'écran du dessous.
  */
-class Popup(context: Context, private val binding: DialogCardBinding, private val cancelable: Boolean) {
+class Popup(
+    context: Context,
+    private val root: View,
+    private val veil: View,
+    private val frame: View,
+    private val card: View,
+    var cancelable: Boolean,
+    /** Monte du bas de l'écran au lieu de grandir au centre. */
+    private val fromBottom: Boolean = false,
+) {
 
     private val activity = context.componentActivity()
     private val host: ViewGroup = activity.findViewById(R.id.popups)
     private val screen: ViewGroup = activity.findViewById(R.id.screen)
-    private var closed = false
+    var closed = false
+        private set
 
     private val back = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
@@ -46,24 +55,28 @@ class Popup(context: Context, private val binding: DialogCardBinding, private va
 
     fun show(title: CharSequence) {
         WindowCompat.getInsetsController(activity.window, screen).hide(WindowInsetsCompat.Type.ime())
-        host.addView(binding.root)
-        binding.frame.padForSystemBars()
-        ViewCompat.requestApplyInsets(binding.frame)
-        binding.frame.setOnClickListener { if (cancelable) dismiss() }
+        host.addView(root)
+        frame.padForSystemBars()
+        ViewCompat.requestApplyInsets(frame)
+        frame.setOnClickListener { if (cancelable) dismiss() }
         // Toucher à côté n'est pas une action à annoncer : le bouton retour fait la même chose.
-        binding.frame.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
-        ViewCompat.setAccessibilityPaneTitle(binding.card, title)
+        frame.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        ViewCompat.setAccessibilityPaneTitle(card, title)
         coverScreen()
         activity.lifecycle.addObserver(keepBackFirst)
 
-        binding.veil.alpha = 0f
-        binding.veil.animate().alpha(1f).setDuration(ENTER_MILLIS).start()
-        binding.card.alpha = 0f
-        binding.card.scaleX = 0.9f
-        binding.card.scaleY = 0.9f
-        binding.card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(ENTER_MILLIS)
-            .setInterpolator(OvershootInterpolator(1.4f)).start()
-        binding.card.requestFocus()
+        veil.alpha = 0f
+        veil.animate().alpha(1f).setDuration(ENTER_MILLIS).start()
+        card.alpha = 0f
+        if (fromBottom) {
+            card.translationY = rise
+        } else {
+            card.scaleX = 0.9f
+            card.scaleY = 0.9f
+        }
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f).setDuration(ENTER_MILLIS)
+            .setInterpolator(if (fromBottom) DecelerateInterpolator(2f) else OvershootInterpolator(1.4f)).start()
+        card.requestFocus()
     }
 
     /** [then] ne s'exécute qu'une fois, même si un bouton est touché deux fois pendant la sortie. */
@@ -72,15 +85,18 @@ class Popup(context: Context, private val binding: DialogCardBinding, private va
         closed = true
         back.remove()
         activity.lifecycle.removeObserver(keepBackFirst)
-        binding.veil.animate().alpha(0f).setDuration(EXIT_MILLIS).start()
-        binding.card.animate().alpha(0f).scaleX(0.94f).scaleY(0.94f).setDuration(EXIT_MILLIS)
-            .setInterpolator(DecelerateInterpolator())
+        veil.animate().alpha(0f).setDuration(EXIT_MILLIS).start()
+        val leaving = card.animate().alpha(0f).setDuration(EXIT_MILLIS).setInterpolator(DecelerateInterpolator())
+        if (fromBottom) leaving.translationY(rise) else leaving.scaleX(0.94f).scaleY(0.94f)
+        leaving
             .withEndAction {
-                host.removeView(binding.root)
+                host.removeView(root)
                 coverScreen()
             }.start()
         then()
     }
+
+    private val rise get() = RISE_DP * card.resources.displayMetrics.density
 
     private fun coverScreen() {
         val covered = host.isNotEmpty()
@@ -100,6 +116,7 @@ class Popup(context: Context, private val binding: DialogCardBinding, private va
     private companion object {
         const val ENTER_MILLIS = 260L
         const val EXIT_MILLIS = 140L
+        const val RISE_DP = 220
     }
 }
 

@@ -56,7 +56,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             if (state != null) {
                 binding.nickname.text = state.settings.nickname?.value
                 binding.soundsSwitch.isChecked = state.settings.soundsEnabled
-                binding.adsSwitch.isChecked = state.settings.adsEnabled
+                val plus = state.settings.profile.plus
+                binding.adsSwitch.isEnabled = !plus
+                binding.adsSwitch.isChecked = state.settings.playsAds
+                binding.adsDetail.setText(if (plus) R.string.settings_ads_plus else R.string.settings_ads_detail)
                 binding.glassSwitch.isChecked = glassSupported && state.settings.glassEnabled
                 binding.message.isVisible = state.saveFailed
             }

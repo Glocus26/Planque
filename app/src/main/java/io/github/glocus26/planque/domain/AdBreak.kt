@@ -4,20 +4,27 @@ import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 
 /**
  * La pub vidéo que l'hôte peut faire passer avant de lancer. La vidéo est dans l'app ; le serveur donne l'heure à
- * laquelle elle commence, et tous les téléphones montrent la même image.
+ * laquelle elle commence, et tous les téléphones montrent la même image, sauf ceux des membres Planque+.
  */
-class AdBreak @Inject constructor(private val games: GameRepository, private val clock: ServerClock) {
+class AdBreak @Inject constructor(
+    private val games: GameRepository,
+    private val clock: ServerClock,
+    private val settings: SettingsRepository,
+) {
 
     /** Heure de début de la pub à montrer maintenant ; null quand il n'y en a pas. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    val current: Flow<Long?> = games.state
-        .map { state -> (state as? GameState.Joined)?.lobby?.takeIf { it.startedAt == null }?.adAt }
+    val current: Flow<Long?> = combine(
+        games.state.map { state -> (state as? GameState.Joined)?.lobby?.takeIf { it.startedAt == null }?.adAt },
+        settings.settings.map { it.profile.plus },
+    ) { at, plus -> at.takeUnless { plus } }
         .distinctUntilChanged()
         .transformLatest { at ->
             val left = if (at == null) 0 else at + DURATION + GRACE - clock.now()

@@ -1,6 +1,7 @@
 package io.github.glocus26.planque.domain
 
 import io.github.glocus26.planque.ui.FakeGameRepository
+import io.github.glocus26.planque.ui.FakeSettingsRepository
 import io.github.glocus26.planque.ui.joinedGame
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
@@ -17,8 +18,10 @@ import org.junit.Test
 class AdBreakTest {
 
     private val games = FakeGameRepository(joinedGame())
+    private val settings = FakeSettingsRepository()
 
-    private fun TestScope.ads() = AdBreak(games, ServerClock(elapsed = { currentTime }, fallback = { currentTime }))
+    private fun TestScope.ads() =
+        AdBreak(games, ServerClock(elapsed = { currentTime }, fallback = { currentTime }), settings)
 
     private fun lobby(adAt: Long?, startedAt: Long? = null) =
         joinedGame().run { copy(lobby = lobby.copy(adAt = adAt, startedAt = startedAt)) }
@@ -44,6 +47,16 @@ class AdBreakTest {
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { ads().current.toList(shown) }
         games.state.value = lobby(adAt = null, startedAt = 10)
         assertEquals(listOf(0L, null), shown)
+    }
+
+    @Test
+    fun `a Planque+ member never sees it`() = runTest {
+        val shown = mutableListOf<Long?>()
+        settings.setProfile(Profile(plus = true))
+        games.state.value = lobby(adAt = 1_000)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { ads().current.toList(shown) }
+        advanceTimeBy(1_000 + AdBreak.DURATION)
+        assertEquals(listOf<Long?>(null), shown)
     }
 
     @Test

@@ -42,7 +42,7 @@ agents, les avatars, un cadre irisé au salon et une carte de membre. Son paieme
 débite un solde offert, jamais d'argent réel.
 
 Dans ses réglages, l'hôte peut activer une pub, éteinte par défaut : une courte vidéo, contenue dans l'app, passe sur
-tous les téléphones avant le lancement. La toucher propose de télécharger l'app qu'elle présente.
+les téléphones avant le lancement, sauf ceux des membres Planque+. La toucher propose de télécharger l'app qu'elle présente.
 
 ## Compiler
 

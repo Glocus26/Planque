@@ -124,11 +124,6 @@
                             android:text="@string/pay_balance"
                             android:textAppearance="@style/Text.Planque.Label" />
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/pay_balance_detail"
-                            android:textAppearance="@style/Text.Planque.Detail" />
                     </LinearLayout>
 
                     <TextView

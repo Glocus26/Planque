@@ -16,7 +16,10 @@ data class Settings(
     val plusSince: Long? = null,
     /** La page Planque+ a déjà été vue : elle ne s'ouvre plus d'elle-même. */
     val plusSeen: Boolean = false,
-)
+) {
+    /** Planque+ retire la pub, quel que soit le réglage. */
+    val playsAds: Boolean get() = adsEnabled && !profile.plus
+}
 
 interface SettingsRepository {
     val settings: Flow<Settings>

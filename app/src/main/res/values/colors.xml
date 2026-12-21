@@ -30,6 +30,9 @@
     <color name="iris_cream">#FFE9C2</color>
     <color name="iris_mint">#B4FFE0</color>
     <!-- Le fond de la vidéo, pour la prolonger jusqu'aux bords. -->
+    <!-- Bouton clair, aux couleurs de la pub. -->
+    <color name="glass_light_tint">#E6F4F6FA</color>
+    <color name="glass_light_flat">#F4F6FA</color>
     <color name="ad_ground">#0A0A0C</color>
     <color name="plus_veil">#080B14</color>
     <color name="plus_card_top">#262E4A</color>

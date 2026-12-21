@@ -158,7 +158,7 @@ class LobbyViewModel @Inject constructor(
         val found = if (zone == null || count == 0) emptyList() else places.find(zone, count)
         // Sans zone, c'est le serveur qui explique le refus.
         if (zone != null && found.size < count) return@perform GameError.PLACES_MISSING
-        if (lobby?.obstacle == null && settings.settings.first().adsEnabled) ads.play()
+        if (lobby?.obstacle == null && settings.settings.first().playsAds) ads.play()
         games.start(found)
     }
 

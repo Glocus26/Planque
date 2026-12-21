@@ -2,6 +2,7 @@ package io.github.glocus26.planque.ui
 
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -9,13 +10,13 @@ import androidx.activity.OnBackPressedDispatcher
 import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import io.github.glocus26.planque.R
+import io.github.glocus26.planque.databinding.DialogAdAppBinding
 import io.github.glocus26.planque.databinding.ViewAdBinding
+import io.github.glocus26.planque.databinding.ViewFactBinding
 import io.github.glocus26.planque.domain.AdBreak
-import io.github.glocus26.planque.ui.common.CardButton
 import io.github.glocus26.planque.ui.common.Popup
 import io.github.glocus26.planque.ui.common.facts
 import io.github.glocus26.planque.ui.common.padForSystemBars
-import io.github.glocus26.planque.ui.common.showCard
 
 /** La pub en plein écran, au même instant sur tous les téléphones. */
 class AdOverlay(
@@ -81,21 +82,29 @@ class AdOverlay(
         binding.root.isVisible = false
     }
 
+    /** Une vitrine plutôt qu'une carte ordinaire : c'est la suite de la pub. */
     private fun offerApp() {
         val context = binding.root.context
         binding.root.rootView.findViewById<View>(R.id.popups).bringToFront()
-        offer = context.showCard(
-            icon = R.drawable.ic_ddc_chat,
-            title = context.getString(R.string.ad_app),
-            text = context.getString(R.string.ad_app_text),
-            facts = context.facts(R.string.ad_app_facts),
-            color = null,
-            cancel = CardButton(R.string.ad_app_later),
-            confirm = CardButton(R.string.ad_app_download) {
-                val message = if (download()) R.string.ad_app_started else R.string.ad_app_failed
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-            },
-        )
+        val inflater = LayoutInflater.from(context)
+        val card = DialogAdAppBinding.inflate(inflater)
+        val popup = Popup(context, card.root, card.veil, card.frame, card.card, cancelable = true)
+        context.facts(R.string.ad_app_facts).forEach {
+            ViewFactBinding.inflate(inflater, card.adAppFacts, true).root.text = it
+        }
+        card.adAppLater.setOnClickListener { popup.dismiss() }
+        card.adAppDownload.setOnClickListener {
+            if (!download()) {
+                popup.dismiss { Toast.makeText(context, R.string.ad_app_failed, Toast.LENGTH_LONG).show() }
+                return@setOnClickListener
+            }
+            card.adAppDownload.isClickable = false
+            card.adAppDownload.setText(R.string.ad_app_started)
+            card.adAppDownload.setIconResource(R.drawable.ic_check)
+            card.root.postDelayed({ popup.dismiss() }, THANKS)
+        }
+        offer = popup
+        popup.show(context.getString(R.string.ad_app))
     }
 
     private fun startOnTime(player: MediaPlayer) {
@@ -113,5 +122,8 @@ class AdOverlay(
     private companion object {
         /** En dessous, un petit retard se voit moins qu'un début coupé. */
         const val LATE = 300L
+
+        /** Le temps de lire que c'est parti. */
+        const val THANKS = 1_400L
     }
 }

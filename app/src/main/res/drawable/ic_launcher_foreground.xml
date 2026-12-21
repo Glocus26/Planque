@@ -3,19 +3,15 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:scaleX="0.8"
-        android:scaleY="0.8"
-        android:translateX="23.6"
-        android:translateY="23.6">
-        <path
-            android:fillColor="@color/hunter"
-            android:pathData="M38,6C22,6 12,18 12,32C12,50 38,70 38,70C38,70 64,50 64,32C64,18 54,6 38,6Z" />
-        <path
-            android:fillColor="@color/night"
-            android:pathData="M22,32C27,25 32,22 38,22C44,22 49,25 54,32C49,39 44,42 38,42C32,42 27,39 22,32Z" />
-        <path
-            android:fillColor="@color/hunter"
-            android:pathData="M24.5,30h27a2.5,2.5 0,0 1,0 5h-27a2.5,2.5 0,0 1,0 -5Z" />
-    </group>
+    <path
+        android:pathData="M80.83,57.06 A27,27 0 0,1 78.76,64.76 M75.7,70.06 A27,27 0 0,1 70.06,75.7 M64.76,78.76 A27,27 0 0,1 57.06,80.83 M50.94,80.83 A27,27 0 0,1 43.24,78.76 M37.94,75.7 A27,27 0 0,1 32.3,70.06 M29.24,64.76 A27,27 0 0,1 27.17,57.06 M27.17,50.94 A27,27 0 0,1 29.24,43.24 M32.3,37.94 A27,27 0 0,1 37.94,32.3 M43.24,29.24 A27,27 0 0,1 50.94,27.17 M57.06,27.17 A27,27 0 0,1 64.76,29.24 M70.06,32.3 A27,27 0 0,1 75.7,37.94 M78.76,43.24 A27,27 0 0,1 80.83,50.94"
+        android:strokeColor="@color/hunter"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.5" />
+    <path
+        android:fillColor="@color/fugitive"
+        android:pathData="M63.32,41.69 L56.35,73.43 L50.06,60.63 L35.87,59.09 Z"
+        android:strokeColor="@color/fugitive"
+        android:strokeLineJoin="round"
+        android:strokeWidth="3.1" />
 </vector>

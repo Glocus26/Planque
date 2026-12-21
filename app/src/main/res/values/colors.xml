@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="night">#0B0E14</color>
+    <color name="launcher_glow">#1C2230</color>
     <color name="surface">#1A1E28</color>
     <color name="surface_raised">#2A303D</color>
     <color name="text_primary">#F2F4F8</color>

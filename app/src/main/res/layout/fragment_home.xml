@@ -33,30 +33,30 @@
                     android:layout_height="wrap_content"
                     android:background="?selectableItemBackground"
                     android:gravity="center_vertical"
-                    android:minHeight="48dp"
                     android:orientation="horizontal"
-                    android:paddingStart="7dp"
-                    android:paddingEnd="16dp">
+                    android:paddingVertical="7dp"
+                    android:paddingStart="10dp"
+                    android:paddingEnd="20dp">
 
                     <TextView
-                        android:id="@+id/initials"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
-                        android:background="@drawable/bg_avatar"
+                        android:id="@+id/face"
+                        android:layout_width="54dp"
+                        android:layout_height="60dp"
                         android:gravity="center"
+                        android:includeFontPadding="false"
                         android:textAppearance="@style/Text.Planque.Title"
-                        android:textColor="@color/on_fugitive"
-                        android:textSize="13sp" />
+                        android:textColor="@color/fugitive" />
 
                     <TextView
                         android:id="@+id/nickname"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
+                        android:layout_marginStart="12dp"
                         android:ellipsize="end"
-                        android:maxWidth="190dp"
+                        android:maxWidth="170dp"
                         android:maxLines="1"
-                        android:textAppearance="@style/Text.Planque.Label" />
+                        android:textAppearance="@style/Text.Planque.Label"
+                        android:textSize="17sp" />
                 </LinearLayout>
             </io.github.glocus26.planque.glass.GlassFrameLayout>
 

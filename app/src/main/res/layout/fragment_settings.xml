@@ -150,37 +150,6 @@
                 </LinearLayout>
 
                 <LinearLayout
-                    style="@style/SettingsRow">
-
-                    <ImageView
-                        style="@style/RowIcon"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_play" />
-
-                    <LinearLayout style="@style/SettingsTexts">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_ads"
-                            android:textAppearance="@style/Text.Planque.Label" />
-
-                        <TextView
-                            android:id="@+id/ads_detail"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_ads_detail"
-                            android:textAppearance="@style/Text.Planque.Detail" />
-                    </LinearLayout>
-
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/ads_switch"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:contentDescription="@string/settings_ads" />
-                </LinearLayout>
-
-                <LinearLayout
                     android:id="@+id/battery_row"
                     style="@style/SettingsRow.Clickable">
 

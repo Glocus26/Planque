@@ -4,7 +4,7 @@ Jeu de chasse à l'homme GPS entre amis, pour Android. Gratuit et libre.
 
 ## État
 
-En développement. La version 0.22 permet de créer une partie, de la rejoindre par code, QR code ou NFC,
+En développement. La version 0.23 permet de créer une partie, de la rejoindre par code, QR code ou NFC,
 et de la préparer ensemble dans un salon en temps réel : rôles, réglages et zone de jeu dessinée sur
 la carte, qui se télécharge pour fonctionner hors ligne. Une fois la partie lancée, chaque camp voit
 ses équipiers en direct, et les fugitifs sont révélés à intervalles réguliers par un cercle de 150 m.
@@ -42,8 +42,7 @@ reprend où on en était. Les règles et les consignes de sécurité sont dans l
 agents, les avatars, un cadre irisé au salon et une carte de membre. Son paiement est un jeu : Ddc Pay
 débite un solde offert, jamais d'argent réel.
 
-Dans ses réglages, l'hôte peut activer une pub, éteinte par défaut : une courte vidéo, contenue dans l'app, passe sur
-les téléphones avant le lancement, sauf ceux des membres Planque+. La toucher propose de télécharger l'app qu'elle présente.
+La dernière version publiée est obligatoire pour créer ou rejoindre une partie. L'app la propose et l'installe elle-même.
 
 ## Compiler
 

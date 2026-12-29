@@ -3,6 +3,7 @@ package io.github.glocus26.planque.ui
 import io.github.glocus26.planque.domain.Access
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameState
+import io.github.glocus26.planque.domain.Release
 import io.github.glocus26.planque.ui.home.HomeUiState.Player
 import io.github.glocus26.planque.ui.home.HomeViewModel
 import org.junit.Assert.assertEquals
@@ -121,5 +122,19 @@ class HomeViewModelTest {
         assertTrue(viewModel.state.value.canJoin)
         viewModel.createGame()
         assertEquals(listOf("create Lenny"), games.requests)
+    }
+
+    @Test
+    fun `an old version cannot create a game, but can go back to its own`() {
+        val release = Release("1.0", "https://github.com/Glocus26/Planque/x.apk", 10, "0".repeat(64))
+        val viewModel = HomeViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess(), updates(release))
+        assertEquals("1.0", viewModel.state.value.update)
+        viewModel.createGame()
+        assertTrue(viewModel.state.value.askUpdate)
+        assertFalse(viewModel.state.value.creating)
+        assertFalse(games.requests.any { it.startsWith("create") })
+
+        games.state.value = joinedGame()
+        assertEquals(gameCode("K7Q2"), viewModel.state.value.currentGame)
     }
 }

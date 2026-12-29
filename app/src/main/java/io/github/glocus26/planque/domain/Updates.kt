@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 
 /** Une version publiée, avec l'empreinte de son APK. */
 data class Release(val version: String, val apkUrl: String, val sizeBytes: Long, val sha256: String)
@@ -36,6 +37,16 @@ sealed interface UpdateState {
 
     /** [release] : celle qui n'a pas pu être installée, null si la recherche a échoué. */
     data class Failed(val release: Release?) : UpdateState
+
+    /** Version plus récente, pas encore installée. */
+    val pending: Release?
+        get() = when (this) {
+            is Available -> release
+            is Downloading -> release
+            is Confirming -> release
+            is Failed -> release
+            Unavailable, Unknown, Checking, UpToDate -> null
+        }
 }
 
 class Updates(
@@ -43,7 +54,11 @@ class Updates(
     private val installer: ReleaseInstaller,
     private val currentVersion: String,
     private val enabled: Boolean,
+    /** Millisecondes écoulées, sans lien avec l'heure du téléphone. */
+    private val elapsed: () -> Long,
 ) {
+    private var checkedAt: Long? = null
+
     private val _state = MutableStateFlow(if (enabled) UpdateState.Unknown else UpdateState.Unavailable)
     val state: StateFlow<UpdateState> = _state.asStateFlow()
 
@@ -54,12 +69,25 @@ class Updates(
         _state.value = UpdateState.Checking
         _state.value = attempt(null) {
             val latest = source.latest()
+            checkedAt = elapsed()
             if (latest != null && isNewer(latest.version, currentVersion)) {
                 UpdateState.Available(latest)
             } else {
                 UpdateState.UpToDate
             }
         }
+    }
+
+    /**
+     * Version à installer avant de créer ou de rejoindre une partie. null aussi si GitHub ne répond pas :
+     * une panne chez lui ne doit empêcher personne de jouer.
+     */
+    suspend fun required(): Release? {
+        state.first { it !is UpdateState.Checking }
+        // GitHub limite les recherches par adresse, souvent partagée en 4G.
+        val fresh = checkedAt?.let { elapsed() - it < FRESH } == true
+        if (state.value.pending == null && !fresh) check()
+        return state.value.pending
     }
 
     suspend fun install(release: Release) {
@@ -82,6 +110,8 @@ class Updates(
     }
 
     companion object {
+        private const val FRESH = 10 * 60_000L
+
         /** Compare 0.10.0 et 0.9.2 nombre par nombre. Une version illisible n'est jamais plus récente. */
         fun isNewer(candidate: String, current: String): Boolean {
             val next = parts(candidate) ?: return false

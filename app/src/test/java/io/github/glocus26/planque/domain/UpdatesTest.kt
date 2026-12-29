@@ -4,6 +4,7 @@ import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -12,6 +13,7 @@ class UpdatesTest {
     private val release = Release("0.10.0", "https://github.com/Glocus26/Planque/x.apk", 10, "0".repeat(64))
     private var latest: () -> Release? = { release }
     private var install: () -> Unit = {}
+    private var now = 0L
 
     private fun updates(current: String = "0.9.2", enabled: Boolean = true) = Updates(
         source = object : ReleaseSource {
@@ -22,6 +24,7 @@ class UpdatesTest {
         },
         currentVersion = current,
         enabled = enabled,
+        elapsed = { now },
     )
 
     @Test
@@ -55,6 +58,30 @@ class UpdatesTest {
         install = {}
         updates.install(release)
         assertEquals(UpdateState.Confirming(release), updates.state.value)
+    }
+
+    @Test
+    fun `a newer version stays required until it is installed`() = runTest {
+        val updates = updates()
+        assertEquals(release, updates.required())
+        install = { throw IOException() }
+        updates.install(release)
+        assertEquals(release, updates.required())
+        assertEquals(UpdateState.Failed(release), updates.state.value)
+    }
+
+    @Test
+    fun `looks again for a required version after a while, and never blocks when GitHub is down`() = runTest {
+        latest = { null }
+        val updates = updates()
+        assertNull(updates.required())
+        latest = { release }
+        assertNull(updates.required())
+        now = 10 * 60_000L
+        assertEquals(release, updates.required())
+
+        latest = { throw IOException() }
+        assertNull(updates().required())
     }
 
     @Test

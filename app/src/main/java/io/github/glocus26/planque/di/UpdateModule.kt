@@ -1,6 +1,7 @@
 package io.github.glocus26.planque.di
 
 import android.content.Context
+import android.os.SystemClock
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -27,6 +28,7 @@ object UpdateModule {
             currentVersion = BuildConfig.VERSION_NAME,
             // Une version de développement n'a pas la signature des versions publiées.
             enabled = !BuildConfig.DEBUG,
+            elapsed = SystemClock::elapsedRealtime,
         )
     }
 }

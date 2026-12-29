@@ -3,7 +3,6 @@ package io.github.glocus26.planque.ui.lobby
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import io.github.glocus26.planque.domain.AdBreak
 import io.github.glocus26.planque.domain.Agent
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameMode
@@ -22,7 +21,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -58,7 +56,6 @@ class LobbyViewModel @Inject constructor(
     private val places: ItemPlaces,
     private val clock: ServerClock,
     private val settings: SettingsRepository,
-    private val ads: AdBreak,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LobbyUiState())
@@ -158,7 +155,6 @@ class LobbyViewModel @Inject constructor(
         val found = if (zone == null || count == 0) emptyList() else places.find(zone, count)
         // Sans zone, c'est le serveur qui explique le refus.
         if (zone != null && found.size < count) return@perform GameError.PLACES_MISSING
-        if (lobby?.obstacle == null && settings.settings.first().playsAds) ads.play()
         games.start(found)
     }
 

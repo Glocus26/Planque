@@ -81,8 +81,6 @@ data class Lobby(
     val launchedAt: Long? = null,
     /** Tirage au sort des camps, tant que personne n'en a changé depuis. Voir [TeamDraw]. */
     val drawnAt: Long? = null,
-    /** Début de la pub demandée par l'hôte avant de lancer. Voir [AdBreak]. */
-    val adAt: Long? = null,
 ) {
     val timeline: Timeline? get() = startedAt?.let { Timeline(it, settings, endedAt, pausedAt, launchedAt ?: it) }
 

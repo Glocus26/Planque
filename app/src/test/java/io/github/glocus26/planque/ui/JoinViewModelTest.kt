@@ -2,6 +2,7 @@ package io.github.glocus26.planque.ui
 
 import io.github.glocus26.planque.domain.Access
 import io.github.glocus26.planque.domain.GameError
+import io.github.glocus26.planque.domain.Release
 import io.github.glocus26.planque.ui.join.JoinUiState
 import io.github.glocus26.planque.ui.join.JoinUiState.Problem
 import io.github.glocus26.planque.ui.join.JoinViewModel
@@ -21,7 +22,7 @@ class JoinViewModelTest {
 
     @Before
     fun setUp() {
-        viewModel = JoinViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess())
+        viewModel = JoinViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess(), noUpdates())
     }
 
     @Test
@@ -60,7 +61,7 @@ class JoinViewModelTest {
 
     @Test
     fun `requires a nickname`() {
-        val unnamed = JoinViewModel(games, FakeSettingsRepository(), FakeDeviceAccess())
+        val unnamed = JoinViewModel(games, FakeSettingsRepository(), FakeDeviceAccess(), noUpdates())
         unnamed.join("K7Q2")
         assertEquals(JoinUiState(problem = Problem.NoNickname), unnamed.state.value)
     }
@@ -68,9 +69,18 @@ class JoinViewModelTest {
     @Test
     fun `requires location to join`() {
         val access = FakeDeviceAccess(Access(preciseLocation = false, locationOn = true, installs = true, unrestrictedBattery = true))
-        val viewModel = JoinViewModel(games, FakeSettingsRepository(nickname("Lenny")), access)
+        val viewModel = JoinViewModel(games, FakeSettingsRepository(nickname("Lenny")), access, noUpdates())
         viewModel.join("K7Q2")
         assertEquals(Problem.NoAccess, viewModel.state.value.problem)
+        assertTrue(games.requests.isEmpty())
+    }
+
+    @Test
+    fun `requires the latest version to join`() {
+        val release = Release("1.0", "https://github.com/Glocus26/Planque/x.apk", 10, "0".repeat(64))
+        val viewModel = JoinViewModel(games, FakeSettingsRepository(nickname("Lenny")), FakeDeviceAccess(), updates(release))
+        viewModel.join("K7Q2")
+        assertEquals(Problem.Outdated("1.0"), viewModel.state.value.problem)
         assertTrue(games.requests.isEmpty())
     }
 }

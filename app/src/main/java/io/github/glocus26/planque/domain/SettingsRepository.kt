@@ -7,8 +7,6 @@ data class Settings(
     val glassEnabled: Boolean,
     /** Sons en plus des vibrations. */
     val soundsEnabled: Boolean = false,
-    /** Une pub passe chez tous les joueurs avant les parties que ce téléphone lance. */
-    val adsEnabled: Boolean = false,
     val profile: Profile = Profile(),
     /** Le joueur a lu les consignes de sécurité. */
     val safetyRead: Boolean = false,
@@ -16,10 +14,7 @@ data class Settings(
     val plusSince: Long? = null,
     /** La page Planque+ a déjà été vue : elle ne s'ouvre plus d'elle-même. */
     val plusSeen: Boolean = false,
-) {
-    /** Planque+ retire la pub, quel que soit le réglage. */
-    val playsAds: Boolean get() = adsEnabled && !profile.plus
-}
+)
 
 interface SettingsRepository {
     val settings: Flow<Settings>
@@ -32,9 +27,6 @@ interface SettingsRepository {
 
     /** @throws java.io.IOException si l'écriture échoue. */
     suspend fun setSoundsEnabled(enabled: Boolean)
-
-    /** @throws java.io.IOException si l'écriture échoue. */
-    suspend fun setAdsEnabled(enabled: Boolean)
 
     /** @throws java.io.IOException si l'écriture échoue. */
     suspend fun setProfile(profile: Profile)

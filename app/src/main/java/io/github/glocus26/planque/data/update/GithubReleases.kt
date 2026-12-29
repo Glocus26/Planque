@@ -3,6 +3,7 @@ package io.github.glocus26.planque.data.update
 import io.github.glocus26.planque.domain.Release
 import io.github.glocus26.planque.domain.ReleaseSource
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
@@ -13,7 +14,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /** La dernière version publiée sur la page GitHub du projet. */
-class GithubReleases(private val client: OkHttpClient) : ReleaseSource {
+class GithubReleases(client: OkHttpClient) : ReleaseSource {
+
+    /** Le joueur attend cette réponse pour créer ou rejoindre une partie. */
+    private val client = client.newBuilder().callTimeout(6, TimeUnit.SECONDS).build()
 
     override suspend fun latest(): Release? = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(LATEST).header("Accept", "application/vnd.github+json").build()

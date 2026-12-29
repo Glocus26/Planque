@@ -33,8 +33,10 @@ data class HomeUiState(
     /** Les autorisations obligatoires sont accordées et la localisation allumée. */
     val canJoin: Boolean = false,
     val error: GameError? = null,
-    /** Version plus récente à installer. */
+    /** Version plus récente, obligatoire pour créer ou rejoindre une partie. */
     val update: String? = null,
+    /** Demander maintenant la mise à jour. */
+    val askUpdate: Boolean = false,
     /** La partie vient d'être créée : ouvrir le lobby. */
     val openLobby: Boolean = false,
     val plus: Boolean = false,
@@ -53,7 +55,7 @@ class HomeViewModel @Inject constructor(
     private val games: GameRepository,
     settings: SettingsRepository,
     private val access: DeviceAccess,
-    updates: Updates,
+    private val updates: Updates,
 ) : ViewModel() {
 
     /** Tant qu'une partie peut encore être reprise, Planque+ attend. */
@@ -93,7 +95,7 @@ class HomeViewModel @Inject constructor(
         }
         viewModelScope.launch {
             updates.state.collect { current ->
-                _state.update { it.copy(update = (current as? UpdateState.Available)?.release?.version) }
+                _state.update { it.copy(update = current.pending?.version) }
             }
         }
         // Une recherche par lancement de l'app suffit.
@@ -116,9 +118,22 @@ class HomeViewModel @Inject constructor(
         if (current.creating || !access.state.value.canJoin) return
         _state.update { it.copy(creating = true, error = null) }
         viewModelScope.launch {
+            if (updates.required() != null) {
+                _state.update { it.copy(creating = false, askUpdate = true) }
+                return@launch
+            }
             val error = games.create(host)
             _state.update { it.copy(creating = false, error = error, openLobby = error == null) }
         }
+    }
+
+    fun onUpdateAsked() {
+        _state.update { it.copy(askUpdate = false) }
+    }
+
+    fun installUpdate() {
+        val release = updates.state.value.pending ?: return
+        viewModelScope.launch { updates.install(release) }
     }
 
     fun onLobbyOpened() {

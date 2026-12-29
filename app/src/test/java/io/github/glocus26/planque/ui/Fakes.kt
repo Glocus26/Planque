@@ -84,15 +84,19 @@ class FakeTrackStore : TrackStore {
 fun noRecord() = TrackRecorder(FakeTrackStore(), ServerClock(elapsed = { 0 }, fallback = { 0 }))
 
 /** Comme dans une version de développement. */
-fun noUpdates() = Updates(
+fun noUpdates() = updates(null)
+
+/** [latest] : version publiée, plus récente que celle du joueur. */
+fun updates(latest: Release?) = Updates(
     source = object : ReleaseSource {
-        override suspend fun latest(): Release? = null
+        override suspend fun latest(): Release? = latest
     },
     installer = object : ReleaseInstaller {
         override suspend fun install(release: Release, onProgress: (Int) -> Unit) = Unit
     },
     currentVersion = "0.0.0",
-    enabled = false,
+    enabled = latest != null,
+    elapsed = { 0 },
 )
 
 class FakeDeviceAccess(
@@ -112,7 +116,6 @@ class FakeSettingsRepository(nickname: Nickname? = null) : SettingsRepository {
 
     override suspend fun setSoundsEnabled(enabled: Boolean) = write { it.copy(soundsEnabled = enabled) }
 
-    override suspend fun setAdsEnabled(enabled: Boolean) = write { it.copy(adsEnabled = enabled) }
 
     override suspend fun setProfile(profile: Profile) = write { it.copy(profile = profile) }
 
@@ -150,7 +153,6 @@ class FakeGameRepository(initial: GameState = GameState.None()) : GameRepository
     override suspend fun updateSettings(settings: GameSettings) = request("settings ${settings.durationMinutes}")
     override suspend fun updateZone(zone: Zone) = request("zone ${zone.outline.size}")
     override suspend fun setSpecialMission(mission: SpecialMission?) = request("special ${mission?.question}")
-    override suspend fun playAd() = request("ad")
     override suspend fun start(places: List<GeoPoint>) = request("start ${places.size}")
     override suspend fun skipHeadStart() = request("skip head start")
     override suspend fun forceCapture(playerId: String) = request("force capture $playerId")

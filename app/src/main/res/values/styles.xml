@@ -77,26 +77,12 @@
         <item name="iconTint">@color/night</item>
         <item name="iconGravity">textStart</item>
     </style>
-    <style name="Button.Planque.Primary.Light">
-        <item name="android:background">@drawable/glass_light</item>
-        <item name="android:textColor">@color/night</item>
-        <item name="iconTint">@color/night</item>
-        <item name="iconGravity">textStart</item>
-    </style>
     <!-- Le violet des missions, sur la carte comme pendant un mini-jeu. -->
     <style name="Button.Planque.Primary.Mission">
         <item name="android:background">@drawable/glass_item</item>
         <item name="android:textColor">@color/mission_button_text</item>
         <item name="iconTint">@color/mission_button_text</item>
         <item name="iconGravity">textStart</item>
-    </style>
-    <style name="Shape.AdHero" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">24dp</item>
-    </style>
-    <style name="Shape.AdShot" parent="">
-        <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">12dp</item>
     </style>
     <style name="Button.Planque.Glass" parent="Widget.Material3.Button.TextButton">
         <item name="android:layout_width">match_parent</item>

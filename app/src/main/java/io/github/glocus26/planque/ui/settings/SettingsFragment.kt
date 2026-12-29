@@ -42,7 +42,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         }
         binding.batteryRow.setOnClickListener { explainBattery() }
         binding.soundsSwitch.setOnClickListener { viewModel.setSoundsEnabled(binding.soundsSwitch.isChecked) }
-        binding.adsSwitch.setOnClickListener { viewModel.setAdsEnabled(binding.adsSwitch.isChecked) }
         binding.licensesRow.setOnClickListener {
             navigateFrom(R.id.settingsFragment, R.id.action_settings_to_licenses)
         }
@@ -60,10 +59,6 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             if (state != null) {
                 binding.nickname.text = state.settings.nickname?.value
                 binding.soundsSwitch.isChecked = state.settings.soundsEnabled
-                val plus = state.settings.profile.plus
-                binding.adsSwitch.isEnabled = !plus
-                binding.adsSwitch.isChecked = state.settings.playsAds
-                binding.adsDetail.setText(if (plus) R.string.settings_ads_plus else R.string.settings_ads_detail)
                 binding.glassSwitch.isChecked = glassSupported && state.settings.glassEnabled
                 binding.message.isVisible = state.saveFailed
             }

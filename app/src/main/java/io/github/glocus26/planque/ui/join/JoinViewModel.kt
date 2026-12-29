@@ -8,6 +8,7 @@ import io.github.glocus26.planque.domain.GameCode
 import io.github.glocus26.planque.domain.GameError
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.SettingsRepository
+import io.github.glocus26.planque.domain.Updates
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +29,9 @@ data class JoinUiState(
 
         /** La localisation a été coupée depuis l'accueil. */
         data object NoAccess : Problem
+
+        /** [version] est sortie depuis l'accueil. */
+        data class Outdated(val version: String) : Problem
         data class Refused(val error: GameError) : Problem
     }
 }
@@ -37,6 +41,7 @@ class JoinViewModel @Inject constructor(
     private val games: GameRepository,
     private val settings: SettingsRepository,
     private val access: DeviceAccess,
+    private val updates: Updates,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(JoinUiState())
@@ -62,6 +67,10 @@ class JoinViewModel @Inject constructor(
             val player = settings.settings.first().nickname
             if (player == null) {
                 fail(JoinUiState.Problem.NoNickname)
+                return@launch
+            }
+            updates.required()?.let {
+                fail(JoinUiState.Problem.Outdated(it.version))
                 return@launch
             }
             val error = games.join(code, player)

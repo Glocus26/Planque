@@ -3,6 +3,7 @@ package io.github.glocus26.planque.ui.mission
 import android.content.Context
 import androidx.annotation.ArrayRes
 import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.domain.AlibiGame
@@ -23,6 +24,18 @@ val Mission.Kind.nameRes: Int
         Mission.Kind.VAULT -> R.string.mission_vault
         Mission.Kind.PATROL -> R.string.mission_patrol
         Mission.Kind.SPECIAL -> R.string.mission_special
+    }
+
+/** Dit à qui elle s'adresse. Le mini-jeu, lui, reste une surprise jusqu'à l'arrivée. */
+@get:DrawableRes
+val Mission.Kind.iconRes: Int
+    get() = when (this) {
+        Mission.Kind.QUIET -> R.drawable.ic_ghost
+        Mission.Kind.PUBLIC -> R.drawable.ic_trophy
+        Mission.Kind.RELAY -> R.drawable.ic_talkie
+        Mission.Kind.VAULT -> R.drawable.ic_lock
+        Mission.Kind.PATROL -> R.drawable.ic_shield
+        Mission.Kind.SPECIAL -> R.drawable.ic_flag
     }
 
 /** Ce que la mission rapporte au camp du joueur. */
@@ -47,6 +60,47 @@ val Mission.Challenge.rulesRes: Int
         Mission.Challenge.ALIBI -> R.string.mission_alibi_rules
         Mission.Challenge.CHECKPOINT -> R.string.mission_checkpoint_rules
         Mission.Challenge.QUESTION -> R.string.mission_question_rules
+        Mission.Challenge.NITRO -> R.string.mission_nitro_rules
+        Mission.Challenge.DYNAMO -> R.string.mission_dynamo_rules
+        Mission.Challenge.TRACE -> R.string.mission_trace_rules
+        Mission.Challenge.PULSE -> R.string.mission_pulse_rules
+        Mission.Challenge.CIRCUIT -> R.string.mission_circuit_rules
+    }
+
+@get:StringRes
+val Mission.Challenge.nameRes: Int
+    get() = when (this) {
+        Mission.Challenge.SYNC -> R.string.mission_sync
+        Mission.Challenge.SEQUENCE -> R.string.mission_sequence
+        Mission.Challenge.SIGNAL -> R.string.mission_signal
+        Mission.Challenge.DEFUSE -> R.string.mission_defuse
+        Mission.Challenge.SAFE -> R.string.mission_safe
+        Mission.Challenge.ALIBI -> R.string.mission_alibi
+        Mission.Challenge.CHECKPOINT -> R.string.mission_checkpoint
+        Mission.Challenge.QUESTION -> R.string.mission_question
+        Mission.Challenge.NITRO -> R.string.mission_nitro
+        Mission.Challenge.DYNAMO -> R.string.mission_dynamo
+        Mission.Challenge.TRACE -> R.string.mission_trace
+        Mission.Challenge.PULSE -> R.string.mission_pulse
+        Mission.Challenge.CIRCUIT -> R.string.mission_circuit
+    }
+
+@get:DrawableRes
+val Mission.Challenge.iconRes: Int
+    get() = when (this) {
+        Mission.Challenge.SYNC -> R.drawable.ic_target
+        Mission.Challenge.SEQUENCE -> R.drawable.ic_pads
+        Mission.Challenge.SIGNAL -> R.drawable.ic_radar
+        Mission.Challenge.DEFUSE -> R.drawable.ic_bomb
+        Mission.Challenge.SAFE -> R.drawable.ic_lock
+        Mission.Challenge.ALIBI -> R.drawable.ic_mask
+        Mission.Challenge.CHECKPOINT -> R.drawable.ic_shield
+        Mission.Challenge.QUESTION -> R.drawable.ic_eye
+        Mission.Challenge.NITRO -> R.drawable.ic_flask
+        Mission.Challenge.DYNAMO -> R.drawable.ic_bolt
+        Mission.Challenge.TRACE -> R.drawable.ic_beacon
+        Mission.Challenge.PULSE -> R.drawable.ic_vibration
+        Mission.Challenge.CIRCUIT -> R.drawable.ic_circuit
     }
 
 @get:StringRes
@@ -66,6 +120,17 @@ val AlibiGame.Topic.nameRes: Int
         AlibiGame.Topic.ERRAND -> R.string.alibi_errand
         AlibiGame.Topic.DRINK -> R.string.alibi_drink
         AlibiGame.Topic.PET -> R.string.alibi_pet
+    }
+
+@get:DrawableRes
+val AlibiGame.Topic.iconRes: Int
+    get() = when (this) {
+        AlibiGame.Topic.NAME -> R.drawable.ic_person
+        AlibiGame.Topic.JOB -> R.drawable.ic_bag
+        AlibiGame.Topic.HOME -> R.drawable.ic_house
+        AlibiGame.Topic.ERRAND -> R.drawable.ic_flag
+        AlibiGame.Topic.DRINK -> R.drawable.ic_flask
+        AlibiGame.Topic.PET -> R.drawable.ic_rabbit
     }
 
 @get:StringRes
@@ -100,8 +165,7 @@ private val CheckpointGame.Coat.nameRes: Int
         CheckpointGame.Coat.YELLOW -> R.string.coat_yellow
     }
 
-/** Les consignes, une par ligne. */
-fun Context.describeCheckpoint(rules: List<CheckpointGame.Rule>): String = rules.joinToString("\n") { rule ->
+fun Context.describeCheckpoint(rules: List<CheckpointGame.Rule>): List<String> = rules.map { rule ->
     when (rule) {
         CheckpointGame.Rule.Papers -> getString(R.string.checkpoint_rule_papers)
         CheckpointGame.Rule.Bag -> getString(R.string.checkpoint_rule_bag)
@@ -115,7 +179,7 @@ fun Context.describe(subject: CheckpointGame.Subject): String = listOf(
     getString(if (subject.bag) R.string.checkpoint_bag else R.string.checkpoint_no_bag),
     getString(if (subject.hat) R.string.checkpoint_hat else R.string.checkpoint_no_hat),
     getString(if (subject.papers) R.string.checkpoint_papers else R.string.checkpoint_no_papers),
-).joinToString("\n")
+).joinToString()
 
 @get:StringRes
 val MissionReward.messageRes: Int

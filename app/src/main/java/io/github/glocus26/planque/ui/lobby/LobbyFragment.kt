@@ -23,7 +23,7 @@ import io.github.glocus26.planque.ui.common.navigateFrom
 import io.github.glocus26.planque.ui.common.padForSystemBars
 import io.github.glocus26.planque.ui.common.setLeadingIcon
 import io.github.glocus26.planque.ui.common.showCard
-import io.github.glocus26.planque.ui.map.describe
+import io.github.glocus26.planque.ui.map.shortly
 import io.github.glocus26.planque.ui.voice.VoiceDock
 import io.github.glocus26.planque.ui.voice.VoiceViewModel
 
@@ -124,7 +124,7 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         binding.setup.setOnClickListener { if (game.isHost) openPreparation() else showRules(game) }
 
         val zone = lobby.zone
-        binding.zone.text = if (zone == null) getString(R.string.lobby_zone_missing) else requireContext().describe(zone)
+        binding.zone.text = if (zone == null) getString(R.string.lobby_zone_missing) else requireContext().shortly(zone)
         binding.zone.setLeadingIcon(R.drawable.ic_locate, ICON_DP)
         binding.zone.isEnabled = zone != null || game.isHost
         binding.zone.setOnClickListener {
@@ -138,9 +138,8 @@ class LobbyFragment : Fragment(R.layout.fragment_lobby) {
         fun joining(role: Role): (() -> Unit)? =
             if (teams.open && ownRole != role) ({ viewModel.chooseTeam(role) }) else null
 
-        for (view in listOf(binding.huntersTitle, binding.hunters, binding.fugitivesTitle, binding.fugitives)) {
-            view.isVisible = teams.shown
-        }
+        binding.huntersSide.isVisible = teams.shown
+        binding.fugitivesSide.isVisible = teams.shown
         binding.huntersCount.text = teams.hunters.size.toString()
         binding.fugitivesCount.text = teams.fugitives.size.toString()
         binding.hunters.showMembers(teams.hunters, Role.HUNTER, ::openPlayer, joining(Role.HUNTER))

@@ -22,6 +22,7 @@ import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.setLeadingIcon
 import io.github.glocus26.planque.ui.game.PowersState.Status
 import io.github.glocus26.planque.ui.map.searchingText
+import io.github.glocus26.planque.ui.mission.iconRes
 import io.github.glocus26.planque.ui.mission.nameRes
 
 /**
@@ -164,6 +165,7 @@ class GameHud(
         binding.mission.isVisible = mission != null
         mission?.let {
             binding.mission.setText(it.kind.nameRes)
+            binding.mission.setIconResource(it.kind.iconRes)
             binding.mission.setOnClickListener { _ -> dialogs.openMission(it, frame.hunter) }
         }
 

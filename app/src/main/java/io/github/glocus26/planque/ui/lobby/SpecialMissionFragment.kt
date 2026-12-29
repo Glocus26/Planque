@@ -62,7 +62,11 @@ class SpecialMissionFragment : Fragment(R.layout.fragment_special_mission) {
         val zone = state.zone ?: return
         binding.backdrop.show(zone.outline)
         binding.backdrop.showItems(
-            listOfNotNull(state.point?.let { GameMapView.Spot(it, getString(R.string.mission_special), ring = true) }),
+            listOfNotNull(
+                state.point?.let {
+                    GameMapView.Spot(it, getString(R.string.mission_special), R.drawable.ic_flag, GameMapView.Look.MISSION)
+                },
+            ),
         )
         frame(binding, zone)
 

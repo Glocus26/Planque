@@ -31,6 +31,9 @@ class GameSettingsFragment : Fragment(R.layout.fragment_game_settings) {
         binding.content.padForSystemBars()
         setUpHeader(binding.header, R.string.game_settings_title)
         binding.mode.offer(*IntArray(GameMode.entries.size) { it }) { getString(GameMode.entries[it].nameRes) }
+        binding.mode.addOnButtonCheckedListener { group, _, _ ->
+            group.selected()?.let { binding.modeDetail.setText(GameMode.entries[it].detailRes) }
+        }
         binding.duration.offerMinutes(30, 45, 60, 90)
         binding.headStart.offerMinutes(2, 5, 10)
         binding.reveal.offerMinutes(3, 5, 10)

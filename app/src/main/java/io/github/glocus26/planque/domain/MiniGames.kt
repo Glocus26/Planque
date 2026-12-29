@@ -23,6 +23,11 @@ sealed interface MiniGame {
             Mission.Challenge.ALIBI -> AlibiGame()
             Mission.Challenge.CHECKPOINT -> CheckpointGame()
             Mission.Challenge.QUESTION -> QuestionGame
+            Mission.Challenge.NITRO -> NitroGame()
+            Mission.Challenge.DYNAMO -> DynamoGame()
+            Mission.Challenge.TRACE -> TraceGame()
+            Mission.Challenge.PULSE -> PulseGame()
+            Mission.Challenge.CIRCUIT -> CircuitGame()
         }
     }
 }

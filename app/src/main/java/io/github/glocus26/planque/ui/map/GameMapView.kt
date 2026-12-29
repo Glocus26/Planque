@@ -10,6 +10,10 @@ import android.graphics.PointF
 import android.graphics.Rect
 import android.util.AttributeSet
 import androidx.annotation.ColorRes
+import androidx.annotation.DrawableRes
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.createBitmap
 import android.view.MotionEvent
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -42,6 +46,7 @@ import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.Zone
 import io.github.glocus26.planque.domain.turnBetween
 import io.github.glocus26.planque.glass.GlassSource
+import io.github.glocus26.planque.ui.common.HexagonDrawable
 import kotlin.math.hypot
 
 /**
@@ -146,11 +151,20 @@ class GameMapView @JvmOverloads constructor(
     /** [role] : le camp du joueur qui s'y trouve, null pour un lieu. */
     data class Area(val zone: Zone, val label: String, val role: Role?)
 
-    /** Un objet (point plein) ou une mission (anneau). */
-    data class Spot(val point: GeoPoint, val label: String, val ring: Boolean = false)
+    /** Un lieu à rejoindre, reconnaissable à son icône et à la forme de son insigne. */
+    data class Spot(val point: GeoPoint, val label: String, @param:DrawableRes val icon: Int, val look: Look)
+
+    enum class Look { ITEM, MISSION, EXIT }
 
     /** [own] : une flèche plutôt qu'un point, dès que [showFacing] en donne la direction. */
-    data class Marker(val point: GeoPoint, val label: String, val role: Role, val own: Boolean)
+    data class Marker(
+        val point: GeoPoint,
+        val label: String,
+        val role: Role,
+        val own: Boolean,
+        /** Avatar ou initiales, montrés dans un hexagone à la place du point. */
+        val face: String? = null,
+    )
 
     /** Le chemin parcouru par un joueur. */
     data class Trail(val points: List<GeoPoint>, val role: Role)
@@ -389,24 +403,27 @@ class GameMapView @JvmOverloads constructor(
         style.addLayer(
             SymbolLayer("signature-name", SIGNATURES).withProperties(*name(), PropertyFactory.textColor(areaColor)),
         )
-        style.addLayer(
-            CircleLayer("items", ITEMS).withProperties(
-                PropertyFactory.circleColor(areaColor),
-                PropertyFactory.circleRadius(6f),
-                PropertyFactory.circleStrokeColor(Expression.toColor(Expression.get(STROKE))),
-                PropertyFactory.circleStrokeWidth(3f),
-            ),
+        // De loin, la zone entière tient à l'écran : des insignes plus petits la laissent lisible.
+        val badgeSize = Expression.interpolate(
+            Expression.linear(),
+            Expression.zoom(),
+            Expression.stop(13, 0.62f),
+            Expression.stop(16, 1f),
         )
         style.addLayer(
-            SymbolLayer("item-name", ITEMS).withProperties(
+            SymbolLayer("items", ITEMS).withProperties(
                 *name(),
+                PropertyFactory.iconImage(Expression.get(IMAGE)),
+                PropertyFactory.iconSize(badgeSize),
+                PropertyFactory.iconAllowOverlap(true),
                 PropertyFactory.textColor(violet),
                 PropertyFactory.textSize(12f),
                 PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
-                PropertyFactory.textOffset(arrayOf(0f, 0.7f)),
-                // De loin, les points suffisent : les noms se chevaucheraient.
+                PropertyFactory.textOffset(arrayOf(0f, 1.3f)),
+                // L'icône suffit : un nom qui en gênerait un autre s'efface.
                 PropertyFactory.textAllowOverlap(false),
                 PropertyFactory.textIgnorePlacement(false),
+                PropertyFactory.textOptional(true),
             ),
         )
         style.addLayer(
@@ -419,7 +436,7 @@ class GameMapView @JvmOverloads constructor(
                 PropertyFactory.circleStrokeWidth(
                     Expression.switchCase(Expression.get(OWN), Expression.literal(3f), Expression.literal(1.5f)),
                 ),
-            ).withFilter(Expression.not(Expression.has(ARROW))),
+            ).withFilter(Expression.not(Expression.any(Expression.has(ARROW), Expression.has(IMAGE)))),
         )
         Role.entries.forEach { style.addImage(it.name, arrow(it)) }
         style.addLayer(
@@ -432,14 +449,81 @@ class GameMapView @JvmOverloads constructor(
             ).withFilter(Expression.has(ARROW)),
         )
         style.addLayer(
+            SymbolLayer("faces", MARKERS).withProperties(
+                PropertyFactory.iconImage(Expression.get(IMAGE)),
+                PropertyFactory.iconSize(badgeSize),
+                PropertyFactory.iconAllowOverlap(true),
+                // Les noms des objets s'effacent devant un joueur.
+                PropertyFactory.iconIgnorePlacement(false),
+            ).withFilter(Expression.has(IMAGE)),
+        )
+        style.addLayer(
             SymbolLayer("marker-name", MARKERS).withProperties(
                 *name(),
                 PropertyFactory.textColor(white),
+                PropertyFactory.textIgnorePlacement(false),
                 PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
-                PropertyFactory.textOffset(arrayOf(0f, 0.8f)),
+                PropertyFactory.textOffset(
+                    Expression.switchCase(
+                        Expression.has(IMAGE), Expression.literal(arrayOf(0f, 1.4f)),
+                        Expression.literal(arrayOf(0f, 0.8f)),
+                    ),
+                ),
             ),
         )
     }
+
+    /** Donne à la carte l'image [id], dessinée une seule fois, et rend son nom. */
+    private fun Style.image(id: String, widthDp: Int, heightDp: Int, paint: (Canvas, Float) -> Unit): String {
+        if (getImage(id) != null) return id
+        val density = resources.displayMetrics.density
+        val bitmap = createBitmap((widthDp * density).toInt(), (heightDp * density).toInt())
+        bitmap.density = resources.displayMetrics.densityDpi
+        paint(Canvas(bitmap), density)
+        addImage(id, bitmap)
+        return id
+    }
+
+    /** Un objet est un disque plein, une mission un hexagone, une sortie un disque cerclé. */
+    private fun badgeOf(style: Style, spot: Spot): String =
+        style.image("spot-${spot.look}-${spot.icon}", BADGE_DP, BADGE_DP, fun(canvas: Canvas, density: Float) {
+            val violet = context.getColor(R.color.item)
+            val ground = context.getColor(R.color.map_ground)
+            val size = canvas.width
+            val solid = spot.look == Look.ITEM
+            if (spot.look == Look.MISSION) {
+                HexagonDrawable(context, ground, violet, borderDp = 2.5f).apply { setBounds(0, 0, size, size) }.draw(canvas)
+            } else {
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+                val edge = 2.5f * density
+                paint.color = if (solid) ground else violet
+                canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+                paint.color = if (solid) violet else ground
+                canvas.drawCircle(size / 2f, size / 2f, size / 2f - edge, paint)
+            }
+            val icon = ContextCompat.getDrawable(context, spot.icon)?.mutate() ?: return
+            val inset = (size - ICON_DP * density).toInt() / 2
+            icon.setTint(if (solid) context.getColor(R.color.night) else violet)
+            icon.setBounds(inset, inset, size - inset, size - inset)
+            icon.draw(canvas)
+        })
+
+    /** Le même hexagone qu'au salon. */
+    private fun faceOf(style: Style, face: String, role: Role): String =
+        style.image("face-$role-$face", FACE_WIDTH_DP, FACE_HEIGHT_DP) { canvas, density ->
+            val color = context.getColor(colorOf(role))
+            HexagonDrawable(context, context.getColor(R.color.surface), color, borderDp = 2.5f)
+                .apply { setBounds(0, 0, canvas.width, canvas.height) }
+                .draw(canvas)
+            val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                this.color = color
+                textAlign = Paint.Align.CENTER
+                textSize = FACE_TEXT_DP * density
+                typeface = ResourcesCompat.getFont(context, R.font.space_grotesk)
+                isFakeBoldText = true
+            }
+            canvas.drawText(face, canvas.width / 2f, canvas.height / 2f - (text.ascent() + text.descent()) / 2, text)
+        }
 
     /** Pointe vers le haut, son milieu sur la position du joueur. */
     private fun arrow(role: Role): Bitmap {
@@ -496,28 +580,28 @@ class GameMapView @JvmOverloads constructor(
     }
 
     private fun drawMarkers() {
+        val style = style ?: return
         val features = markers.map { marker ->
             Feature.fromGeometry(marker.point.toGeoJson()).apply {
                 addStringProperty(LABEL, marker.label)
                 addStringProperty(COLOR, hexColor(marker.role))
                 addBooleanProperty(OWN, marker.own)
                 if (marker.own && facing != null) addStringProperty(ARROW, marker.role.name)
+                marker.face?.let { addStringProperty(IMAGE, faceOf(style, it, marker.role)) }
             }
         }
-        style?.getSourceAs<GeoJsonSource>(MARKERS)?.setGeoJson(FeatureCollection.fromFeatures(features))
+        style.getSourceAs<GeoJsonSource>(MARKERS)?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
     private fun drawItems() {
+        val style = style ?: return
         val features = items.map { item ->
-            val violet = hexColor(R.color.item)
-            val ground = hexColor(R.color.map_ground)
             Feature.fromGeometry(item.point.toGeoJson()).apply {
                 addStringProperty(LABEL, item.label)
-                addStringProperty(COLOR, if (item.ring) ground else violet)
-                addStringProperty(STROKE, if (item.ring) violet else ground)
+                addStringProperty(IMAGE, badgeOf(style, item))
             }
         }
-        style?.getSourceAs<GeoJsonSource>(ITEMS)?.setGeoJson(FeatureCollection.fromFeatures(features))
+        style.getSourceAs<GeoJsonSource>(ITEMS)?.setGeoJson(FeatureCollection.fromFeatures(features))
     }
 
     private fun drawTrails() {
@@ -548,12 +632,17 @@ class GameMapView @JvmOverloads constructor(
         const val MARKERS = "markers"
         const val ITEMS = "items"
         const val TRAILS = "trails"
-        const val STROKE = "stroke"
+        const val IMAGE = "image"
         const val LABEL = "label"
         const val COLOR = "color"
         const val OWN = "own"
         const val ARROW = "arrow"
         const val ARROW_DP = 36f
+        const val BADGE_DP = 34
+        const val ICON_DP = 19
+        const val FACE_WIDTH_DP = 36
+        const val FACE_HEIGHT_DP = 40
+        const val FACE_TEXT_DP = 14
         const val NORTH_SNAP = 8f
         const val CLOSE_ZOOM = 15.5
         const val MAX_ZOOM = 18.0

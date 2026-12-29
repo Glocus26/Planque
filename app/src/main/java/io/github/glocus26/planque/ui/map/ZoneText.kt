@@ -15,6 +15,12 @@ fun Context.describe(zone: Zone): String = when (zone) {
     is Zone.Polygon -> getString(R.string.zone_polygon_summary, decimal(zone.areaSquareMeters / 1_000_000))
 }
 
+/** La même en deux mots, pour une pastille. */
+fun Context.shortly(zone: Zone): String = when (zone) {
+    is Zone.Circle -> getString(R.string.zone_circle_short, distance(zone.radiusMeters))
+    is Zone.Polygon -> getString(R.string.zone_polygon_short, decimal(zone.areaSquareMeters / 1_000_000))
+}
+
 /** Ce que le joueur peut faire tant que son téléphone ne sait pas où il est. */
 fun Context.searchingText(satellites: Int): String =
     if (satellites == 0) getString(R.string.location_searching)

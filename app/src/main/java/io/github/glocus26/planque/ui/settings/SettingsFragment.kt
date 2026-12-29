@@ -36,6 +36,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         binding.profileRow.setOnClickListener {
             navigateFrom(R.id.settingsFragment, R.id.action_settings_to_profile)
         }
+        binding.training.isVisible = BuildConfig.DEBUG
+        binding.trainingRow.setOnClickListener {
+            navigateFrom(R.id.settingsFragment, R.id.action_settings_to_training)
+        }
         binding.batteryRow.setOnClickListener { explainBattery() }
         binding.soundsSwitch.setOnClickListener { viewModel.setSoundsEnabled(binding.soundsSwitch.isChecked) }
         binding.adsSwitch.setOnClickListener { viewModel.setAdsEnabled(binding.adsSwitch.isChecked) }

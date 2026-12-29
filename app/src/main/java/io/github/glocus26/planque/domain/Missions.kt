@@ -22,7 +22,12 @@ data class Mission(val id: String, val kind: Kind, val challenge: Challenge, val
         SPECIAL,
     }
 
-    enum class Challenge { SYNC, SEQUENCE, SIGNAL, DEFUSE, SAFE, ALIBI, CHECKPOINT, QUESTION }
+    enum class Challenge {
+        SYNC, SEQUENCE, SIGNAL, DEFUSE, SAFE, ALIBI, CHECKPOINT, QUESTION,
+
+        // Inconnues du serveur : voir [variantFor].
+        NITRO, DYNAMO, TRACE, PULSE, CIRCUIT,
+    }
 }
 
 /** Question dont la réponse se lit sur place. Seul le serveur garde [answer], et il la compare. */

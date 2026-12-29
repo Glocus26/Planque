@@ -74,11 +74,14 @@ fun GameState.Joined.teams(): Teams {
     )
 }
 
+/** Son avatar, ou à défaut ses initiales. */
+val Player.face: String get() = profile.avatar?.emoji ?: Nickname.initialsOf(nickname)
+
 /** L'image du joueur dans son hexagone, à la couleur de son camp. */
 fun ItemMemberBinding.showPlayer(player: Player, role: Role?) {
     val context = root.context
     val color = context.getColor(role?.colorRes ?: R.color.text_secondary)
-    hexagon.text = player.profile.avatar?.emoji ?: Nickname.initialsOf(player.nickname)
+    hexagon.text = player.face
     hexagon.setTextColor(color)
     val plus = player.profile.plus
     hexagon.background = HexagonDrawable(

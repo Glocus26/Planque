@@ -18,6 +18,7 @@ import io.github.glocus26.planque.BuildConfig
 import io.github.glocus26.planque.data.AndroidDeviceAccess
 import io.github.glocus26.planque.data.AndroidLocationTracker
 import io.github.glocus26.planque.data.AndroidNetworkStatus
+import io.github.glocus26.planque.data.AndroidPhoneSenses
 import io.github.glocus26.planque.data.DataStoreSettingsRepository
 import io.github.glocus26.planque.data.FileTrackStore
 import io.github.glocus26.planque.data.GameServer
@@ -35,6 +36,7 @@ import io.github.glocus26.planque.domain.GameAlerts
 import io.github.glocus26.planque.domain.GameRepository
 import io.github.glocus26.planque.domain.ItemRepository
 import io.github.glocus26.planque.domain.LocationTracker
+import io.github.glocus26.planque.domain.PhoneSenses
 import io.github.glocus26.planque.domain.ServerClock
 import io.github.glocus26.planque.domain.SettingsRepository
 import io.github.glocus26.planque.domain.TeamChannel
@@ -62,6 +64,9 @@ abstract class AppModule {
 
     @Binds
     abstract fun networkStatus(impl: AndroidNetworkStatus): NetworkStatus
+
+    @Binds
+    abstract fun phoneSenses(impl: AndroidPhoneSenses): PhoneSenses
 
     @Binds
     abstract fun locationTracker(impl: AndroidLocationTracker): LocationTracker

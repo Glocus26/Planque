@@ -19,6 +19,10 @@
     <color name="agent_bomber">#FF6B5E</color>
     <color name="agent_prank">#B78CFF</color>
     <color name="item">#A37BFF</color>
+    <color name="dial_center">#232A3A</color>
+    <color name="subject_skin">#E8B796</color>
+    <color name="subject_leather">#8A6246</color>
+    <color name="subject_black">#262B36</color>
     <color name="wire_red">#FF5C5C</color>
     <color name="wire_blue">#5C9DFF</color>
     <color name="wire_yellow">#FFD84D</color>

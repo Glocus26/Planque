@@ -3,6 +3,11 @@
     style="@style/SettingsRow.Clickable"
     android:paddingHorizontal="0dp">
 
+    <ImageView
+        android:id="@+id/icon"
+        style="@style/RowIcon"
+        android:importantForAccessibility="no" />
+
     <LinearLayout style="@style/SettingsTexts">
 
         <TextView

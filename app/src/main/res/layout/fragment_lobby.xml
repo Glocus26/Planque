@@ -109,13 +109,16 @@
             android:layout_marginTop="8dp"
             android:visibility="gone" />
 
+        <!-- Sans marge, il ne se coupe pas à ses bords : son contenu passerait sous le bouton. -->
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_marginTop="6dp"
             android:layout_weight="1"
             android:fadingEdgeLength="20dp"
+            android:fillViewport="true"
             android:requiresFadingEdge="vertical"
+            android:paddingBottom="1dp"
             android:scrollbars="none">
 
             <LinearLayout
@@ -124,44 +127,52 @@
                 android:orientation="vertical">
 
                 <LinearLayout
-                    android:id="@+id/hunters_title"
+                    android:id="@+id/hunters_side"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:baselineAligned="true"
-                    android:orientation="horizontal">
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:baselineAligned="true"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:accessibilityHeading="true"
+                            android:text="@string/lobby_hunters"
+                            android:textAllCaps="true"
+                            android:textAppearance="@style/Text.Planque.Title.Team"
+                            android:textColor="@color/hunter" />
+
+                        <TextView
+                            android:id="@+id/hunters_count"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:textAppearance="@style/Text.Planque.Title"
+                            android:textSize="20sp" />
+                    </LinearLayout>
+
+                    <io.github.glocus26.planque.ui.common.CenteredRowsLayout
+                        android:id="@+id/hunters"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp" />
 
                     <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:accessibilityHeading="true"
-                        android:text="@string/lobby_hunters"
-                        android:textAllCaps="true"
-                        android:textAppearance="@style/Text.Planque.Title.Team"
-                        android:textColor="@color/hunter" />
-
-                    <TextView
-                        android:id="@+id/hunters_count"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:textAppearance="@style/Text.Planque.Title"
-                        android:textSize="20sp" />
+                        android:id="@+id/drawn"
+                        style="@style/HudChip"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="4dp"
+                        android:text="@string/lobby_drawn"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
                 </LinearLayout>
-
-                <io.github.glocus26.planque.ui.common.CenteredRowsLayout
-                    android:id="@+id/hunters"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp" />
-
-                <TextView
-                    android:id="@+id/drawn"
-                    style="@style/HudChip"
-                    android:layout_gravity="center_horizontal"
-                    android:layout_marginTop="4dp"
-                    android:text="@string/lobby_drawn"
-                    android:textSize="12sp"
-                    android:visibility="gone" />
 
                 <FrameLayout
                     android:layout_width="match_parent"
@@ -205,35 +216,43 @@
                 </FrameLayout>
 
                 <LinearLayout
-                    android:id="@+id/fugitives_title"
+                    android:id="@+id/fugitives_side"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:baselineAligned="true"
-                    android:orientation="horizontal">
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="vertical">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:accessibilityHeading="true"
-                        android:text="@string/lobby_fugitives"
-                        android:textAllCaps="true"
-                        android:textAppearance="@style/Text.Planque.Title.Team"
-                        android:textColor="@color/fugitive" />
+                        android:baselineAligned="true"
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/fugitives_count"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:accessibilityHeading="true"
+                            android:text="@string/lobby_fugitives"
+                            android:textAllCaps="true"
+                            android:textAppearance="@style/Text.Planque.Title.Team"
+                            android:textColor="@color/fugitive" />
+
+                        <TextView
+                            android:id="@+id/fugitives_count"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:textAppearance="@style/Text.Planque.Title"
+                            android:textSize="20sp" />
+                    </LinearLayout>
+
+                    <io.github.glocus26.planque.ui.common.CenteredRowsLayout
+                        android:id="@+id/fugitives"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:textAppearance="@style/Text.Planque.Title"
-                        android:textSize="20sp" />
+                        android:layout_marginTop="4dp" />
                 </LinearLayout>
-
-                <io.github.glocus26.planque.ui.common.CenteredRowsLayout
-                    android:id="@+id/fugitives"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp" />
 
                 <TextView
                     android:id="@+id/others_title"

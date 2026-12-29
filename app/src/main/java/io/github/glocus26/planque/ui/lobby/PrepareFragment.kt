@@ -1,8 +1,11 @@
 package io.github.glocus26.planque.ui.lobby
 
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.view.get
 import androidx.core.view.isInvisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -10,6 +13,7 @@ import androidx.navigation.fragment.findNavController
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentPrepareBinding
+import io.github.glocus26.planque.databinding.ViewFactBinding
 import io.github.glocus26.planque.domain.GameMode
 import io.github.glocus26.planque.domain.Lobby
 import io.github.glocus26.planque.domain.OfflineMapStatus
@@ -62,8 +66,15 @@ class PrepareFragment : Fragment(R.layout.fragment_prepare) {
         val lobby = game?.lobby ?: return
         val zoned = lobby.zone != null
         binding.zoneSummary.text = describeZone(lobby, state.offlineMap)
-        val rules = listOf(getString(lobby.settings.mode.nameRes)) + requireContext().facts(lobby.settings)
-        binding.settingsSummary.text = rules.joinToString(" · ")
+        binding.settingsSummary.setText(lobby.settings.mode.nameRes)
+        val facts = requireContext().facts(lobby.settings)
+        if (binding.settingsFacts.childCount != facts.size) {
+            binding.settingsFacts.removeAllViews()
+            repeat(facts.size) {
+                ViewFactBinding.inflate(layoutInflater, binding.settingsFacts, true).root.textSize = FACT_TEXT_SP
+            }
+        }
+        facts.forEachIndexed { index, fact -> (binding.settingsFacts[index] as TextView).text = fact }
         binding.specialSummary.setText(
             when {
                 !zoned -> R.string.special_needs_zone
@@ -91,8 +102,21 @@ class PrepareFragment : Fragment(R.layout.fragment_prepare) {
     }
 
     private fun TextView.showStep(number: Int, done: Boolean) {
-        text = if (done) "✓" else number.toString()
-        setTextColor(context.getColor(if (done) R.color.on_fugitive else R.color.on_hunter))
+        text = if (done) "" else number.toString()
+        setTextColor(context.getColor(R.color.on_hunter))
+        foreground = if (done) {
+            ContextCompat.getDrawable(context, R.drawable.ic_check)?.mutate()?.apply {
+                setTint(context.getColor(R.color.on_fugitive))
+            }
+        } else {
+            null
+        }
+        foregroundGravity = Gravity.CENTER
         background = HexagonDrawable(context, context.getColor(if (done) R.color.fugitive else R.color.hunter))
+    }
+
+    private companion object {
+        /** Deux pastilles par ligne à côté du numéro d'étape. */
+        const val FACT_TEXT_SP = 12f
     }
 }

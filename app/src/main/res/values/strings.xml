@@ -81,6 +81,9 @@
     <string name="role_fugitive">Fugitif</string>
     <string name="mode_classic">Classique</string>
     <string name="mode_infected">Infecté</string>
+    <string name="mode_classic_detail">Deux camps. Les fugitifs doivent s\'échapper avant d\'être capturés.</string>
+    <string name="mode_infected_detail">Un seul chasseur au départ. Chaque fugitif capturé rejoint la meute.</string>
+    <string name="mode_hidden_detail">Personne ne sait qui chasse. Les camps sont tirés au sort et restent secrets.</string>
 
     <string name="zone_title">Zone de jeu</string>
     <string name="zone_to_choose">À choisir sur la carte</string>
@@ -88,6 +91,8 @@
     <string name="zone_edit">Modifier la zone</string>
     <string name="zone_circle_summary">Cercle de %1$s de rayon</string>
     <string name="zone_polygon_summary">Tracé libre de %1$s km²</string>
+    <string name="zone_circle_short">Rayon %1$s</string>
+    <string name="zone_polygon_short">Tracé de %1$s km²</string>
     <string name="zone_shape_circle">Cercle</string>
     <string name="zone_shape_polygon">Tracé libre</string>
     <string name="zone_radius">Rayon</string>
@@ -312,24 +317,60 @@
     <string name="mission_quiet_purpose">Réussis-la et ton cercle sera deux fois plus grand à la prochaine révélation. Les chasseurs n\'en sauront rien.</string>
     <string name="mission_public_hunter">Le premier camp qui la réussit la gagne. Pour vous : un scan immédiat des fugitifs.</string>
     <string name="mission_public_fugitive">Le premier camp qui la réussit la gagne. Pour vous : des cercles deux fois plus grands à la prochaine révélation. Les chasseurs sauront que tu étais ici.</string>
-    <string name="mission_relay_purpose">Capte le signal pour gagner un radar ou une boussole.</string>
+    <string name="mission_relay_purpose">Un objet au hasard pour toi : un radar ou une boussole. Chaque camp peut la réussir une fois.</string>
     <string name="mission_sync_rules">Touche le cadran quand l\'aiguille passe dans le secteur violet.</string>
     <string name="mission_sequence_rules">Regarde les touches s\'allumer, puis répète la suite dans le même ordre.</string>
     <string name="mission_signal_rules">Garde le doigt sur la cible pendant 20 secondes. Si tu la lâches, la jauge recule.</string>
-    <string name="mission_sync_score">Réussis : %1$d sur %2$d. Erreurs permises : %3$d.</string>
-    <string name="mission_sequence_watch">Suite %1$d sur %2$d. Regarde bien…</string>
-    <string name="mission_sequence_repeat">Suite %1$d sur %2$d. À toi.</string>
-    <string name="mission_signal_score">Signal capté à %1$d %%. Temps restant : %2$d s.</string>
+    <string name="mission_sequence_watch">Regarde bien…</string>
+    <string name="mission_sequence_repeat">À toi</string>
     <string name="mission_sync_stop">Arrêter l\'aiguille</string>
     <string name="mission_signal_target">Cible à suivre du doigt</string>
     <string name="mission_pad">Touche %1$d</string>
+    <string name="mission_sync">Synchro</string>
+    <string name="mission_sequence">Mémoire</string>
+    <string name="mission_signal">Interception</string>
+    <string name="mission_defuse">Déminage</string>
+    <string name="mission_safe">Perceur de coffre</string>
+    <string name="mission_alibi">Fausse identité</string>
+    <string name="mission_checkpoint">Contrôle d\'identité</string>
+    <string name="mission_question">Question sur place</string>
+    <string name="mission_nitro">Nitroglycérine</string>
+    <string name="mission_dynamo">Dynamo</string>
+    <string name="mission_trace">Chasse à l\'antenne</string>
+    <string name="mission_pulse">Message muet</string>
+    <string name="mission_circuit">Court-circuit</string>
+    <string name="mission_nitro_rules">Tiens le téléphone presque à plat et penche-le pour garder la fiole au centre pendant 15 secondes. Au troisième choc contre le bord, tout saute.</string>
+    <string name="mission_dynamo_rules">Secoue le téléphone pour recharger la batterie. Garde l\'aiguille dans le vert : trop mou ou trop fort, la charge redescend.</string>
+    <string name="mission_dynamo_more">Plus fort !</string>
+    <string name="mission_dynamo_good">Continue</string>
+    <string name="mission_dynamo_less">Doucement…</string>
+    <string name="mission_trace_rules">Quatre antennes sont cachées autour de toi. Tourne sur toi-même, téléphone devant : le signal monte et les vibrations s\'accélèrent quand tu leur fais face. Reste alors immobile pour verrouiller.</string>
+    <string name="mission_trace_turn">Tourne sur toi-même</string>
+    <string name="mission_trace_hold">Ne bouge plus</string>
+    <string name="mission_pulse_rules">Le téléphone va vibrer quatre fois de suite, de un à cinq coups. Compte-les dans ta main, puis tape le code. Aucun son, aucune image.</string>
+    <string name="mission_pulse_listen">Compte les coups…</string>
+    <string name="mission_pulse_enter">Tape le code</string>
+    <string name="mission_pulse_erase">Effacer</string>
+    <string name="mission_pulse_replay">Réécouter (%1$d)</string>
+    <string name="mission_circuit_rules">Touche les morceaux de câble pour les tourner et amener le courant de gauche à droite. Deux tableaux, 75 secondes.</string>
+    <string name="mission_won">Réussi !</string>
+    <string name="mission_missed">Raté</string>
+    <string name="mission_too_late">Trop tard</string>
+    <string name="mission_not_saved">Pas enregistré</string>
+    <string name="mission_status_steps">%1$d sur %2$d</string>
+    <plurals name="mission_status_lives">
+        <item quantity="one">%1$d essai restant</item>
+        <item quantity="other">%1$d essais restants</item>
+    </plurals>
+    <string name="mission_status_seconds">%1$d secondes</string>
+    <string name="percent">%1$d %%</string>
     <string name="mission_start">Commencer</string>
     <string name="mission_retry">Recommencer</string>
     <string name="mission_retry_in">Recommencer dans %1$d s</string>
     <string name="mission_too_far">Rapproche-toi pour jouer</string>
     <string name="mission_send_again">Renvoyer</string>
     <string name="mission_back">Retour à la carte</string>
-    <string name="mission_lost">Raté. Tu peux retenter ta chance.</string>
+    <string name="mission_lost">Tu peux retenter ta chance.</string>
     <string name="mission_sending">Réussi ! Envoi au serveur…</string>
     <string name="mission_taken">Cette mission vient d\'être réussie par quelqu\'un d\'autre.</string>
     <string name="mission_unavailable">Réussi, mais le serveur l\'a refusée : tu t\'es trop éloigné, ou la mission n\'est plus disponible.</string>
@@ -338,21 +379,19 @@
     <string name="mission_vault_fugitive">Le premier camp qui l\'ouvre gagne gros. Pour vous : la vraie zone d\'extraction ou, sans extraction, des cercles deux fois plus grands à la prochaine révélation.</string>
     <string name="mission_safe_rules">Tourne la molette du doigt. À l\'approche du bon nombre, l\'arc grandit et le téléphone vibre plus fort. Trois nombres à trouver.</string>
     <string name="mission_safe_dial">Molette du coffre</string>
-    <string name="mission_safe_score">Trouvés : %1$d sur %2$d. Erreurs permises : %3$d.</string>
     <string name="mission_safe_try">Essayer le %1$d</string>
     <string name="mission_defuse_rules">Trois bombes, une minute. Lis la notice de haut en bas : la première phrase vraie te dit quel fil couper. Une seule erreur et tout saute.</string>
-    <string name="mission_defuse_score">Bombe %1$d sur %2$d. Temps restant : %3$d s.</string>
     <string name="wire_red">rouge</string>
     <string name="wire_blue">bleu</string>
     <string name="wire_yellow">jaune</string>
     <string name="wire_green">vert</string>
     <string name="wire_white">blanc</string>
-    <string name="wire_line">%1$d · %2$s</string>
-    <string name="defuse_missing">• Aucun fil %1$s : coupe le %2$d.</string>
-    <string name="defuse_several">• Plusieurs fils de couleur %1$s : coupe le %2$d.</string>
-    <string name="defuse_first">• Premier fil %1$s : coupe le %2$d.</string>
-    <string name="defuse_last">• Dernier fil %1$s : coupe le %2$d.</string>
-    <string name="defuse_otherwise">• Sinon : coupe le %1$d.</string>
+    <string name="wire_line">Fil %1$d, %2$s</string>
+    <string name="defuse_missing">Aucun fil %1$s : coupe le %2$d.</string>
+    <string name="defuse_several">Plusieurs fils de couleur %1$s : coupe le %2$d.</string>
+    <string name="defuse_first">Premier fil %1$s : coupe le %2$d.</string>
+    <string name="defuse_last">Dernier fil %1$s : coupe le %2$d.</string>
+    <string name="defuse_otherwise">Sinon : coupe le %1$d.</string>
     <string name="reward_exit">Coffre ouvert. Les fausses zones d\'extraction sont écartées : il ne reste que la vraie.</string>
     <string name="reward_spot">Coffre ouvert. Tous les fugitifs sont repérés pendant 30 secondes.</string>
     <string name="reward_wide">Mission réussie. À la prochaine révélation, ton cercle sera deux fois plus grand.</string>
@@ -370,6 +409,8 @@
 
     <string name="game_settings_title">Réglages de la partie</string>
     <string name="game_settings_mode">Mode</string>
+    <string name="game_settings_section_time">Le temps</string>
+    <string name="game_settings_section_map">Sur la carte</string>
     <string name="game_settings_duration">Durée</string>
     <string name="game_settings_head_start">Avance des fugitifs</string>
     <string name="game_settings_reveal">Révélation toutes les</string>
@@ -413,7 +454,15 @@
 
     <string name="rules_title">Comment jouer</string>
     <string name="rules_safety_title">Sécurité</string>
-    <string name="rules_safety">Tu joues dans la vraie rue : les voitures, elles, ne jouent pas. Regarde autour de toi avant ton écran, traverse aux passages piétons et ne cours jamais sur la chaussée.\nN\'entre pas chez les gens, sur un chantier ou sur une voie ferrée. Joue à pied, jamais au volant ni à vélo.\nEn cas de problème, n\'importe quel joueur peut mettre la partie en pause pour tout le monde.</string>
+    <string name="rules_street_title">Les yeux sur la rue</string>
+    <string name="rules_street">Les voitures, elles, ne jouent pas. Regarde autour de toi avant ton écran, traverse aux passages piétons et ne cours jamais sur la chaussée. Joue à pied, jamais au volant ni à vélo.</string>
+    <string name="rules_places_title">Pas n\'importe où</string>
+    <string name="rules_places">N\'entre pas chez les gens, sur un chantier ou sur une voie ferrée.</string>
+    <string name="rules_stop_title">Un problème ?</string>
+    <string name="rules_stop">N\'importe quel joueur peut mettre la partie en pause pour tout le monde.</string>
+    <string name="rules_section_game">La partie</string>
+    <string name="rules_section_help">Pour prendre l\'avantage</string>
+    <string name="rules_section_modes">Les autres modes</string>
     <string name="rules_goal_title">Le but</string>
     <string name="rules_goal">Deux camps dans une zone réelle. Les chasseurs veulent capturer tous les fugitifs. Les fugitifs veulent s\'échapper.</string>
     <string name="rules_course_title">Le déroulé</string>
@@ -421,9 +470,10 @@
     <string name="rules_reveals_title">Les révélations</string>
     <string name="rules_reveals">À intervalles réguliers, chaque fugitif apparaît aux chasseurs dans un cercle. Il est quelque part dedans, mais jamais au centre exact. Profites-en pour bouger juste après.</string>
     <string name="rules_items_title">Les objets</string>
-    <string name="rules_items">Passe à moins de 15 m pour les ramasser. Talkie : parle à ton camp. Radar : montre les adversaires proches. Boussole : direction du plus proche. Brouilleur (fugitifs) : décale ton prochain cercle. Balise (chasseurs) : prochaine révélation plus précise. Caméra urbaine (chasseurs) : dit si un fugitif est dans un secteur. Avis de recherche (chasseurs) : montre un fugitif au hasard. En Rôle caché, le talkie laisse place à la fusée éclairante et au point de ralliement.</string>
+    <string name="rules_pick_title">Passe à moins de 15 m</string>
+    <string name="rules_items">L\'objet est ramassé pour ton camp. Certains ne servent qu\'aux chasseurs ou qu\'aux fugitifs. En Rôle caché, le talkie laisse place à la fusée éclairante et au point de ralliement.</string>
     <string name="rules_missions_title">Les missions</string>
-    <string name="rules_missions">Des mini-jeux à réussir sur place. Celles des fugitifs agrandissent leur cercle et écartent une fausse zone d\'extraction. Les publiques vont au premier camp arrivé. Les relais donnent un objet. Le coffre-fort, unique, révèle la vraie sortie aux fugitifs ou tous les fugitifs aux chasseurs. Le checkpoint est réservé aux chasseurs. L\'hôte peut aussi préparer une mission spéciale, dont la réponse se lit sur place.</string>
+    <string name="rules_missions">Des mini-jeux à réussir sur place : désamorcer, transporter de la nitro sans la renverser, relancer un générateur… Celles des fugitifs agrandissent leur cercle et écartent une fausse zone d\'extraction. Les publiques vont au premier camp arrivé. Les relais donnent un objet. Le coffre-fort, unique, révèle la vraie sortie aux fugitifs ou tous les fugitifs aux chasseurs. Le checkpoint est réservé aux chasseurs. L\'hôte peut aussi préparer une mission spéciale, dont la réponse se lit sur place.</string>
     <string name="rules_captures_title">Les captures</string>
     <string name="rules_captures">Dès qu\'un chasseur est à moins de 40 m d\'un fugitif, les deux téléphones vibrent. Le fugitif n\'a plus le droit de courir et son code s\'affiche. Le chasseur a 60 secondes pour l\'obtenir : à la main, par QR code ou en collant les deux téléphones. Le temps se prolonge tant qu\'ils restent proches. Pas besoin de toucher l\'autre joueur. En Classique, en cas de triche, l\'hôte peut capturer un fugitif depuis le menu.</string>
     <string name="rules_extraction_title">L\'extraction (Classique et Rôle caché)</string>
@@ -512,7 +562,16 @@
         <item>Robot</item>
     </string-array>
 
+    <!-- Version de développement seulement -->
+    <string name="training_title">Essai des missions</string>
+    <string name="training_detail">Tous les mini-jeux, sans lancer de partie.</string>
+    <string name="training_phone">Avec le téléphone</string>
+    <string name="training_screen">Sur l\'écran</string>
+    <string name="training_won">Terminé en %1$d s. C\'est un essai, rien n\'est envoyé.</string>
+
     <string name="settings_title">Réglages</string>
+    <string name="settings_section_game">En partie</string>
+    <string name="settings_section_app">L\'application</string>
     <string name="settings_glass">Liquid Glass</string>
     <string name="settings_glass_detail">Désactive-le pour des surfaces opaques, plus économes.</string>
     <string name="settings_glass_unsupported">Disponible à partir d\'Android 13.</string>
@@ -749,9 +808,7 @@
     <string name="mission_question_lost">Mauvaise réponse. Tu as cinq essais en tout.</string>
     <string name="mission_question_answer">Ta réponse</string>
     <string name="mission_question_send">Répondre</string>
-    <string name="mission_reading">Plus que %1$d s pour retenir.</string>
-    <string name="mission_question_score">Question %1$d sur %2$d.</string>
-    <string name="mission_checkpoint_score">Personne %1$d sur %2$d. Erreurs permises : %3$d.</string>
+    <string name="mission_reading">Retiens tout</string>
     <string name="checkpoint_pass">Laisser passer</string>
     <string name="checkpoint_stop">Arrêter</string>
     <string name="checkpoint_rule_papers">Arrête qui n\'a pas ses papiers.</string>
@@ -769,7 +826,6 @@
     <string name="coat_blue">bleu</string>
     <string name="coat_black">noir</string>
     <string name="coat_yellow">jaune</string>
-    <string name="alibi_fact">%1$s : %2$s</string>
     <string name="alibi_name">Nom</string>
     <string name="alibi_job">Métier</string>
     <string name="alibi_home">Adresse</string>

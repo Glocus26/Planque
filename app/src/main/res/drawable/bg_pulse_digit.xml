@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item>
+        <drawable class="io.github.glocus26.planque.glass.GlassDrawable"
+            app:glassBevel="12dp"
+            app:glassCornerRadius="@dimen/code_cell_corner"
+            app:glassFlatColor="@color/glass_chip_flat"
+            app:glassFrost="3dp"
+            app:glassTint="@color/glass_chip_tint" />
+    </item>
+    <item>
+        <selector>
+            <!-- Le chiffre en train de vibrer. -->
+            <item android:state_selected="true">
+                <shape>
+                    <solid android:color="#40A37BFF" />
+                    <stroke
+                        android:width="2dp"
+                        android:color="@color/item" />
+                    <corners android:radius="@dimen/code_cell_corner" />
+                </shape>
+            </item>
+            <item>
+                <shape>
+                    <stroke
+                        android:width="@dimen/field_border"
+                        android:color="@color/field_border" />
+                    <corners android:radius="@dimen/code_cell_corner" />
+                </shape>
+            </item>
+        </selector>
+    </item>
+</layer-list>

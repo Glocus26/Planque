@@ -83,6 +83,13 @@
         <item name="iconTint">@color/night</item>
         <item name="iconGravity">textStart</item>
     </style>
+    <!-- Le violet des missions, sur la carte comme pendant un mini-jeu. -->
+    <style name="Button.Planque.Primary.Mission">
+        <item name="android:background">@drawable/glass_item</item>
+        <item name="android:textColor">@color/mission_button_text</item>
+        <item name="iconTint">@color/mission_button_text</item>
+        <item name="iconGravity">textStart</item>
+    </style>
     <style name="Shape.AdHero" parent="">
         <item name="cornerFamily">rounded</item>
         <item name="cornerSize">24dp</item>
@@ -252,6 +259,22 @@
     </style>
     <style name="SettingsRow.Clickable">
         <item name="android:background">?selectableItemBackground</item>
+    </style>
+    <style name="RowIcon" parent="">
+        <item name="android:layout_width">24dp</item>
+        <item name="android:layout_height">24dp</item>
+        <item name="android:layout_marginEnd">16dp</item>
+        <item name="android:tint">@color/text_secondary</item>
+    </style>
+    <style name="SectionTitle" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">22dp</item>
+        <item name="android:layout_marginBottom">10dp</item>
+        <item name="android:accessibilityHeading" tools:ignore="NewApi">true</item>
+        <item name="android:paddingHorizontal">18dp</item>
+        <item name="android:textAppearance">@style/Text.Planque.Title</item>
+        <item name="android:textSize">17sp</item>
     </style>
     <style name="SettingsTexts" parent="">
         <item name="android:layout_width">0dp</item>

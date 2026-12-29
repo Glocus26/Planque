@@ -26,7 +26,7 @@
 
         <io.github.glocus26.planque.glass.GlassFrameLayout
             style="@style/Glass.Card"
-            android:layout_marginTop="28dp">
+            android:layout_marginTop="24dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -37,6 +37,11 @@
                 <LinearLayout
                     android:id="@+id/profile_row"
                     style="@style/SettingsRow.Clickable">
+
+                    <ImageView
+                        style="@style/RowIcon"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_person" />
 
                     <LinearLayout style="@style/SettingsTexts">
 
@@ -59,32 +64,68 @@
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron" />
                 </LinearLayout>
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
 
-                <LinearLayout style="@style/SettingsRow">
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            android:id="@+id/training"
+            style="@style/Glass.Card"
+            android:layout_marginTop="16dp"
+            android:visibility="gone">
 
-                    <LinearLayout style="@style/SettingsTexts">
+            <LinearLayout
+                android:id="@+id/training_row"
+                style="@style/SettingsRow.Clickable"
+                android:layout_marginVertical="6dp">
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_glass"
-                            android:textAppearance="@style/Text.Planque.Label" />
+                <ImageView
+                    style="@style/RowIcon"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_flask" />
 
-                        <TextView
-                            android:id="@+id/glass_detail"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:textAppearance="@style/Text.Planque.Detail" />
-                    </LinearLayout>
+                <LinearLayout style="@style/SettingsTexts">
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/glass_switch"
-                        android:layout_width="wrap_content"
+                    <TextView
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:contentDescription="@string/settings_glass" />
+                        android:text="@string/training_title"
+                        android:textAppearance="@style/Text.Planque.Label" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/training_detail"
+                        android:textAppearance="@style/Text.Planque.Detail" />
                 </LinearLayout>
 
-                <LinearLayout style="@style/SettingsRow">
+                <ImageView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_chevron" />
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/settings_section_game" />
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            style="@style/Glass.Card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="6dp">
+
+                <LinearLayout
+                    style="@style/SettingsRow">
+
+                    <ImageView
+                        style="@style/RowIcon"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_volume" />
 
                     <LinearLayout style="@style/SettingsTexts">
 
@@ -108,7 +149,13 @@
                         android:contentDescription="@string/settings_sounds" />
                 </LinearLayout>
 
-                <LinearLayout style="@style/SettingsRow">
+                <LinearLayout
+                    style="@style/SettingsRow">
+
+                    <ImageView
+                        style="@style/RowIcon"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_play" />
 
                     <LinearLayout style="@style/SettingsTexts">
 
@@ -119,9 +166,9 @@
                             android:textAppearance="@style/Text.Planque.Label" />
 
                         <TextView
+                            android:id="@+id/ads_detail"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:id="@+id/ads_detail"
                             android:text="@string/settings_ads_detail"
                             android:textAppearance="@style/Text.Planque.Detail" />
                     </LinearLayout>
@@ -136,6 +183,11 @@
                 <LinearLayout
                     android:id="@+id/battery_row"
                     style="@style/SettingsRow.Clickable">
+
+                    <ImageView
+                        style="@style/RowIcon"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_battery" />
 
                     <LinearLayout style="@style/SettingsTexts">
 
@@ -158,10 +210,60 @@
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron" />
                 </LinearLayout>
+            </LinearLayout>
+        </io.github.glocus26.planque.glass.GlassFrameLayout>
+
+        <TextView
+            style="@style/SectionTitle"
+            android:text="@string/settings_section_app" />
+
+        <io.github.glocus26.planque.glass.GlassFrameLayout
+            style="@style/Glass.Card">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="6dp">
+
+                <LinearLayout
+                    style="@style/SettingsRow">
+
+                    <ImageView
+                        style="@style/RowIcon"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_glass" />
+
+                    <LinearLayout style="@style/SettingsTexts">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/settings_glass"
+                            android:textAppearance="@style/Text.Planque.Label" />
+
+                        <TextView
+                            android:id="@+id/glass_detail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/Text.Planque.Detail" />
+                    </LinearLayout>
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/glass_switch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:contentDescription="@string/settings_glass" />
+                </LinearLayout>
 
                 <LinearLayout
                     android:id="@+id/update_row"
                     style="@style/SettingsRow.Clickable">
+
+                    <ImageView
+                        style="@style/RowIcon"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_download" />
 
                     <LinearLayout style="@style/SettingsTexts">
 
@@ -182,6 +284,11 @@
                 <LinearLayout
                     android:id="@+id/licenses_row"
                     style="@style/SettingsRow.Clickable">
+
+                    <ImageView
+                        style="@style/RowIcon"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_info" />
 
                     <LinearLayout style="@style/SettingsTexts">
 

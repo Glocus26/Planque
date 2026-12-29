@@ -1,23 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="52dp"
+    android:layout_height="50dp"
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:orientation="horizontal">
+    android:orientation="horizontal"
+    android:paddingHorizontal="4dp">
 
     <TextView
-        android:id="@+id/name"
-        android:layout_width="104dp"
+        android:id="@+id/number"
+        android:layout_width="28dp"
         android:layout_height="wrap_content"
-        android:textAppearance="@style/Text.Planque.Label" />
+        android:importantForAccessibility="no"
+        android:textAppearance="@style/Text.Planque.Title"
+        android:textSize="20sp" />
 
-    <View
+    <io.github.glocus26.planque.ui.mission.WireView
         android:id="@+id/line"
         android:layout_width="0dp"
-        android:layout_height="8dp"
+        android:layout_height="36dp"
         android:layout_weight="1"
         android:importantForAccessibility="no" />
+
+    <!-- La couleur en toutes lettres, pour qui les distingue mal. -->
+    <TextView
+        android:id="@+id/name"
+        android:layout_width="58dp"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:textAppearance="@style/Text.Planque.Detail" />
 </LinearLayout>

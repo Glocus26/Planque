@@ -9,6 +9,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.widget.LinearLayout
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -38,6 +39,7 @@ class AccessPanel(private val fragment: Fragment) {
         list.removeAllViews()
         val off = access.preciseLocation && !access.locationOn
         list.add(
+            R.drawable.ic_locate,
             access.canPlay,
             R.string.access_location,
             if (off) R.string.access_location_off else R.string.access_location_detail,
@@ -52,21 +54,22 @@ class AccessPanel(private val fragment: Fragment) {
         }
         if (playing) return
         val app = Uri.fromParts("package", fragment.requireContext().packageName, null)
-        list.add(access.unrestrictedBattery, R.string.access_battery, R.string.access_battery_detail) {
+        list.add(R.drawable.ic_battery, access.unrestrictedBattery, R.string.access_battery, R.string.access_battery_detail) {
             open(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, app))
         }
-        list.add(access.installs, R.string.access_installs, R.string.access_installs_detail) {
+        list.add(R.drawable.ic_download, access.installs, R.string.access_installs, R.string.access_installs_detail) {
             open(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, app))
         }
-        list.add(access.microphone, R.string.access_microphone, R.string.access_microphone_detail) {
+        list.add(R.drawable.ic_mic, access.microphone, R.string.access_microphone, R.string.access_microphone_detail) {
             ask(Manifest.permission.RECORD_AUDIO)
         }
-        list.add(access.camera, R.string.access_camera, R.string.access_camera_detail) {
+        list.add(R.drawable.ic_scan, access.camera, R.string.access_camera, R.string.access_camera_detail) {
             ask(Manifest.permission.CAMERA)
         }
     }
 
     private fun LinearLayout.add(
+        @DrawableRes icon: Int,
         granted: Boolean,
         @StringRes title: Int,
         @StringRes detail: Int,
@@ -74,6 +77,7 @@ class AccessPanel(private val fragment: Fragment) {
         onClick: () -> Unit,
     ) {
         val row = ViewAccessRowBinding.inflate(fragment.layoutInflater, this, true)
+        row.icon.setImageResource(icon)
         row.title.setText(title)
         row.detail.setText(detail)
         row.action.setText(action)

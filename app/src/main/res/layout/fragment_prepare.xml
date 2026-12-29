@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/content"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -12,11 +13,13 @@
         android:id="@+id/header"
         layout="@layout/view_header" />
 
+    <!-- Sans marge, il ne se coupe pas à ses bords : son contenu passerait sous le bouton. -->
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="16dp"
         android:layout_weight="1"
+        android:paddingBottom="1dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -95,6 +98,13 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:textAppearance="@style/Text.Planque.Detail" />
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/settings_facts"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                app:chipSpacing="6dp" />
                         </LinearLayout>
 
                         <ImageView

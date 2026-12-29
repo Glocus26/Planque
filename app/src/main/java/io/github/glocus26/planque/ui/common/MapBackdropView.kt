@@ -2,10 +2,12 @@ package io.github.glocus26.planque.ui.common
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.CornerPathEffect
 import android.graphics.DashPathEffect
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.Shader
 import android.util.AttributeSet
 import android.view.View
@@ -27,15 +29,45 @@ class MapBackdropView @JvmOverloads constructor(
     private val veil = Paint()
     private val zoneDashes = DashPathEffect(floatArrayOf(6f, 8f), 0f)
 
-    private val water = Path().apply {
-        moveTo(-20f, 600f)
-        cubicTo(90f, 560f, 170f, 640f, 270f, 590f)
-        cubicTo(370f, 540f, 420f, 520f, 420f, 520f)
-        lineTo(420f, 690f)
-        cubicTo(300f, 720f, 200f, 680f, 100f, 730f)
-        cubicTo(0f, 780f, -20f, 750f, -20f, 750f)
-        close()
+    private val parkCorners = CornerPathEffect(12f)
+
+    private val river = Path().apply {
+        moveTo(-40f, 668f)
+        cubicTo(70f, 610f, 150f, 700f, 250f, 640f)
+        cubicTo(330f, 592f, 350f, 520f, 440f, 500f)
     }
+
+    private val parks = listOf(
+        polygon(28f, 330f, 104f, 312f, 122f, 392f, 48f, 414f),
+        polygon(262f, 118f, 336f, 134f, 322f, 206f, 250f, 188f),
+        polygon(196f, 742f, 286f, 716f, 304f, 786f, 214f, 806f),
+    )
+
+    /** Les boulevards séparent des quartiers dont les rues n'ont pas la même orientation. */
+    private val boulevards = listOf(
+        curve(118f, -20f, 190f, 160f, 190f, 330f, 142f, 480f, 110f, 590f, 120f, 720f, 70f, 870f),
+        curve(-20f, 262f, 100f, 250f, 250f, 270f, 420f, 236f),
+        curve(-20f, 520f, 100f, 480f, 240f, 470f, 420f, 400f),
+        curve(352f, -20f, 310f, 190f, 300f, 380f, 292f, 560f, 286f, 680f, 330f, 780f, 340f, 870f),
+        curve(-20f, 800f, 120f, 740f, 260f, 710f, 420f, 700f),
+    )
+
+    private val districts = listOf(
+        District(
+            polygon(-20f, -20f, 118f, -20f, 176f, 200f, 172f, 370f, 124f, 560f, 118f, 660f, -20f, 680f),
+            x = 60f, y = 300f, angle = -14f,
+        ),
+        District(
+            polygon(118f, -20f, 420f, -20f, 420f, 520f, 262f, 650f, 118f, 660f, 124f, 560f, 172f, 370f, 176f, 200f),
+            x = 270f, y = 300f, angle = 9f,
+        ),
+        District(
+            polygon(-20f, 660f, 160f, 680f, 262f, 640f, 420f, 510f, 420f, 870f, -20f, 870f),
+            x = 200f, y = 760f, angle = 27f,
+        ),
+    )
+
+    private class District(val outline: Path, val x: Float, val y: Float, val angle: Float)
 
     init {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -53,7 +85,7 @@ class MapBackdropView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(context.getColor(R.color.map_ground))
-        val scale = maxOf(width / DESIGN_WIDTH, height / DESIGN_HEIGHT)
+        val scale = scaleFor(width, height)
         canvas.withSave {
             translate((width - DESIGN_WIDTH * scale) / 2f, (height - DESIGN_HEIGHT * scale) / 2f)
             scale(scale, scale)
@@ -63,19 +95,32 @@ class MapBackdropView @JvmOverloads constructor(
     }
 
     private fun drawMap(canvas: Canvas) {
-        fill.color = context.getColor(R.color.map_water)
-        canvas.drawPath(water, fill)
-        fill.color = context.getColor(R.color.map_park)
-        canvas.drawRoundRect(34f, 210f, 144f, 306f, 14f, 14f, fill)
-        canvas.drawRoundRect(240f, 380f, 360f, 460f, 14f, 14f, fill)
-
         stroke.pathEffect = null
-        stroke.color = context.getColor(R.color.map_road)
-        stroke.strokeWidth = 11f
-        canvas.drawLines(MAIN_ROADS, stroke)
         stroke.color = context.getColor(R.color.map_street)
-        stroke.strokeWidth = 4f
-        canvas.drawLines(STREETS, stroke)
+        stroke.strokeWidth = 2.6f
+        for (district in districts) {
+            canvas.withSave {
+                clipPath(district.outline)
+                translate(district.x, district.y)
+                rotate(district.angle)
+                drawLines(STREETS, stroke)
+            }
+        }
+        fill.pathEffect = parkCorners
+        fill.color = context.getColor(R.color.map_park)
+        parks.forEach { canvas.drawPath(it, fill) }
+        fill.pathEffect = null
+
+        stroke.color = context.getColor(R.color.map_water)
+        stroke.strokeWidth = 58f
+        canvas.drawPath(river, stroke)
+
+        // Un liseré sombre détache les boulevards des rues qu'ils coupent.
+        for ((width, color) in listOf(11f to R.color.map_ground, 7f to R.color.map_road)) {
+            stroke.strokeWidth = width
+            stroke.color = context.getColor(color)
+            boulevards.forEach { canvas.drawPath(it, stroke) }
+        }
 
         val orange = context.getColor(R.color.hunter)
         fill.color = ColorUtils.setAlphaComponent(orange, 0x0D)
@@ -86,27 +131,55 @@ class MapBackdropView @JvmOverloads constructor(
         canvas.drawCircle(ZONE_X, ZONE_Y, ZONE_RADIUS, stroke)
     }
 
-    private companion object {
-        const val DESIGN_WIDTH = 390f
-        const val DESIGN_HEIGHT = 844f
-        const val ZONE_X = 200f
-        const val ZONE_Y = 380f
-        const val ZONE_RADIUS = 190f
+    companion object {
+        private const val DESIGN_WIDTH = 390f
+        private const val DESIGN_HEIGHT = 844f
+        private const val ZONE_X = 195f
+        private const val ZONE_Y = 292f
+        private const val ZONE_RADIUS = 172f
 
-        // Une ligne par rue : x1, y1, x2, y2.
-        val MAIN_ROADS = floatArrayOf(
-            -10f, 180f, 400f, 220f,
-            -10f, 350f, 400f, 330f,
-            -10f, 520f, 400f, 500f,
-            110f, -10f, 80f, 860f,
-            215f, -10f, 230f, 860f,
-            320f, -10f, 350f, 860f,
-        )
-        val STREETS = floatArrayOf(
-            -10f, 270f, 400f, 285f,
-            -10f, 440f, 400f, 420f,
-            165f, -10f, 170f, 860f,
-            270f, -10f, 290f, 860f,
-        )
+        /** Milieu de la zone dans un décor de cette taille. */
+        fun zoneCenter(width: Int, height: Int): PointF {
+            val scale = scaleFor(width, height)
+            return PointF(
+                (width - DESIGN_WIDTH * scale) / 2f + ZONE_X * scale,
+                (height - DESIGN_HEIGHT * scale) / 2f + ZONE_Y * scale,
+            )
+        }
+
+        private fun scaleFor(width: Int, height: Int) = maxOf(width / DESIGN_WIDTH, height / DESIGN_HEIGHT)
+
+        private fun polygon(vararg points: Float) = Path().apply {
+            moveTo(points[0], points[1])
+            for (i in 2 until points.size step 2) lineTo(points[i], points[i + 1])
+            close()
+        }
+
+        /** Un départ, puis trois points par courbe. */
+        private fun curve(vararg p: Float) = Path().apply {
+            moveTo(p[0], p[1])
+            for (i in 2 until p.size step 6) cubicTo(p[i], p[i + 1], p[i + 2], p[i + 3], p[i + 4], p[i + 5])
+        }
+
+        private const val REACH = 420f
+
+        /** De longues rues à écarts inégaux, reliées par des rues courtes décalées : sinon, on voit un quadrillage. */
+        private val STREETS: FloatArray = buildList {
+            val gaps = listOf(30f, 42f, 26f, 48f, 34f)
+            var y = -REACH
+            var row = 0
+            while (y < REACH) {
+                val next = y + gaps[row % gaps.size]
+                addAll(listOf(-REACH, y, REACH, y))
+                var x = -REACH + row * 37 % 60
+                var column = row
+                while (x < REACH) {
+                    addAll(listOf(x, y, x, next))
+                    x += gaps[column++ % gaps.size] + 22f
+                }
+                y = next
+                row++
+            }
+        }.toFloatArray()
     }
 }

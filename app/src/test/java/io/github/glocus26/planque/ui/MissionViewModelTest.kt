@@ -10,6 +10,8 @@ import io.github.glocus26.planque.domain.ItemError
 import io.github.glocus26.planque.domain.LocationTracker.Event.Moved
 import io.github.glocus26.planque.domain.Mission
 import io.github.glocus26.planque.domain.MissionReward
+import io.github.glocus26.planque.domain.PhoneSenses
+import io.github.glocus26.planque.domain.PulseGame
 import io.github.glocus26.planque.domain.Role
 import io.github.glocus26.planque.domain.SequenceGame
 import io.github.glocus26.planque.domain.ServerClock
@@ -45,6 +47,11 @@ class MissionViewModelTest {
     private val mission = Mission("m1", Mission.Kind.PUBLIC, Mission.Challenge.SEQUENCE, here)
     private val server = FakeItemRepository().apply { answer = known(listOf(mission)) }
     private val dispatcher = StandardTestDispatcher()
+    private val senses = object : PhoneSenses {
+        override val motion = true
+        override val heading = true
+        override val vibration = true
+    }
     private lateinit var items: GameItems
 
     @Before
@@ -63,7 +70,7 @@ class MissionViewModelTest {
             items.follow(Role.FUGITIVE, timeline, MutableStateFlow(Moved(here, 5f)))
         }
         runCurrent()
-        return MissionViewModel(SavedStateHandle(mapOf(MissionViewModel.MISSION_ID to "m1")), items, clock)
+        return MissionViewModel(SavedStateHandle(mapOf(MissionViewModel.MISSION_ID to "m1")), items, clock, senses)
             .also { runCurrent() }
     }
 
@@ -133,9 +140,34 @@ class MissionViewModelTest {
             SavedStateHandle(mapOf(MissionViewModel.MISSION_ID to "other")),
             items,
             ServerClock(elapsed = { currentTime }, fallback = { currentTime }),
+            senses,
         )
         runCurrent()
         assertNull(closed.state.value.mission)
+    }
+
+    @Test
+    fun `training needs no game, never waits and sends nothing`() = runTest(dispatcher) {
+        val clock = ServerClock(elapsed = { currentTime }, fallback = { currentTime })
+        val viewModel = MissionViewModel(
+            SavedStateHandle(mapOf(MissionViewModel.TRAINING to "SEQUENCE")),
+            GameItems(server, clock, SilentAlerts),
+            clock,
+            senses,
+        )
+        viewModel.start()
+        advanceTimeBy(10_000)
+        viewModel.press((viewModel.sequence.steps[0] + 1) % SequenceGame.PADS)
+        runCurrent()
+        assertEquals(Stage.Lost, viewModel.stage)
+        assertEquals(0, viewModel.state.value.retrySeconds)
+
+        win(viewModel)
+        assertTrue(viewModel.stage is Stage.Practiced)
+        viewModel.start()
+        runCurrent()
+        assertTrue(viewModel.stage is Stage.Playing)
+        assertTrue(server.requests.isEmpty())
     }
 
     @Test
@@ -147,6 +179,26 @@ class MissionViewModelTest {
         assertEquals(30, viewModel.state.value.progress?.secondsLeft)
         advanceTimeBy(30_000)
         assertEquals(Stage.Lost, viewModel.stage)
+    }
+
+    @Test
+    fun `a silent code is transmitted digit by digit, then entered`() = runTest(dispatcher) {
+        server.answer = known(listOf(mission.copy(challenge = Mission.Challenge.PULSE)))
+        val viewModel = open()
+        viewModel.start()
+        runCurrent()
+        assertTrue(viewModel.state.value.showing)
+        val game = (viewModel.stage as Stage.Playing).game as PulseGame
+        viewModel.enterDigit(1)
+        assertTrue(game.entered.isEmpty())
+        val heard = mutableListOf<Int>()
+        backgroundScope.launch { viewModel.state.collect { state -> state.litPad?.let(heard::add) } }
+        advanceTimeBy(20_000)
+        assertEquals(listOf(0, 1, 2, 3), heard)
+        server.answer = known(emptyList()).copy(reward = MissionReward.SCAN)
+        game.code.forEach(viewModel::enterDigit)
+        runCurrent()
+        assertEquals(Stage.Won(MissionReward.SCAN), viewModel.stage)
     }
 
     @Test

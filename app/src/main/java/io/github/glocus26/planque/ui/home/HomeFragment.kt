@@ -9,6 +9,7 @@ import androidx.fragment.app.viewModels
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.glocus26.planque.R
 import io.github.glocus26.planque.databinding.FragmentHomeBinding
+import io.github.glocus26.planque.ui.common.MapBackdropView
 import io.github.glocus26.planque.ui.common.collectWhileStarted
 import io.github.glocus26.planque.ui.common.messageRes
 import io.github.glocus26.planque.ui.common.navigateFrom
@@ -29,7 +30,18 @@ class HomeFragment : Fragment(R.layout.fragment_home) {
         binding.plus.setOnClickListener { open(R.id.action_home_to_plus) }
         binding.rules.setOnClickListener { open(R.id.action_home_to_rules) }
         binding.join.setOnClickListener { enter { open(R.id.action_home_to_join) } }
+        binding.scene.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeArrow(binding) }
         collectWhileStarted(viewModel.state) { render(binding, it) }
+    }
+
+    /** Au milieu de la zone du décor, ou nulle part si le titre prend sa place. */
+    private fun placeArrow(binding: FragmentHomeBinding) {
+        val root = binding.root
+        val center = MapBackdropView.zoneCenter(root.width, root.height)
+        val top = center.y - binding.content.top - binding.scene.top - binding.here.height / 2f
+        binding.here.translationX = center.x - binding.scene.left - binding.here.width / 2f
+        binding.here.translationY = top
+        binding.here.isInvisible = top < 0 || top + binding.here.height > binding.scene.height
     }
 
     private fun render(binding: FragmentHomeBinding, state: HomeUiState) {

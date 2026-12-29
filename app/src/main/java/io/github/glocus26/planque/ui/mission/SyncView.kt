@@ -3,12 +3,10 @@ package io.github.glocus26.planque.ui.mission
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
-import io.github.glocus26.planque.R
 import io.github.glocus26.planque.domain.SyncGame
 import kotlin.math.PI
 import kotlin.math.cos
@@ -24,18 +22,9 @@ class SyncView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
         }
     var onChanged: () -> Unit = {}
 
-    private val thickness = 18 * resources.displayMetrics.density
-    private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = thickness
-    }
-    private val needle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.text_primary)
-        strokeWidth = thickness / 4
-        strokeCap = Paint.Cap.ROUND
-    }
-    private val trackColor = context.getColor(R.color.surface_raised)
-    private val targetColor = context.getColor(R.color.item)
+    private val ink = Instrument(context)
+    private var stoppedAt = 0L
+    private var stoppedOnTarget = false
 
     init {
         isClickable = true
@@ -44,22 +33,33 @@ class SyncView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
 
     override fun onDraw(canvas: Canvas) {
         val game = game ?: return
+        val now = SystemClock.uptimeMillis()
         val center = width / 2f
-        val radius = center - thickness
-        ring.color = trackColor
-        canvas.drawCircle(center, center, radius, ring)
-        ring.color = targetColor
-        canvas.drawArc(
-            center - radius, center - radius, center + radius, center + radius,
-            game.targetStart * 360 - 90, game.targetWidth * 360, false, ring,
+        val thickness = 16 * ink.unit
+        ink.face(canvas, center, center - ink.unit)
+        val radius = center - thickness - 4 * ink.unit
+        ink.arc(canvas, center, radius, 0f, 360f, thickness, ink.track)
+        // Les bouts arrondis dépassent : le secteur montré est celui qui compte.
+        val round = Math.toDegrees((thickness / 2 / radius).toDouble()).toFloat()
+        ink.glowArc(
+            canvas, center, radius, game.targetStart * 360 - 90 + round, game.targetWidth * 360 - 2 * round,
+            thickness, ink.violet,
         )
-        val angle = (game.needleAt(SystemClock.uptimeMillis()) * 2 - 0.5f) * PI.toFloat()
+        ink.ticks(canvas, center, radius - thickness, 60, 5)
+
+        val angle = (game.needleAt(now) * 2 - 0.5f) * PI.toFloat()
         val tip = radius + thickness / 2
-        val base = radius * 0.6f
+        // Le coup se voit un instant sur l'aiguille.
+        val flash = now - stoppedAt < FLASH_MILLIS
+        ink.stroke.color = if (!flash) ink.white else if (stoppedOnTarget) ink.good else ink.danger
+        ink.stroke.strokeWidth = 5 * ink.unit
+        val base = 26 * ink.unit
         canvas.drawLine(
             center + base * cos(angle), center + base * sin(angle),
-            center + tip * cos(angle), center + tip * sin(angle), needle,
+            center + tip * cos(angle), center + tip * sin(angle), ink.stroke,
         )
+        ink.fill.color = ink.stroke.color
+        canvas.drawCircle(center, center, 7 * ink.unit, ink.fill)
         postInvalidateOnAnimation()
     }
 
@@ -78,7 +78,13 @@ class SyncView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
 
     private fun stop(at: Long) {
         val hit = game?.stop(at) ?: return
+        stoppedAt = at
+        stoppedOnTarget = hit
         performHapticFeedback(if (hit) HapticFeedbackConstants.VIRTUAL_KEY else HapticFeedbackConstants.LONG_PRESS)
         onChanged()
+    }
+
+    private companion object {
+        const val FLASH_MILLIS = 260
     }
 }

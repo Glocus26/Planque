@@ -3,15 +3,12 @@ package io.github.glocus26.planque.ui.mission
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.AttributeSet
-import android.util.TypedValue
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import io.github.glocus26.planque.R
 import io.github.glocus26.planque.domain.SafeGame
 import kotlin.math.PI
 import kotlin.math.atan2
@@ -30,27 +27,7 @@ class SafeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
 
     private var lastAngle: Float? = null
 
-    private val unit = resources.displayMetrics.density
-    private val violet = context.getColor(R.color.item)
-    private val white = context.getColor(R.color.text_primary)
-    private val face = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = context.getColor(R.color.surface_raised) }
-    private val mark = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND }
-    private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.text_secondary)
-        textAlign = Paint.Align.CENTER
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 13f, resources.displayMetrics)
-    }
-    private val digits = Paint(label).apply {
-        color = white
-        textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 40f, resources.displayMetrics)
-        isFakeBoldText = true
-    }
-    private val needle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 7 * unit
-        strokeCap = Paint.Cap.ROUND
-        color = violet
-    }
+    private val ink = Instrument(context)
 
     init {
         isFocusable = true
@@ -58,38 +35,42 @@ class SafeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? 
 
     override fun onDraw(canvas: Canvas) {
         val game = game ?: return
+        val unit = ink.unit
         val center = width / 2f
-        val radius = center - 14 * unit
-        canvas.drawCircle(center, center, radius, face)
+        val radius = center - 12 * unit
+        ink.face(canvas, center, radius)
         for (number in 0 until SafeGame.NUMBERS) {
             val angle = (number - game.dial) / SafeGame.NUMBERS * 2 * PI.toFloat() - PI.toFloat() / 2
             val long = number % 5 == 0
-            mark.color = if (number == game.number) violet else white
-            mark.strokeWidth = (if (long) 3 else 2) * unit
-            val inner = radius - (if (long) 16 else 10) * unit
+            val shown = number == game.number
+            ink.stroke.color = if (shown) ink.violet else ink.white
+            ink.stroke.alpha = if (shown) 0xFF else if (long) 0xCC else 0x59
+            ink.stroke.strokeWidth = (if (long || shown) 3 else 2) * unit
+            val inner = radius - (if (long) 17 else 11) * unit
+            val outer = radius - 5 * unit
             canvas.drawLine(
                 center + inner * cos(angle), center + inner * sin(angle),
-                center + (radius - 4 * unit) * cos(angle), center + (radius - 4 * unit) * sin(angle), mark,
+                center + outer * cos(angle), center + outer * sin(angle), ink.stroke,
             )
             if (long) {
-                val at = radius - 30 * unit
-                canvas.drawText("$number", center + at * cos(angle), center + at * sin(angle) + label.textSize / 3, label)
+                val at = radius - 31 * unit
+                ink.label(canvas, "$number", center + at * cos(angle), center + at * sin(angle), 14f, ink.muted)
             }
         }
         // Repère fixe, en haut.
-        mark.color = violet
-        mark.strokeWidth = 4 * unit
-        canvas.drawLine(center, 2 * unit, center, 18 * unit, mark)
+        ink.fill.color = ink.violet
+        canvas.drawRoundRect(center - 3 * unit, 0f, center + 3 * unit, 20 * unit, 3 * unit, 3 * unit, ink.fill)
 
-        canvas.drawText("${game.number}", center, center + digits.textSize / 3, digits)
+        val ring = radius * 0.45f
+        ink.arc(canvas, center, ring, 0f, 360f, 6 * unit, ink.track)
         val signal = game.signal
         if (signal > 0) {
             val shake = sin(SystemClock.uptimeMillis() / 25f) * 8 * signal
             val span = 30 + 250 * signal
-            val ring = radius * 0.45f
-            canvas.drawArc(center - ring, center - ring, center + ring, center + ring, 90 - span / 2 + shake, span, false, needle)
+            ink.glowArc(canvas, center, ring, 90 - span / 2 + shake, span, 6 * unit, ink.violet)
             postInvalidateOnAnimation()
         }
+        ink.label(canvas, "${game.number}", center, center, 42f)
     }
 
     // Tourner une molette n'a pas d'équivalent en un appui ; un lecteur d'écran passe par les actions.

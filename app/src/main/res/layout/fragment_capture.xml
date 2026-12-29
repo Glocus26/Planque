@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true">
@@ -68,7 +69,11 @@
                     android:id="@+id/scan"
                     style="@style/Button.Planque.Primary"
                     android:layout_marginTop="12dp"
-                    android:text="@string/capture_scan" />
+                    android:text="@string/capture_scan"
+                    app:icon="@drawable/ic_qr"
+                    app:iconGravity="textStart"
+                    app:iconPadding="8dp"
+                    app:iconTint="@color/on_hunter" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/capture"

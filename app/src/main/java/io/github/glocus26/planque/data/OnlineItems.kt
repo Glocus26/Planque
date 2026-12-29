@@ -20,6 +20,7 @@ import io.github.glocus26.planque.domain.TeamItems
 import io.github.glocus26.planque.domain.Tracking
 import io.github.glocus26.planque.domain.Trap
 import io.github.glocus26.planque.domain.Zone
+import io.github.glocus26.planque.domain.variantFor
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.serialization.SerialName
@@ -240,7 +241,7 @@ private data class MissionDto(val id: String, val kind: String, val challenge: S
         return Mission(
             id = id,
             kind = MISSION_KINDS[kind] ?: return null,
-            challenge = CHALLENGES[challenge] ?: return null,
+            challenge = CHALLENGES[challenge]?.variantFor(id) ?: return null,
             point = center.toDomain(),
         )
     }
